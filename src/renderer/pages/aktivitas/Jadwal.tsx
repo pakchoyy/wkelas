@@ -1,3 +1,4 @@
+import LessonBellToggle from '../../components/LessonBellToggle'
 import { resolveScheduleTime, excelTime, schedulePreset, defaultTime } from '../../../shared/schedule'
 import { importSchedule, markScheduleBreak } from '../../../lib/schedule-storage'
 import { useState, useEffect, useRef } from 'react'
@@ -238,6 +239,7 @@ export default function Jadwal() {
           <Settings2 size={16} /><span className="sm:hidden">Atur</span><span className="hidden sm:inline">Pengaturan</span>
         </button></div>
       </div>
+      <div className="mb-4"><LessonBellToggle/></div>
 
       <section className="lg:hidden" aria-label="Agenda per hari">
         <div className="flex gap-1 pb-1" aria-label="Pilih hari">{HARI.slice(0,hariSekolah).map((day,index) => <button key={day} aria-pressed={activeDay === index + 1} onClick={() => setSelectedDay(index + 1)} className={`min-h-11 min-w-0 flex-1 rounded-lg border px-1 text-xs font-bold ${activeDay === index + 1 ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-600'}`}>{day.slice(0,3)}</button>)}</div>
