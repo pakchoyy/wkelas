@@ -41,3 +41,8 @@ main h2{font-size:24px;margin:48px 0 16px}
 .foot nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px}
 .foot a{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.card-link{transition:none}.card-link:hover{transform:none}}
+.faq{display:grid;gap:8px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 16px}
+.faq summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700}
+.faq p{margin:0 0 14px;color:var(--muted)}
+.card a{color:var(--brand);font-weight:600}
