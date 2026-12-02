@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://wkelas.web.id/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://wkelas.web.id/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/presensi-siswa/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/penilaian-dan-katrol-nilai/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/jurnal-mengajar/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/jadwal-pelajaran/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/prota-prosem/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/tujuan-pembelajaran/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://wkelas.web.id/fitur/laporan-wali-kelas/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>
