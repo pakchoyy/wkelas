@@ -41,3 +41,14 @@ test('kokurikuler, mapel agama, pengaturan, persen', () => {
   assert.equal(readRaporSetting(JSON.stringify({ kktp: { sangat_baik: 50, baik: 60, cukup: 70 } })).kktp.sangat_baik, 91, 'KKTP tidak valid diabaikan')
   assert.equal(persen([{ label: 'a', selesai: 1, total: 2 }, { label: 'b', selesai: 2, total: 2 }]), 75)
 })
+
+test('statistik mapel dan impor nilai rapor dari Excel', async () => {
+  const { statistikMapel, cocokkanImpor } = await import('../src/shared/rapor.ts')
+  assert.deepEqual(statistikMapel([80, 60, null, 90], [true, false, false, true]), { siswa: 4, terisi: 3, deskripsi: 2, rata: 76.7, min: 60, max: 90, tuntas: 2 })
+  const siswa = [{ id: 1, nama: 'Ahmad Fauzi', nis: '2025001' }, { id: 2, nama: 'Citra Ayu', nis: '2025002' }]
+  const mapel = [{ id: 10, nama: 'Matematika' }, { id: 11, nama: 'IPA', nama_rapor: 'Ilmu Pengetahuan Alam' }]
+  const r = cocokkanImpor(['No', 'NIS', 'Nama', 'Matematika', 'Ilmu Pengetahuan Alam', 'Lainnya'], [[1, '2025001', 'x', 88, '90,4', 5], [2, '', 'citra  ayu', '', 101], [3, '999', 'Tidak Ada', 70]], siswa, mapel)
+  assert.deepEqual(r.hasil, [{ siswa_id: 1, mapel_id: 10, nilai: 88 }, { siswa_id: 1, mapel_id: 11, nilai: 90 }])
+  assert.deepEqual(r.tidakCocok, ['Tidak Ada'])
+  assert.deepEqual(r.mapelDikenali, [10, 11])
+})

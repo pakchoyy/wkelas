@@ -173,6 +173,14 @@ Menu baru **Rapor** (di bawah Penilaian):
 
 Sudah ada: sampul, identitas peserta didik, kop dengan logo sekolah/pemda, tanda tangan kepala sekolah (gambar). Belum: impor Dapodik (tidak ada API publik; pakai impor Excel Data Siswa).
 
+## 8b. Tambahan dari pengamatan sisi guru/wali e-Rapor
+
+- Checklist kerja wali kelas di Persiapan mengikuti 6 langkah e-Rapor: TP, nilai mapel, kelengkapan data siswa, nilai ekskul, rekap kehadiran, catatan wali.
+- Status penilaian per mapel: jumlah nilai dan deskripsi terisi, rata-rata, min-maks, jumlah tuntas.
+- Impor nilai rapor dari Excel (template per kelas, cocok lewat NIS atau nama). Untuk SMP/SMA: guru mapel mengisi template, wali kelas mengunggah.
+- Pengaturan cetak: margin, posisi tanda tangan kepala sekolah (di bawah atau sejajar wali), tampil nama wali kelas.
+- Di menu, e-Rapor ditandai bintang sebagai fitur unggulan.
+
 ## 9. Catatan
 
 - File Excel referensi dibuat oleh pihak lain (tertulis "By: www.tasadmin.id"). Yang diambil hanya struktur data dan rumus umum, bukan tampilan, teks, atau kode makronya.

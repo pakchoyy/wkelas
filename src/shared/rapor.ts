@@ -19,12 +19,15 @@ export type RaporSetting = {
   logo_pemda?: string
   ttd_kepsek?: string
   cetak?: { sampul: boolean; identitas: boolean; nilai: boolean }
+  margin_mm?: number               // margin semua sisi, bawaan 12
+  posisi_ttd_ks?: 'bawah' | 'sejajar'  // kepala sekolah di bawah wali kelas atau sejajar
+  tampil_nama_wali?: boolean
 }
 
 export const raporSettingKey = (kelasId: number) => `rapor_${kelasId}`
 
 export function defaultRaporSetting(namaSekolah = ''): RaporSetting {
-  return { sekolah: { nama: namaSekolah }, kepala_sekolah: { nama: '' }, tanggal_rapor: {}, kktp: { ...DEFAULT_KKTP }, rumus: 'rata_semua', kertas: 'A4', tampil_ttd: true, cetak: { sampul: false, identitas: false, nilai: true } }
+  return { sekolah: { nama: namaSekolah }, kepala_sekolah: { nama: '' }, tanggal_rapor: {}, kktp: { ...DEFAULT_KKTP }, rumus: 'rata_semua', kertas: 'A4', tampil_ttd: true, cetak: { sampul: false, identitas: false, nilai: true }, margin_mm: 12, posisi_ttd_ks: 'bawah', tampil_nama_wali: true }
 }
 
 export function readRaporSetting(stored?: string | null, namaSekolah = ''): RaporSetting {
@@ -118,4 +121,42 @@ export type Kelengkapan = { label: string; selesai: number; total: number }
 export function persen(items: Kelengkapan[]) {
   const total = items.reduce((a, b) => a + b.total, 0)
   return total ? Math.round(items.reduce((a, b) => a + Math.min(b.selesai, b.total), 0) / total * 100) : 0
+}
+
+// Statistik nilai per mapel untuk "Status Penilaian".
+export function statistikMapel(nilai: (number | null)[], deskripsi: boolean[], kktp: Kktp = DEFAULT_KKTP) {
+  const isi = nilai.filter(filled)
+  const n = isi.length
+  return {
+    siswa: nilai.length, terisi: n, deskripsi: deskripsi.filter(Boolean).length,
+    rata: n ? Math.round(isi.reduce((a, b) => a + b, 0) / n * 10) / 10 : null,
+    min: n ? Math.min(...isi) : null, max: n ? Math.max(...isi) : null,
+    tuntas: isi.filter(v => v >= kktp.cukup).length,
+  }
+}
+
+// Baca tabel impor nilai rapor: baris berisi NIS/nama + kolom per mapel. Kembalikan pasangan yang cocok.
+export function cocokkanImpor(
+  header: string[], rows: unknown[][],
+  siswa: { id: number; nama: string; nis?: string | null }[], mapel: { id: number; nama: string; nama_rapor?: string | null }[],
+) {
+  const norm = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+  const h = header.map(norm)
+  const iNis = h.findIndex(x => x === 'nis'), iNama = h.findIndex(x => x === 'nama' || x === 'nama siswa')
+  const kolom = mapel.map(m => ({ m, i: h.findIndex(x => x === norm(m.nama_rapor || m.nama) || x === norm(m.nama)) })).filter(k => k.i >= 0)
+  const hasil: { siswa_id: number; mapel_id: number; nilai: number }[] = []
+  const tidakCocok: string[] = []
+  for (const r of rows) {
+    const nis = iNis >= 0 ? norm(r[iNis]) : '', nama = iNama >= 0 ? norm(r[iNama]) : ''
+    if (!nis && !nama) continue
+    const s = siswa.find(x => nis && norm(x.nis) === nis) || siswa.find(x => nama && norm(x.nama) === nama)
+    if (!s) { tidakCocok.push(String(r[iNama] ?? r[iNis] ?? '')); continue }
+    for (const k of kolom) {
+      const raw = r[k.i]
+      if (raw === '' || raw == null) continue
+      const v = Number(String(raw).replace(',', '.'))
+      if (Number.isFinite(v) && v >= 0 && v <= 100) hasil.push({ siswa_id: s.id, mapel_id: k.m.id, nilai: Math.round(v) })
+    }
+  }
+  return { hasil, tidakCocok, mapelDikenali: kolom.map(k => k.m.id) }
 }

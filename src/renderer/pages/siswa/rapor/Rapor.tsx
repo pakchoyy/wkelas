@@ -4,7 +4,7 @@ import { BookMarked, CheckCircle2, Circle, Lock, Plus, RotateCcw, Save, Sparkles
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
 import { ensureIdentitasFields, linkTpColumns, loadRapor, resetRaporNilai, saveMapelRapor, saveRaporNilai, saveRaporSetting, saveRaporSiswa, saveTpList, IDENTITAS_FIELDS, type RaporData } from '../../../../lib/rapor-storage'
-import { CAPAIAN_KOKURIKULER, DPL, kalimatKokurikuler, persen, validKktp, type RaporSetting } from '../../../../shared/rapor'
+import { CAPAIAN_KOKURIKULER, DPL, cocokkanImpor, kalimatKokurikuler, persen, statistikMapel, validKktp, type RaporSetting } from '../../../../shared/rapor'
 import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../../../shared/tp-bank'
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import RaporCetak from './RaporCetak'
@@ -65,13 +65,16 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
   const idFields = new Set(data.fields.map(f => f.slug))
   const missingId = IDENTITAS_FIELDS.filter(f => !idFields.has(f.slug))
   const siswaN = data.rows.length
+  // Urutan kerja wali kelas, mengikuti checklist guru di e-Rapor.
   const items = [
-    { label: 'Identitas sekolah dan kepala sekolah', selesai: s.sekolah.nama && s.kepala_sekolah.nama ? 1 : 0, total: 1, tab: 'siap' as Tab },
-    { label: 'Tanggal rapor semester ini', selesai: tgl ? 1 : 0, total: 1, tab: 'siap' as Tab },
-    { label: 'TP tiap mapel', selesai: data.mapel.filter(m => m.tp.length).length, total: data.mapel.length, tab: 'tp' as Tab },
-    { label: 'Nilai rapor terisi', selesai: data.rows.reduce((a, r) => a + r.baris.filter(b => b.nilai !== null).length, 0), total: data.rows.reduce((a, r) => a + r.baris.length, 0), tab: 'nilai' as Tab },
-    { label: 'Catatan wali kelas', selesai: data.rows.filter(r => r.data?.catatan_wali?.trim()).length, total: siswaN, tab: 'hadir' as Tab },
-    { label: 'Kokurikuler', selesai: data.kegiatan.length ? 1 : 0, total: 1, tab: 'kok' as Tab },
+    { label: 'Data sekolah, kepala sekolah, tanggal rapor', selesai: (s.sekolah.nama && s.kepala_sekolah.nama ? 1 : 0) + (tgl ? 1 : 0), total: 2, tab: 'siap' as Tab },
+    { label: '1. Input Tujuan Pembelajaran', selesai: data.mapel.filter(m => m.tp.length).length, total: data.mapel.length, tab: 'tp' as Tab },
+    { label: '2. Input nilai mata pelajaran', selesai: data.rows.reduce((a, r) => a + r.baris.filter(b => b.nilai !== null).length, 0), total: data.rows.reduce((a, r) => a + r.baris.length, 0), tab: 'nilai' as Tab },
+    { label: '3. Kelengkapan data siswa (NISN, agama)', selesai: data.rows.filter(r => r.identitas.nisn?.trim() && r.identitas.agama?.trim()).length, total: siswaN, tab: 'siap' as Tab },
+    { label: '4. Nilai ekstrakurikuler', selesai: data.rows.filter(r => data.ekskulNilai.some(n => n.siswa_id === r.siswa.id && n.predikat)).length, total: data.ekskul.length ? siswaN : 0, tab: 'ekskul' as Tab },
+    { label: '5. Rekap kehadiran', selesai: data.rows.filter(r => r.presensiTercatat).length, total: siswaN, tab: 'hadir' as Tab },
+    { label: '6. Catatan wali kelas', selesai: data.rows.filter(r => r.data?.catatan_wali?.trim()).length, total: siswaN, tab: 'hadir' as Tab },
+    { label: 'Kokurikuler', selesai: data.rows.filter(r => data.kokNilai.some(n => n.siswa_id === r.siswa.id)).length, total: data.kegiatan.length ? siswaN : 1, tab: 'kok' as Tab },
   ]
   const save = async () => {
     if (!validKktp(s.kktp)) { setErr('Batas KKTP harus urut: Sangat baik > Baik > Cukup, antara 0 dan 100.'); return }
@@ -101,6 +104,11 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
           {([['sangat_baik', 'Sangat baik'], ['baik', 'Baik'], ['cukup', 'Cukup']] as const).map(([k, l]) => <label key={k} className="text-xs font-semibold text-slate-600">{l}<input type="number" min={0} max={100} value={s.kktp[k]} onChange={e => set({ kktp: { ...s.kktp, [k]: Number(e.target.value) } })} className="field mt-1"/></label>)}
         </div><p className="mt-1 text-xs text-slate-500">Di bawah nilai Cukup = Perlu bimbingan.</p></fieldset>
       </section>
+      <section className={card}><h2 className="mb-3 font-extrabold text-slate-900">Pengaturan cetak</h2><div className="grid gap-3 sm:grid-cols-3">
+        <label className={label}>Margin (mm)<input type="number" min={5} max={30} value={s.margin_mm ?? 12} onChange={e => set({ margin_mm: Number(e.target.value) })} className="field mt-1.5"/></label>
+        <label className={label}>Tanda tangan kepala sekolah<select value={s.posisi_ttd_ks || 'bawah'} onChange={e => set({ posisi_ttd_ks: e.target.value as 'bawah' | 'sejajar' })} className="field mt-1.5"><option value="bawah">Di bawah wali kelas</option><option value="sejajar">Sejajar wali kelas</option></select></label>
+        <label className="flex min-h-11 items-end gap-2 pb-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={s.tampil_nama_wali !== false} onChange={e => set({ tampil_nama_wali: e.target.checked })} className="size-5 accent-teal-700"/>Tampilkan nama wali kelas</label>
+      </div></section>
       {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
       <button type="button" onClick={() => void save()} className={primary}><Save size={16}/>Simpan pengaturan</button>
     </div>
@@ -219,7 +227,40 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
   const [mapelId, setMapelId] = useState<number | null>(data.mapel[0]?.mapel.id ?? null)
   if (!data.mapel.length) return <p className={card}>Belum ada mata pelajaran.</p>
   const rows = data.rows.map(r => ({ r, b: r.baris.find(b => b.mapel.id === mapelId) })).filter(x => x.b)
+  const stat = data.mapel.map(m => { const bs = data.rows.map(r => r.baris.find(b => b.mapel.id === m.mapel.id)).filter(Boolean) as RaporData['rows'][number]['baris']; return { m: m.mapel, st: statistikMapel(bs.map(b => b.nilai), bs.map(b => !!(b.tertinggi || b.terendah)), data.setting.kktp) } })
+  const template = async () => {
+    const XLSX = await import('xlsx')
+    const head = ['No', 'NIS', 'Nama', ...data.mapel.map(m => m.mapel.nama_rapor || m.mapel.nama)]
+    const body = data.rows.map((r, i) => [i + 1, r.siswa.nis || '', r.siswa.nama, ...data.mapel.map(m => r.baris.find(b => b.mapel.id === m.mapel.id)?.nilai ?? '')])
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...body]), 'Nilai Rapor')
+    XLSX.writeFile(wb, `Nilai-Rapor-${data.kelas.nama_kelas.replace(/[^\w]+/g, '-')}.xlsx`)
+  }
+  const impor = async (file: File) => {
+    try {
+      const XLSX = await import('xlsx')
+      const wb = XLSX.read(await file.arrayBuffer()); const aoa = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' })
+      const hi = aoa.findIndex(r => r.some(c => /^(nis|nama|nama siswa)$/i.test(String(c).trim())))
+      if (hi < 0) { done('Kolom NIS atau Nama tidak ditemukan. Pakai template dari tombol Unduh template.'); return }
+      const res = cocokkanImpor(aoa[hi].map(String), aoa.slice(hi + 1), data.rows.map(r => ({ id: r.siswa.id!, nama: r.siswa.nama, nis: r.siswa.nis })), data.mapel.map(m => ({ id: m.mapel.id!, nama: m.mapel.nama, nama_rapor: m.mapel.nama_rapor })))
+      if (!res.hasil.length) { done('Tidak ada nilai yang bisa dibaca. Pastikan judul kolom sama dengan nama mapel.'); return }
+      let ubah = 0
+      for (const h of res.hasil) {
+        const cur = data.rows.find(r => r.siswa.id === h.siswa_id)?.baris.find(b => b.mapel.id === h.mapel_id)
+        if (cur?.hitung === h.nilai && !cur.override) continue
+        await saveRaporNilai(kelasId, data.periode, h.siswa_id, h.mapel_id, { nilai: h.nilai }); ubah++
+      }
+      done(`${ubah} nilai baru/berubah diimpor (${res.mapelDikenali.length} mapel dikenali).${res.tidakCocok.length ? ` ${res.tidakCocok.length} baris tidak cocok dengan siswa: ${res.tidakCocok.slice(0, 3).join(', ')}.` : ''}`)
+    } catch { done('File tidak bisa dibaca. Pakai file Excel (.xlsx).') }
+  }
   return <div className="space-y-3">
+    <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3"><h2 className="font-extrabold text-slate-900">Status penilaian</h2>
+        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void template()} className={secondary}>Unduh template</button>
+          <label className={`${secondary} cursor-pointer`}>Impor nilai Excel<input type="file" accept=".xlsx,.xls" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void impor(f) }}/></label></div></div>
+      <table className="w-full min-w-[560px] text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-600"><tr><th className="px-3 py-2">Mapel</th><th className="px-2 py-2 text-center">Nilai</th><th className="px-2 py-2 text-center">Deskripsi</th><th className="px-2 py-2 text-center">Rata-rata</th><th className="px-2 py-2 text-center">Min-Maks</th><th className="px-2 py-2 text-center">Tuntas</th></tr></thead>
+        <tbody>{stat.map(({ m, st }) => <tr key={m.id} onClick={() => setMapelId(m.id!)} className={`cursor-pointer border-t border-slate-100 ${m.id === mapelId ? 'bg-teal-50' : 'hover:bg-slate-50'}`}><td className="px-3 py-2 font-semibold">{m.nama_rapor || m.nama}</td><td className={`px-2 py-2 text-center font-bold ${st.terisi === st.siswa ? 'text-emerald-700' : 'text-amber-700'}`}>{st.terisi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.deskripsi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.rata ?? '-'}</td><td className="px-2 py-2 text-center">{st.min ?? '-'}{st.max !== null ? `-${st.max}` : ''}</td><td className="px-2 py-2 text-center">{st.terisi ? `${st.tuntas}/${st.terisi}` : '-'}</td></tr>)}</tbody></table>
+      <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Tuntas = nilai minimal {data.setting.kktp.cukup}. Impor cocok untuk SMP/SMA: guru mapel mengisi template, wali kelas mengunggahnya. Nilai impor bisa dikembalikan ke hitungan per siswa.</p>
+    </section>
     <label className={`${label} block max-w-sm`}>Mata pelajaran<select value={mapelId ?? ''} onChange={e => setMapelId(Number(e.target.value))} className="field mt-1.5">{data.mapel.map(m => <option key={m.mapel.id} value={m.mapel.id}>{m.mapel.nama_rapor || m.mapel.nama}</option>)}</select></label>
     <p className="text-sm text-slate-500">Nilai dan deskripsi dihitung otomatis. Ubah bila perlu; yang diubah ditandai dan bisa dikembalikan ke hitungan.</p>
     {!rows.length ? <p className={card}>Belum ada siswa.</p> : <ul className="space-y-2">{rows.map(({ r, b }) => <NilaiRow key={`${r.siswa.id}-${mapelId}`} nama={r.siswa.nama} b={b!} onSave={async (patch) => { await saveRaporNilai(kelasId, data.periode, r.siswa.id!, mapelId!, patch); done('Tersimpan.') }} onReset={async () => { await resetRaporNilai(r.siswa.id!, mapelId!, data.periode); done('Dikembalikan ke hitungan.') }}/>)}</ul>}

@@ -216,5 +216,5 @@ button:has(> svg.lucide-x):hover { background: #e2e8f0; color: #0f172a; }
   .rapor-print .rapor-page:last-child { break-after: auto; }
 }
 
-/* Penanda fitur unggulan di menu (mis. e-Rapor). */
-.menu-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 800; line-height: 18px; color: #451a03; background: linear-gradient(135deg, #fcd34d, #f59e0b); box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+/* Penanda fitur unggulan di menu (mis. e-Rapor): bintang emas. */
+.menu-star { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; color: #b45309; background: linear-gradient(135deg, #fef3c7, #fcd34d); box-shadow: 0 0 0 1px rgba(217, 119, 6, .25); }

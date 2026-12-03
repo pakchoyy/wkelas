@@ -40,7 +40,7 @@ export async function saveRaporSetting(kelasId: number, setting: RaporSetting) {
 
 export type MapelRapor = { mapel: MataPelajaran; tp: RaporTp[]; kolom: PenilaianKolom[] }
 export type BarisRapor = { mapel: MataPelajaran; nilai: number | null; hitung: number | null; tertinggi: string; terendah: string; predikat: string | null; override?: RaporNilai; tpTerisi: number; tpTotal: number }
-export type SiswaRapor = { siswa: Siswa; identitas: Record<string, string>; baris: BarisRapor[]; data?: RaporSiswa; hadir: { sakit: number; izin: number; alpa: number } }
+export type SiswaRapor = { siswa: Siswa; identitas: Record<string, string>; baris: BarisRapor[]; data?: RaporSiswa; hadir: { sakit: number; izin: number; alpa: number }; presensiTercatat: boolean }
 
 export async function loadRapor(kelasId: number) {
   await ensureGradePeriods(db)
@@ -94,7 +94,8 @@ export async function loadRapor(kelasId: number) {
     const data = siswaData.find(x => x.siswa_id === s.id)
     const auto = rekapKehadiran(presensi.filter(p => p.siswa_id === s.id), mulai, selesai)
     const hadir = { sakit: data?.sakit ?? auto.sakit, izin: data?.izin ?? auto.izin, alpa: data?.alpa ?? auto.alpa }
-    return { siswa: s, identitas, baris, data, hadir }
+    const presensiTercatat = presensi.some(p => p.siswa_id === s.id && p.tanggal >= mulai && p.tanggal <= selesai) || [data?.sakit, data?.izin, data?.alpa].some(v => v != null)
+    return { siswa: s, identitas, baris, data, hadir, presensiTercatat }
   })
   return { kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: ekskul.sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
 }

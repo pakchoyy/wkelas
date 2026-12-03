@@ -19,6 +19,7 @@ export default function RaporCetak({ data }: { data: RaporData }) {
   const rows = pilih === 'semua' ? data.rows : data.rows.filter(r => r.siswa.id === pilih)
   const kosong = data.rows.filter(r => r.baris.some(b => b.nilai === null)).length
   const size = data.setting.kertas === 'F4' ? '215mm 330mm' : 'A4'
+  const margin = Math.min(30, Math.max(5, data.setting.margin_mm ?? 12))
   const halaman = (r: RaporData['rows'][number]) => [opsi.sampul && <Sampul key={`s${r.siswa.id}`} data={data} r={r}/>, opsi.identitas && <Identitas key={`i${r.siswa.id}`} data={data} r={r}/>, opsi.nilai && <RaporHalaman key={`n${r.siswa.id}`} data={data} r={r}/>].filter((x): x is ReactElement => !!x)
   const pages = rows.flatMap(halaman)
   const none = !opsi.sampul && !opsi.identitas && !opsi.nilai
@@ -32,7 +33,7 @@ export default function RaporCetak({ data }: { data: RaporData }) {
     {kosong > 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{kosong} siswa masih punya mapel tanpa nilai. Rapor tetap bisa dicetak, kolom nilainya kosong.</p>}
     <p className="text-xs text-slate-500">Di jendela cetak, pilih "Simpan sebagai PDF" untuk menyimpan file. Ukuran kertas: {data.setting.kertas}.</p>
     <div className="space-y-4 overflow-x-auto">{rows.slice(0, 3).flatMap(halaman).map(el => <div key={el.key} className="mx-auto w-[210mm] max-w-none bg-white p-[12mm] text-black shadow ring-1 ring-slate-200">{el}</div>)}{rows.length > 3 && <p className="text-center text-sm text-slate-500">Pratinjau menampilkan 3 siswa pertama. Semua {rows.length} siswa ikut tercetak.</p>}</div>
-    {createPortal(<div className="rapor-print"><style>{`@page{size:${size};margin:12mm}`}</style>{pages}</div>, document.body)}
+    {createPortal(<div className="rapor-print"><style>{`@page{size:${size};margin:${margin}mm}`}</style>{pages}</div>, document.body)}
   </div>
 }
 
@@ -58,11 +59,15 @@ function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][numbe
       <div><p className="font-bold">Catatan Wali Kelas</p><p className="mt-1 min-h-16 border border-black p-1.5">{r.data?.catatan_wali || ''}</p></div>
     </div>
     {sem === '2' && r.data?.keputusan && <p className="mt-3 border border-black p-1.5 text-[10pt]"><b>Keputusan:</b> {r.data.keputusan === 'naik' ? `Naik ke kelas berikutnya` : r.data.keputusan === 'lulus' ? 'Lulus' : 'Tinggal di kelas ' + data.kelas.nama_kelas}</p>}
-    <div className="mt-6 grid grid-cols-2 text-center text-[10pt]">
-      <div><p>Orang Tua/Wali</p><p className="mt-16">....................................</p></div>
-      <div><p>{s.tempat_rapor || s.sekolah.kabupaten || '..........'}, {tanggalIndo(s.tanggal_rapor[data.periode])}</p><p>Wali Kelas</p><p className="mt-14 font-bold underline">{data.guru?.nama || '....................'}</p><p>NIP. {data.guru?.nip || '-'}</p></div>
-      <div className="col-span-2 mt-4"><p>Mengetahui,</p><p>Kepala Sekolah</p>{s.tampil_ttd && s.ttd_kepsek ? <img src={s.ttd_kepsek} alt="" className="mx-auto h-14 object-contain"/> : <div className="h-14"/>}<p className="font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
-    </div>
+    {(() => {
+      const sejajar = s.posisi_ttd_ks === 'sejajar'
+      const wali = <div><p>{s.tempat_rapor || s.sekolah.kabupaten || '..........'}, {tanggalIndo(s.tanggal_rapor[data.periode])}</p><p>Wali Kelas</p><div className="h-14"/><p className="font-bold underline">{s.tampil_nama_wali !== false ? data.guru?.nama || '....................' : '....................'}</p><p>NIP. {s.tampil_nama_wali !== false ? data.guru?.nip || '-' : ''}</p></div>
+      const ks = <div><p>Mengetahui,</p><p>Kepala Sekolah</p>{s.tampil_ttd && s.ttd_kepsek ? <img src={s.ttd_kepsek} alt="" className="mx-auto h-14 object-contain"/> : <div className="h-14"/>}<p className="font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
+      const ortu = <div><p>&nbsp;</p><p>Orang Tua/Wali</p><div className="h-14"/><p className="font-bold">....................................</p></div>
+      return sejajar
+        ? <div className="mt-6 grid grid-cols-3 gap-2 text-center text-[10pt]">{ortu}{ks}{wali}</div>
+        : <div className="mt-6 grid grid-cols-2 text-center text-[10pt]">{ortu}{wali}<div className="col-span-2 mt-4">{ks}</div></div>
+    })()}
   </article>
 }
 
