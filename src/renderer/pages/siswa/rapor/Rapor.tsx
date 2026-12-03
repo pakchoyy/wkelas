@@ -9,6 +9,7 @@ import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import RaporCetak from './RaporCetak'
 import ProgressRing from '../../../components/ProgressRing'
+import SegmentPill from '../../../components/SegmentPill'
 
 const TABS = [['siap', 'Persiapan'], ['tp', 'TP per mapel'], ['nilai', 'Nilai rapor'], ['hadir', 'Kehadiran & catatan'], ['ekskul', 'Ekstrakurikuler'], ['kok', 'Kokurikuler'], ['cetak', 'Cetak']] as const
 type Tab = typeof TABS[number][0]
@@ -218,7 +219,7 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
         {meta.kelompok === 'agama' && <label className={`${label} sm:col-span-2`}>Untuk siswa beragama<select value={meta.agama} onChange={e => setMeta({ ...meta, agama: e.target.value })} className="field mt-1.5"><option value="">Semua</option>{['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map(a => <option key={a}>{a}</option>)}</select></label>}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-        <div className="flex gap-1 rounded-xl bg-slate-200/70 p-1">{TP_SOURCES.map(s => <button key={s.value} type="button" aria-pressed={cp === s.value} onClick={() => setCp(s.value)} className={`min-h-10 rounded-lg px-3 text-sm font-bold ${cp === s.value ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`}>{s.label}</button>)}</div>
+        <div className="relative flex gap-1 rounded-xl bg-slate-200/70 p-1"><SegmentPill/>{TP_SOURCES.map(s => <button key={s.value} type="button" aria-pressed={cp === s.value} onClick={() => setCp(s.value)} className={`relative z-10 min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${cp === s.value ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}>{s.label}</button>)}</div>
         <button type="button" onClick={() => void fromBank()} className={secondary}><Sparkles size={16}/>Ambil dari bank TP</button>
         <button type="button" onClick={() => setList(l => [...l, { kode: '', deskripsi: '', sumber: 'manual' }])} className={secondary}><Plus size={16}/>Tambah TP</button>
       </div>

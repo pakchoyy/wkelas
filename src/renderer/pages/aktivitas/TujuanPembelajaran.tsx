@@ -5,6 +5,7 @@ import { useAppStore } from '../../stores/appStore'
 import GradeOptions from '../../components/GradeOptions'
 import { ERAPOR_MAX, TP_SOURCES, lengthStatus, mapelOptions, matchMapel, tpList, type TpBank } from '../../../shared/tp-bank'
 import { loadTpBank as loadBank } from '../../../lib/tp-bank-loader'
+import SegmentPill from '../../components/SegmentPill'
 
 // Bank TP (tanpa AI) dari alat Draft TP BGY. Data diunduh hanya saat halaman ini dibuka.
 export default function TujuanPembelajaran() {
@@ -58,7 +59,7 @@ function TpKelas({ kelasId }: { kelasId: number }) {
     XLSX.writeFile(wb, `TP-${mapel.replace(/[^\w]+/g, '-')}-Kelas${kelas}-Sem${sem}.xlsx`)
   }
 
-  const seg = (active: boolean) => `min-h-11 rounded-lg px-3 text-sm font-bold ${active ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`
+  const seg = (active: boolean) => `relative z-10 min-h-11 rounded-lg px-3 text-sm font-bold transition-colors ${active ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`
 
   return <div className="mx-auto max-w-4xl space-y-4 pb-16">
     <div><div className="flex items-center gap-2"><Target size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Tujuan pembelajaran</h1></div>
@@ -68,8 +69,8 @@ function TpKelas({ kelasId }: { kelasId: number }) {
     {bank && <>
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap gap-2">
-          <div className="flex gap-1 rounded-xl bg-slate-200/70 p-1">{TP_SOURCES.map(s => <button key={s.value} type="button" aria-pressed={cp === s.value} onClick={() => setCp(s.value)} className={seg(cp === s.value)}>{s.label}</button>)}</div>
-          <div className="flex gap-1 rounded-xl bg-slate-200/70 p-1">{[1, 2].map(s => <button key={s} type="button" aria-pressed={sem === s} onClick={() => setSem(s)} className={seg(sem === s)}>Sem {s}</button>)}</div>
+          <div className="flex gap-1 rounded-xl relative bg-slate-200/70 p-1"><SegmentPill/>{TP_SOURCES.map(s => <button key={s.value} type="button" aria-pressed={cp === s.value} onClick={() => setCp(s.value)} className={seg(cp === s.value)}>{s.label}</button>)}</div>
+          <div className="flex gap-1 rounded-xl relative bg-slate-200/70 p-1"><SegmentPill/>{[1, 2].map(s => <button key={s} type="button" aria-pressed={sem === s} onClick={() => setSem(s)} className={seg(sem === s)}>Sem {s}</button>)}</div>
         </div>
         <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
           <label className="text-sm font-bold text-slate-700">Kelas<select value={kelas} onChange={e => setKelas(Number(e.target.value))} className="field mt-1.5"><GradeOptions/></select></label>
