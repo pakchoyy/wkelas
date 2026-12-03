@@ -14,7 +14,7 @@ export const QUICK_NAV_OPTIONS: QuickNavOption[] = [
   { to: '/aktivitas/rencana', label: 'Rencana', icon: NotebookPen },
   { to: '/aktivitas/jurnal', label: 'Jurnal', icon: ClipboardList },
   { to: '/aktivitas/kalender', label: 'Kalender', icon: CalendarDays },
-  { to: '/perangkat-ajar', label: 'Perangkat', icon: Files },
+  { to: '/perangkat-ajar', label: 'Perangkat Ajar', icon: Files },
   { to: '/aktivitas/todo', label: 'Tugas', icon: CheckSquare },
   { to: '/laporan', label: 'Laporan', icon: BarChart3 },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },

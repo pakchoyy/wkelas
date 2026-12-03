@@ -15,7 +15,7 @@ export default function QuickStartGuide({ studentCount, scheduleCount, attendanc
   if (hidden || completed === steps.length) return null
   // Sudah 2 langkah selesai: cukup satu baris berisi langkah berikutnya.
   const next = steps.find(step => !step.complete)
-  if (completed >= 2 && next) return <section aria-label="Panduan mulai cepat" className="flex items-center gap-2 rounded-2xl border border-teal-200 bg-teal-50/60 py-1 pl-3 pr-1">
+  if (completed >= 2 && next) return <section aria-label="Panduan mulai cepat" className="flex items-center gap-2 rounded-2xl border border-teal-200 bg-[var(--accent-soft)] py-1 pl-3 pr-1">
     <Rocket size={17} aria-hidden="true" className="shrink-0 text-teal-700"/>
     <Link to={next.to} className="flex min-h-11 min-w-0 flex-1 items-center gap-1 text-sm text-slate-700"><span className="tabular font-bold text-teal-800">{completed}/{steps.length}</span><span className="truncate">· Berikutnya: <strong>{next.label}</strong></span><ChevronRight size={15} aria-hidden="true" className="shrink-0 text-teal-700"/></Link>
     <button type="button" aria-label="Sembunyikan panduan" onClick={() => { try { localStorage.setItem('bgy-quick-start-hidden-v1', '1') } catch { /* abaikan */ } setHidden(true) }} className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-white"><X size={16}/></button>

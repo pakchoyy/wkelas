@@ -18,6 +18,7 @@ import { QUICK_NAV_DEFAULTS, QUICK_NAV_OPTIONS } from '../../components/quick-na
 import { readQuickNav, saveQuickNav } from '../../../lib/quick-nav'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import SegmentPill from '../../components/SegmentPill'
+import { shrinkImage } from '../../lib/image'
 
 type Tab = 'profil' | 'kelas' | 'personalisasi' | 'backup'
 
@@ -91,18 +92,12 @@ function PengaturanKelas({kelasId}:{kelasId:number}) {
   const pickLogo = async (file?: File) => {
     if (!file) return
     setError('')
-    if (!file.type.startsWith('image/')) { setError('Logo harus berupa file gambar.'); return }
-    if (file.size > 512 * 1024) { setError('Ukuran logo maksimal 512 KB agar laporan tetap ringan.'); return }
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(String(reader.result || ''))
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
+      // Dikecilkan otomatis (maks 400 px) agar laporan dan sinkron tetap ringan.
+      const dataUrl = await shrinkImage(file, 400)
       setGuru({...guru,foto_url:dataUrl})
-      setToast('Logo dipilih. Klik Simpan Personalisasi agar tersimpan.')
-    } catch { setError('Logo belum berhasil dibaca. Coba pilih gambar lain.') }
+      setToast('Logo diperbarui.')
+    } catch (x) { setError(x instanceof Error && x.message ? x.message : 'Logo belum berhasil dibaca. Coba pilih gambar lain.') }
   }
 
 

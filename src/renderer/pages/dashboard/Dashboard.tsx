@@ -78,7 +78,7 @@ export default function Dashboard() {
         <ProgressRing value={Math.round(selesai / steps.length * 100)} label="Pekerjaan hari ini"/>
         <div className="min-w-0 flex-1">
           <h2 className="font-bold text-slate-900">{next ? 'Lanjutkan pekerjaan' : 'Pekerjaan hari ini beres'}</h2>
-          {next ? <Link to={next.to} className="mt-0.5 inline-flex min-h-11 items-center gap-1 text-sm text-slate-700 hover:text-teal-800"><span><strong>{next.label}</strong> · {next.todo}</span><ArrowRight size={15} aria-hidden="true" className="shrink-0 text-teal-700"/></Link>
+          {next ? <Link to={next.to} className="mt-0.5 inline-flex min-h-11 items-center gap-1 text-sm text-slate-700 underline-offset-2 hover:underline"><span><strong>{next.label}</strong> · {next.todo}</span><ArrowRight size={15} aria-hidden="true" className="shrink-0 text-teal-700"/></Link>
             : <p className="mt-0.5 text-sm text-slate-600">Presensi{jadwalAda ? ' dan jurnal' : ''} sudah lengkap.</p>}
         </div>
       </section>

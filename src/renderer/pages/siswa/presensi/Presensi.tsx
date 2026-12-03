@@ -10,6 +10,7 @@ import Modal from '../../../components/Modal'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 import HolidaySettings from '../../../components/HolidaySettings'
 import CalendarDateButton from '../../../components/CalendarDateButton'
+import SaveStatusBadge from '../../../components/SaveStatusBadge'
 
 const STATUS = ['H', 'S', 'I', 'A', 'T'] as const
 type Status = typeof STATUS[number]
@@ -197,10 +198,11 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
     <fieldset disabled={saving || !settingsLoaded} className="min-w-0">
     <div className="flex items-center justify-between gap-2 mb-3"><div className="flex gap-1 rounded-xl p-1"><button aria-pressed={tab === 'harian'} onClick={() => setTab('harian')} className={`tab-mint min-h-11 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold ${tab === 'harian' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}><span className="sm:hidden">Harian</span><span className="hidden sm:inline">Presensi harian</span></button><button aria-pressed={tab === 'rekap'} onClick={() => setTab('rekap')} className={`tab-mint min-h-11 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold ${tab === 'rekap' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}><span className="sm:hidden">Rekap</span><span className="hidden sm:inline">Rekap semester</span></button></div><button onClick={() => setShowSettings(true)} aria-label="Pengaturan presensi" className="action-teal min-h-11 min-w-11 justify-center shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 flex gap-2 items-center"><Settings2 size={16}/><span className="hidden sm:inline">Pengaturan</span></button></div>
     {tab === 'rekap' ? <Rekap siswa={siswa} records={rekapRecords} settings={settings} setSettings={setSettings}/> : <>
+    <div className="mb-2 flex justify-end"><SaveStatusBadge/></div>
     <div className="rounded-xl bg-white border border-slate-200 p-2 mb-3">
       <div className="grid grid-cols-[44px_minmax(0,1fr)_44px_44px] gap-2 items-center">
         <button aria-label="Tanggal sebelumnya" onClick={() => setTanggal(addDays(tanggal, -1))} className="bg-white text-slate-600 size-11 rounded-xl border border-slate-200 grid place-items-center"><ChevronLeft size={21}/></button>
-        <h1 className="text-center text-sm font-bold text-slate-900"><span className="sm:hidden">{new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric'}).format(new Date(tanggal + 'T12:00:00'))}</span><span className="hidden sm:inline">{longDate(tanggal)}</span></h1>
+        <h1 className="text-center text-sm font-bold text-slate-900"><span className="sr-only">Presensi </span><span className="sm:hidden">{new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric'}).format(new Date(tanggal + 'T12:00:00'))}</span><span className="hidden sm:inline">{longDate(tanggal)}</span></h1>
         <CalendarDateButton value={tanggal} onChange={setTanggal} max={todayISO()} label="Pilih tanggal presensi"/>
         <button aria-label="Tanggal berikutnya" disabled={tanggal >= todayISO()} onClick={() => setTanggal(addDays(tanggal, 1))} className="bg-white text-slate-600 size-11 rounded-xl border border-slate-200 grid place-items-center disabled:opacity-35"><ChevronRight size={21}/></button>
       </div>

@@ -10,6 +10,7 @@ import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import RaporCetak from './RaporCetak'
 import ProgressRing from '../../../components/ProgressRing'
 import { showUndo } from '../../../components/UndoToast'
+import { shrinkImage } from '../../../lib/image'
 import SegmentPill from '../../../components/SegmentPill'
 
 const TABS = [['siap', 'Persiapan'], ['tp', 'TP per mapel'], ['nilai', 'Nilai rapor'], ['hadir', 'Kehadiran & catatan'], ['ekskul', 'Ekstrakurikuler'], ['kok', 'Kokurikuler'], ['cetak', 'Cetak']] as const
@@ -150,19 +151,6 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
   </div>
 }
 
-// Gambar dikecilkan (maks 360 px) lalu disimpan sebagai PNG agar ringan untuk sinkron.
-async function shrinkImage(file: File): Promise<string> {
-  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error('Pakai gambar PNG, JPG, atau WEBP.')
-  if (file.size > 3_000_000) throw new Error('Gambar terlalu besar (maks 3 MB).')
-  const url = URL.createObjectURL(file)
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url })
-    const k = Math.min(1, 360 / Math.max(img.width, img.height))
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-    return c.toDataURL('image/png')
-  } finally { URL.revokeObjectURL(url) }
-}
 
 function ImagePick({ label: lbl, value, onChange, hint }: { label: string; value?: string; onChange: (v?: string) => void; hint: string }) {
   const [err, setErr] = useState('')

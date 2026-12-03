@@ -12,6 +12,7 @@ import { readQuickNav } from '../../lib/quick-nav'
 import { notifyDueTasks } from '../../lib/task-reminder'
 import LessonBell from './LessonBell'
 import UndoToast from './UndoToast'
+import RouteFocus from './RouteFocus'
 import { prefetchRoutes } from '../prefetch'
 import PromoSoalPopup from './PromoSoalPopup'
 import { hasPendingActivation } from '../../lib/pro-license'
@@ -83,7 +84,7 @@ export default function Layout() {
         <main ref={main} id="main-content" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-y-auto p-3 sm:p-4 lg:p-6">
           {sync === 'remote-newer' && location.pathname !== '/pengaturan' && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900"><span>Ada data lebih baru di cloud dari perangkat lain. Sinkron otomatis ditahan agar tidak saling menimpa.</span><Link to="/pengaturan" state={{tab:'backup'}} className="inline-flex min-h-11 items-center rounded-lg bg-sky-700 px-3 font-bold text-white hover:bg-sky-800">Tinjau</Link></div>}
           <RenewalReminder/>
-          <div className="min-w-0 animate-slide-up"><Outlet/><LessonBell/><UndoToast/><PromoSoalPopup/></div>
+          <div className="min-w-0 animate-slide-up"><Outlet/><LessonBell/><UndoToast/><RouteFocus/><PromoSoalPopup/></div>
         </main>
       </div>
       <nav aria-label="Navigasi cepat" className="mobile-navigation grid shrink-0 grid-cols-5 border-t border-slate-200 bg-white lg:hidden" style={{paddingBottom:'env(safe-area-inset-bottom)'}}>
