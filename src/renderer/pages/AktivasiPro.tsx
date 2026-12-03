@@ -108,7 +108,7 @@ export default function AktivasiPro() {
         </section>}
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <h2 className="px-5 pt-5 font-extrabold text-slate-900">Perbandingan Gratis vs Pro</h2>
+      <h2 className="px-5 pt-5 font-extrabold text-slate-900">Perbandingan gratis vs Pro</h2>
       {plan === 'pro' && <p className="px-5 pt-1 text-sm text-teal-800">Akunmu sudah Pro{proUntil ? ` sampai ${fmt(proUntil)}` : ''}.</p>}
       <table className="mt-3 w-full text-sm">
         <thead><tr className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><th scope="col" className="px-4 py-3 text-left">Fitur</th><th scope="col" className="w-20 px-2 py-3 text-center">Gratis</th><th scope="col" className="w-20 bg-teal-50 px-2 py-3 text-center text-teal-800">Pro</th></tr></thead>

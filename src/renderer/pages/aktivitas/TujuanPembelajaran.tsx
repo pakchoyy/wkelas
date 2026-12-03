@@ -61,7 +61,7 @@ function TpKelas({ kelasId }: { kelasId: number }) {
   const seg = (active: boolean) => `min-h-11 rounded-lg px-3 text-sm font-bold ${active ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`
 
   return <div className="mx-auto max-w-4xl space-y-4 pb-16">
-    <div><div className="flex items-center gap-2"><Target size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Tujuan Pembelajaran</h1></div>
+    <div><div className="flex items-center gap-2"><Target size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Tujuan pembelajaran</h1></div>
       <p className="mt-1 text-sm text-slate-500">TP siap pakai dari Capaian Pembelajaran, maksimal {ERAPOR_MAX} karakter agar muat di e-Rapor. Pilih, sunting bila perlu, lalu salin atau unduh.</p></div>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {!bank && !error && <p role="status" className="text-sm text-slate-500">Memuat bank TP…</p>}

@@ -124,7 +124,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
               <div className="fixed inset-0 z-30" onClick={() => setProfileOpen(false)} aria-hidden="true" />
               <div role="menu" aria-label="Menu profil" className="absolute right-0 top-full z-40 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
-                  <Link to="/pengaturan" aria-label="Ganti avatar" title="Ganti avatar di Pengaturan"><TeacherAvatar kind={resolveAvatar(avatarChoice, nama === 'Profil' ? authUser?.nama : nama, avatarPhoto)} photo={avatarPhoto} name={nama === 'Profil' ? authUser?.nama : nama} size={44}/></Link>
+                  <Link to="/pengaturan" aria-label="Ganti avatar" title="Ganti avatar di pengaturan"><TeacherAvatar kind={resolveAvatar(avatarChoice, nama === 'Profil' ? authUser?.nama : nama, avatarPhoto)} photo={avatarPhoto} name={nama === 'Profil' ? authUser?.nama : nama} size={44}/></Link>
                   <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-extrabold text-slate-900">{nama !== 'Profil' ? nama : authUser?.nama || nama}</p>
                   <p className="mt-0.5 flex items-center gap-2 text-xs text-slate-500"><span className="min-w-0 truncate">{authUser?.email || (mode === 'demo' ? 'Data contoh' : '')}</span>{plan === 'pro'

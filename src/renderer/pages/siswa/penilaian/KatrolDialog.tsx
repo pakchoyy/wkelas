@@ -49,7 +49,7 @@ export default function KatrolDialog({ columns, students, nilaiMap, onApply, onC
       </div>
       <div className="grid grid-cols-2 gap-3">
         {method === 'tambah' && <label className="text-sm font-bold text-slate-700">Tambah berapa poin?<input type="number" min={0} max={50} inputMode="decimal" value={poin} onChange={e => setPoin(e.target.value)} className="field mt-1.5"/></label>}
-        <label className="text-sm font-bold text-slate-700">KKM <span className="font-normal text-slate-400">(hanya untuk katrol ini)</span><input type="number" min={0} max={100} inputMode="decimal" value={kkm} onChange={e => setKkm(e.target.value)} className="field mt-1.5"/></label>
+        <label className="text-sm font-bold text-slate-700">KKM <span className="font-normal text-slate-400">(Hanya untuk katrol ini)</span><input type="number" min={0} max={100} inputMode="decimal" value={kkm} onChange={e => setKkm(e.target.value)} className="field mt-1.5"/></label>
         <label className="text-sm font-bold text-slate-700">Batas atas nilai<input type="number" min={0} max={100} inputMode="decimal" value={maxKatrol} onChange={e => setMaxKatrol(e.target.value)} className="field mt-1.5"/></label>
       </div>
       {sum.jumlah === 0

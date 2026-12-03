@@ -22,12 +22,12 @@ export default function ProfileThresholdSettings({ kelasId }: { kelasId: number 
     finally { lock.current = false; setBusy(false) }
   }
   return <form onSubmit={save} className="mt-6 space-y-3 border-t border-slate-100 pt-5">
-    <div><h3 className="font-extrabold">Penanda Profil Siswa</h3><p className="mt-1 text-xs text-slate-500">Siswa ditandai "Perlu perhatian" bila nilai akhir atau kehadirannya di bawah batas ini.</p></div>
+    <div><h3 className="font-extrabold">Penanda profil siswa</h3><p className="mt-1 text-xs text-slate-500">Siswa ditandai "Perlu perhatian" bila nilai akhir atau kehadirannya di bawah batas ini.</p></div>
     <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
       <label className="text-sm font-bold">Batas nilai (KKTP)<input type="number" inputMode="decimal" min={0} max={100} step="any" required value={form.nilai} onChange={e => setForm({ ...form, nilai: e.target.value })} className="field mt-1.5"/></label>
       <label className="text-sm font-bold">Batas kehadiran (%)<input type="number" inputMode="decimal" min={0} max={100} step="any" required value={form.kehadiran} onChange={e => setForm({ ...form, kehadiran: e.target.value })} className="field mt-1.5"/></label>
     </fieldset>
-    <button disabled={busy} className="flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Save size={16}/>Simpan Batas</button>
+    <button disabled={busy} className="flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Save size={16}/>Simpan batas</button>
     {msg && <p role={msg.ok ? 'status' : 'alert'} className={`rounded-lg p-2.5 text-sm font-semibold ${msg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>}
   </form>
 }

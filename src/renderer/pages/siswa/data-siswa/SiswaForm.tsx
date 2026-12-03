@@ -122,7 +122,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-sm font-medium text-gray-700 block mb-1">Jenis Kelamin <span className="text-slate-400 font-normal">(Opsional)</span></label>
+            <label className="text-sm font-medium text-gray-700 block mb-1">Jenis kelamin <span className="text-slate-400 font-normal">(Opsional)</span></label>
             <select
               aria-label="Jenis kelamin"
               value={form.jenis_kelamin}

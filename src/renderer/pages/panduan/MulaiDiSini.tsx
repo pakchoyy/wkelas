@@ -10,7 +10,7 @@ const steps = [
 
 export default function MulaiDiSini() {
   return <div className="mx-auto max-w-5xl space-y-6 pb-12">
-    <header className="rounded-2xl bg-slate-900 p-6 text-white sm:p-8"><div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-teal-500"><CheckCircle2 size={23}/></span><div><h1 className="text-2xl font-black">Mulai di Sini</h1><p className="mt-1 text-sm text-slate-300">Siapkan kelas sampai siap dipakai dalam empat langkah.</p></div></div></header>
+    <header className="rounded-2xl bg-slate-900 p-6 text-white sm:p-8"><div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-teal-500"><CheckCircle2 size={23}/></span><div><h1 className="text-2xl font-black">Mulai di sini</h1><p className="mt-1 text-sm text-slate-300">Siapkan kelas sampai siap dipakai dalam empat langkah.</p></div></div></header>
     <section className="grid gap-4 md:grid-cols-2">{steps.map(({icon: Icon, ...step}) => <article key={step.number} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 font-black text-teal-700">{step.number}</span><Icon className="ml-auto text-slate-400" size={21}/></div>
       <h2 className="mt-4 text-lg font-extrabold text-slate-800">{step.title}</h2><p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{step.description}</p>

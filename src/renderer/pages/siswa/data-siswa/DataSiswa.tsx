@@ -104,7 +104,7 @@ export default function DataSiswa() {
     <div className="max-w-[1440px] mx-auto">
       <div className="flex items-start justify-between mb-3 sm:mb-5 flex-wrap gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-1"><Users size={20} className="text-emerald-600"/><h1 className="text-xl font-extrabold text-slate-900">Data Siswa</h1></div>
+          <div className="flex items-center gap-2 mb-1"><Users size={20} className="text-emerald-600"/><h1 className="text-xl font-extrabold text-slate-900">Data siswa</h1></div>
           <p className="text-sm text-slate-500">{kelasLabel}</p>
           <div className="flex flex-wrap gap-1.5 mt-2 text-xs font-semibold"><span className="rounded-md bg-teal-100 px-2 py-1 text-teal-800">{siswa.length} siswa</span><span className="rounded-md bg-blue-100 px-2 py-1 text-blue-800">{laki} laki-laki</span><span className="rounded-md bg-violet-100 px-2 py-1 text-violet-800">{perempuan} perempuan</span></div>
         </div>
@@ -113,19 +113,19 @@ export default function DataSiswa() {
             onClick={() => setFieldOpen(true)}
             className="action-mint min-h-11 flex items-center justify-center gap-1.5 rounded-xl px-3 lg:px-4 py-2.5 text-sm font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
           >
-            <Settings2 size={16} /><span className="lg:hidden">Atur kolom</span><span className="hidden lg:inline">Atur Kolom Data</span>
+            <Settings2 size={16} /><span className="lg:hidden">Atur kolom</span><span className="hidden lg:inline">Atur kolom data</span>
           </button>
           <button
             onClick={() => setImportOpen(true)}
             className="action-teal min-h-11 flex items-center justify-center gap-1.5 rounded-xl px-3 lg:px-4 py-2.5 text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
-            <Upload size={16} /><span className="lg:hidden">Impor</span><span className="hidden lg:inline">Import Data</span>
+            <Upload size={16} /><span className="lg:hidden">Impor</span><span className="hidden lg:inline">Import data</span>
           </button>
           <button
             onClick={() => { setEditSiswa(null); setFormOpen(true) }}
             className="action-primary min-h-11 flex items-center justify-center gap-1.5 rounded-xl px-3 lg:px-4 py-2.5 text-sm font-bold text-white bg-teal-700 hover:bg-teal-800 transition active:scale-[0.98]"
           >
-            <Plus size={16} /><span className="sm:hidden">Tambah</span><span className="hidden sm:inline">Tambah Siswa</span>
+            <Plus size={16} /><span className="sm:hidden">Tambah</span><span className="hidden sm:inline">Tambah siswa</span>
           </button>
           {siswa.length > 0 && (
             <button
@@ -159,7 +159,7 @@ export default function DataSiswa() {
           )}
         </div>
         <SelectWrap><select aria-label="Filter jenis kelamin" value={jkFilter} onChange={(e) => setJkFilter(e.target.value)} className="min-h-11 w-full appearance-none rounded-xl pl-3 pr-9 py-2.5 text-base lg:text-sm border border-slate-200 bg-slate-50 text-slate-600 focus:bg-white focus:border-emerald-500 outline-none"><option value="">Semua JK</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></SelectWrap>
-        <SelectWrap><select aria-label="Urutan siswa" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="min-h-11 w-full appearance-none rounded-xl pl-3 pr-9 py-2.5 text-base lg:text-sm border border-slate-200 bg-slate-50 text-slate-600 focus:bg-white focus:border-emerald-500 outline-none"><option value="nama">Urut A–Z</option><option value="terbaru">Siswa Terbaru</option></select></SelectWrap>
+        <SelectWrap><select aria-label="Urutan siswa" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="min-h-11 w-full appearance-none rounded-xl pl-3 pr-9 py-2.5 text-base lg:text-sm border border-slate-200 bg-slate-50 text-slate-600 focus:bg-white focus:border-emerald-500 outline-none"><option value="nama">Urut A–Z</option><option value="terbaru">Siswa terbaru</option></select></SelectWrap>
         <div className="col-span-2 md:ml-auto text-xs font-semibold text-slate-500 whitespace-nowrap">{isFiltering ? `${filtered.length} dari ${siswa.length}` : `${siswa.length} siswa`}</div>
       </div>
 
@@ -232,7 +232,7 @@ export default function DataSiswa() {
             {filtered.length === 0 && !loading && (
               <tr>
                 <td colSpan={5 + fields.length} className="px-6 py-10 text-center text-sm" style={{ color: 'var(--text-light)' }}>
-                  {isFiltering ? 'Tidak ada siswa yang cocok dengan pencarian atau filter.' : <div className="py-5"><Users size={34} className="mx-auto mb-3 text-slate-300"/><div className="font-bold text-slate-700">Belum ada siswa di kelas ini</div><div className="text-xs mt-1">Tambahkan satu per satu atau impor sekaligus dari Excel.</div><div className="flex justify-center gap-2 mt-4"><button onClick={() => { setEditSiswa(null); setFormOpen(true) }} className="px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-bold">Tambah Siswa</button><button onClick={() => setImportOpen(true)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-600">Impor Excel</button></div></div>}
+                  {isFiltering ? 'Tidak ada siswa yang cocok dengan pencarian atau filter.' : <div className="py-5"><Users size={34} className="mx-auto mb-3 text-slate-300"/><div className="font-bold text-slate-700">Belum ada siswa di kelas ini</div><div className="text-xs mt-1">Tambahkan satu per satu atau impor sekaligus dari Excel.</div><div className="flex justify-center gap-2 mt-4"><button onClick={() => { setEditSiswa(null); setFormOpen(true) }} className="px-3 py-2 rounded-lg bg-teal-700 text-white text-xs font-bold">Tambah siswa</button><button onClick={() => setImportOpen(true)} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-bold text-slate-600">Impor Excel</button></div></div>}
                 </td>
               </tr>
             )}
@@ -277,7 +277,7 @@ export default function DataSiswa() {
 
       <ConfirmDialog
         open={hapus.open}
-        title="Hapus Siswa"
+        title="Hapus siswa"
         message={`Hapus ${hapus.siswa?.nama} dari daftar siswa? Tindakan ini akan menyembunyikan datanya dari kelas aktif.`}
         confirmText="Hapus"
         onCancel={() => setHapus({ open: false, siswa: null })}
@@ -285,9 +285,9 @@ export default function DataSiswa() {
       />
       <ConfirmDialog
         open={hapusSemuaOpen}
-        title="Hapus Semua Siswa"
+        title="Hapus semua siswa"
         message={`Hapus semua ${siswa.length} siswa di ${kelasLabel}? Presensi, nilai, catatan perilaku, dan isian kolom tambahan milik siswa-siswa ini ikut dihapus.`}
-        confirmText="Hapus Semua"
+        confirmText="Hapus semua"
         onCancel={() => setHapusSemuaOpen(false)}
         onConfirm={handleHapusSemua}
       />

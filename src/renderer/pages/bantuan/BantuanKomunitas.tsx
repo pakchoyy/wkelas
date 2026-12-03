@@ -39,13 +39,13 @@ export default function BantuanKomunitas() {
 
   return <div className="mx-auto max-w-4xl space-y-5 pb-16">
     <header>
-      <div className="flex items-center gap-2"><HeartHandshake size={22} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Bantuan & Saran</h1></div>
+      <div className="flex items-center gap-2"><HeartHandshake size={22} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Bantuan & saran</h1></div>
       <p className="mt-1 text-sm text-slate-500">Sampaikan pengalamanmu agar BGY Wali Kelas terus berkembang.</p>
     </header>
 
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(250px,.65fr)]">
       <section id="saran" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4"><h2 className="font-extrabold text-slate-800">Kritik & Saran</h2><p className="mt-1 text-sm text-slate-500">Tulis pesan, lalu lanjutkan pengiriman melalui WhatsApp.</p></div>
+        <div className="mb-4"><h2 className="font-extrabold text-slate-800">Kritik & saran</h2><p className="mt-1 text-sm text-slate-500">Tulis pesan, lalu lanjutkan pengiriman melalui WhatsApp.</p></div>
         <form onSubmit={sendToWhatsApp} className="space-y-4">
           <fieldset>
             <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Jenis pesan</legend>
@@ -59,7 +59,7 @@ export default function BantuanKomunitas() {
 
       <aside className="space-y-4">
         <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5"><MessageCircle size={24} className="text-emerald-700"/><h2 className="mt-3 font-extrabold text-emerald-950">Kontak WhatsApp</h2><p className="mt-1 text-sm text-emerald-800">Kritik, saran, dan laporan masalah diteruskan ke Pak Choyy.</p><a href={whatsappUrl()} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Chat langsung</a></section>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5"><UsersRound size={24} className="text-teal-700"/><h2 className="mt-3 font-extrabold text-slate-800">Grup Diskusi Wali Kelas</h2><p className="mt-1 text-sm text-slate-500">Diskusi seputar aplikasi Wali Kelas dengan pengguna BGY lainnya.</p><a href="https://chat.whatsapp.com/CK7joLk242kJxZeXu9GBPu" target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Gabung grup WA</a></section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5"><UsersRound size={24} className="text-teal-700"/><h2 className="mt-3 font-extrabold text-slate-800">Grup diskusi Wali Kelas</h2><p className="mt-1 text-sm text-slate-500">Diskusi seputar aplikasi Wali Kelas dengan pengguna BGY lainnya.</p><a href="https://chat.whatsapp.com/CK7joLk242kJxZeXu9GBPu" target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Gabung grup WA</a></section>
       </aside>
     </div>
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

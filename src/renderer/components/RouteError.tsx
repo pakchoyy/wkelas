@@ -32,7 +32,7 @@ export default function RouteError() {
     </div>
     <div className="flex flex-wrap gap-2">
       <button onClick={reload} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-amber-800"><RefreshCw size={16}/>Muat ulang</button>
-      <a href="#/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-white px-5 py-2.5 text-sm font-bold text-amber-900">Kembali ke Beranda</a>
+      <a href="#/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 bg-white px-5 py-2.5 text-sm font-bold text-amber-900">Kembali ke beranda</a>
     </div>
   </div>
 }

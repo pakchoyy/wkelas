@@ -104,7 +104,7 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
         <label className={label}>Rumus nilai rapor<select value={s.rumus} onChange={e => set({ rumus: e.target.value as RaporSetting['rumus'] })} className="field mt-1.5"><option value="rata_semua">Rata-rata semua nilai TP, ASTS, ASAS</option><option value="bobot">Bobot harian/UTS/UAS dari Penilaian</option></select></label>
         <label className={label}>Ukuran kertas<select value={s.kertas} onChange={e => set({ kertas: e.target.value as 'A4' | 'F4' })} className="field mt-1.5"><option value="A4">A4</option><option value="F4">F4 (Folio)</option></select></label>
       </div>
-        <fieldset className="mt-4"><legend className={label}>Kriteria Ketercapaian TP (nilai minimal)</legend><div className="mt-1.5 grid grid-cols-3 gap-2">
+        <fieldset className="mt-4"><legend className={label}>Kriteria ketercapaian TP (nilai minimal)</legend><div className="mt-1.5 grid grid-cols-3 gap-2">
           {([['sangat_baik', 'Sangat baik'], ['baik', 'Baik'], ['cukup', 'Cukup']] as const).map(([k, l]) => <label key={k} className="text-xs font-semibold text-slate-600">{l}<input type="number" min={0} max={100} value={s.kktp[k]} onChange={e => set({ kktp: { ...s.kktp, [k]: Number(e.target.value) } })} className="field mt-1"/></label>)}
         </div><p className="mt-1 text-xs text-slate-500">Di bawah nilai Cukup = Perlu bimbingan.</p></fieldset>
       </section>
@@ -121,7 +121,7 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
         <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
       </section>
       <section className={`${card} space-y-2`}><h2 className="font-extrabold text-slate-900">Kop, logo & tanda tangan</h2>
-        <label className={label}>Baris pemerintah daerah (kop)<input value={s.pemda || ''} placeholder="PEMERINTAH KABUPATEN ..." onChange={e => set({ pemda: e.target.value })} className="field mt-1.5"/></label>
+        <label className={label}>Baris pemerintah daerah (kop)<input value={s.pemda || ''} placeholder="PEMERINTAH KABUPATEN …" onChange={e => set({ pemda: e.target.value })} className="field mt-1.5"/></label>
         <ImagePick label="Logo sekolah" value={s.logo_sekolah} onChange={v => set({ logo_sekolah: v })} hint="Tampil di kop dan sampul."/>
         <ImagePick label="Logo pemda" value={s.logo_pemda} onChange={v => set({ logo_pemda: v })} hint="Opsional, di sisi kiri kop."/>
         <ImagePick label="Tanda tangan + stempel kepala sekolah" value={s.ttd_kepsek} onChange={v => set({ ttd_kepsek: v })} hint="PNG latar transparan paling rapi. Tampil bila opsi tanda tangan aktif."/>
@@ -368,7 +368,7 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className={label}>Tema<input value={form.tema} placeholder="Hidup Sehat" onChange={e => setForm({ ...form, tema: e.target.value })} className="field mt-1.5"/></label>
         <label className={label}>Nama kegiatan<input value={form.nama} placeholder="Gerakan 7 Kebiasaan Anak Indonesia Hebat" onChange={e => setForm({ ...form, nama: e.target.value })} className="field mt-1.5"/></label>
-        <label className={`${label} sm:col-span-2`}>Tujuan singkat (dipakai di deskripsi)<input value={form.tujuan} placeholder="memahami manfaat berolahraga" onChange={e => setForm({ ...form, tujuan: e.target.value })} className="field mt-1.5"/></label>
+        <label className={`${label} sm:col-span-2`}>Tujuan singkat (dipakai di deskripsi)<input value={form.tujuan} placeholder="Memahami manfaat berolahraga" onChange={e => setForm({ ...form, tujuan: e.target.value })} className="field mt-1.5"/></label>
       </div>
       <fieldset className="mt-3"><legend className={label}>Dimensi profil lulusan yang dinilai</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{DPL.map(d => <div key={d.kode} className="rounded-xl border border-slate-200 p-2.5"><p className="text-sm font-bold capitalize text-slate-800">{d.nama}</p>{d.sub.map(s => <label key={s} className="mt-1 flex min-h-9 items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={!!form.dimensi.find(x => x.kode === d.kode)?.subdimensi.includes(s)} onChange={() => toggleSub(d.kode, s)} className="size-5 accent-teal-700"/>{s}</label>)}</div>)}</div></fieldset>
       <button type="button" disabled={!form.nama.trim() || !form.dimensi.length} onClick={() => void add()} className={`${primary} mt-3`}><Plus size={16}/>Tambah kegiatan</button>

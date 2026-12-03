@@ -93,7 +93,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
   }
 
   return (
-    <Modal title="Atur Kolom Data Siswa" onClose={() => {if (!busyRef.current) onClose()}}>
+    <Modal title="Atur kolom data siswa" onClose={() => {if (!busyRef.current) onClose()}}>
       {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <fieldset disabled={saving || deleting} className="min-w-0">
       <div className="space-y-3">
@@ -110,7 +110,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
           onClick={() => { setEditField(null); resetForm(); setShowForm(true) }}
           className="flex items-center gap-2 text-sm font-semibold text-[#0ea5a0] hover:underline"
         >
-          <Plus size={16} /> Tambah Kolom Baru
+          <Plus size={16} /> Tambah kolom baru
         </button>
 
         {fields.map((f, i) => (
@@ -146,7 +146,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
 
         {fields.length === 0 && !loading && (
           <p className="text-sm text-center py-8" style={{ color: 'var(--text-light)' }}>
-            Belum ada kolom tambahan. Klik "Tambah Kolom Baru" untuk mulai.
+            Belum ada kolom tambahan. Klik "Tambah kolom baru" untuk mulai.
           </p>
         )}
       </div>
@@ -154,7 +154,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
       {showForm && (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
           <div>
-            <label className="text-sm font-medium text-gray-700 block mb-1">Nama Kolom</label>
+            <label className="text-sm font-medium text-gray-700 block mb-1">Nama kolom</label>
             <input
               value={form.nama_field}
               onChange={(e) => setForm({ ...form, nama_field: e.target.value })}

@@ -177,7 +177,7 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
     <div className="space-y-4">
       {toast && <div className={`fixed left-1/2 top-20 w-[calc(100%_-_2rem)] max-w-md z-[100] -translate-x-1/2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-xl ${toast.error ? 'bg-red-600' : 'bg-teal-700'}`}>{toast.message}</div>}
 
-      <div className="flex items-center gap-2"><NotebookPen size={21} className="text-emerald-600"/><div><h1 className="text-xl font-bold">Rencana Mengajar</h1><p className="hidden md:block mt-1 text-sm text-slate-500">Isi rencana langsung dari jadwal pelajaran minggu ini.</p></div></div>
+      <div className="flex items-center gap-2"><NotebookPen size={21} className="text-emerald-600"/><div><h1 className="text-xl font-bold">Rencana mengajar</h1><p className="hidden md:block mt-1 text-sm text-slate-500">Isi rencana langsung dari jadwal pelajaran minggu ini.</p></div></div>
 
       <TeachingWeekNavigator value={anchorDate} schoolDays={hariSekolah} selectedDay={Math.min(selectedDay,hariSekolah-1)} onChange={setAnchorDate} onSelectDay={setSelectedDay} holidays={holidays} desktopTabs={false}/>
       <p className="text-xs text-slate-500">Pilih hari, lalu pilih pelajaran untuk mengisi rencana.</p>
@@ -228,8 +228,8 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
       <ConfirmDialog open={!!confirmDeleteId} title="Hapus rencana?" message="Rencana mengajar ini akan dihapus permanen." onCancel={() => setConfirmDeleteId(null)} onConfirm={removePlan} />
       {showForm && <Modal title={`${editing ? 'Edit' : 'Isi'} Rencana · ${mapelName(selectedJadwal, Number(form.mata_pelajaran_id))}`} onClose={closeForm} maxWidth="max-w-2xl" footer={<>
         {editing && <button disabled={busy} onClick={() => setConfirmDeleteId(editing.id)} className="mr-auto flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600"><Trash2 size={16} /> Hapus</button>}
-        {editing && <button disabled={busy} onClick={createJournal} className="flex items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-bold text-emerald-700"><ClipboardCheck size={16} /> Buat Draft Jurnal</button>}
-        <button disabled={busy} type="submit" form="rencana-form" className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white">Simpan Rencana</button>
+        {editing && <button disabled={busy} onClick={createJournal} className="flex items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-bold text-emerald-700"><ClipboardCheck size={16} /> Buat draft jurnal</button>}
+        <button disabled={busy} type="submit" form="rencana-form" className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white">Simpan rencana</button>
       </>}>
         <form id="rencana-form" onSubmit={savePlan}><p className="mb-3 text-xs text-slate-500">Draft jurnal menyalin tanggal, jam, materi, dan kegiatan dari rencana tersimpan. Simpan perubahan terlebih dahulu; jurnal yang sudah ada tidak ditimpa.</p>{formError && <p role="alert" className="mb-3 text-sm text-red-700">{formError}</p>}<fieldset disabled={busy} className="min-w-0 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

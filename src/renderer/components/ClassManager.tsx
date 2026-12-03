@@ -63,8 +63,8 @@ export default function ClassManager() {
       </li>)}
     </ul>
     {pro ? <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={() => open('tambah')} className="flex min-h-11 items-center gap-2 rounded-xl border border-teal-300 bg-white px-4 text-sm font-bold text-teal-800 hover:bg-teal-50"><Plus size={16}/>Tambah Kelas</button>
-      <button type="button" onClick={() => open('naik')} className="flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800"><ArrowUpRight size={16}/>Naik Kelas</button>
+      <button type="button" onClick={() => open('tambah')} className="flex min-h-11 items-center gap-2 rounded-xl border border-teal-300 bg-white px-4 text-sm font-bold text-teal-800 hover:bg-teal-50"><Plus size={16}/>Tambah kelas</button>
+      <button type="button" onClick={() => open('naik')} className="flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800"><ArrowUpRight size={16}/>Naik kelas</button>
     </div> : <p className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600"><Lock size={16} className="mt-0.5 shrink-0"/>Tambah kelas dan naik kelas tersedia untuk akun Pro. Kelas yang sudah ada tetap bisa dibuka. <Link to="/aktivasi" className="font-bold text-teal-700 underline underline-offset-2">Aktivasi Pro</Link></p>}
     {msg && <p role="status" className="rounded-lg bg-emerald-50 p-2.5 text-sm font-semibold text-emerald-800">{msg}</p>}
 

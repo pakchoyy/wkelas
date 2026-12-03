@@ -24,7 +24,7 @@ function FreeSync({ client, uid }: { client: NonNullable<ReturnType<typeof docum
   const [remoteAt, setRemoteAt] = useState<string | null>(null)
   useEffect(() => { void cloudMeta(client, uid).then(meta => setRemoteAt(meta?.updated_at || null), () => setRemoteAt(null)) }, [uid])
   return <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-    <div className="flex items-start gap-3"><Lock size={20} className="shrink-0 text-slate-500"/><div><h4 className="font-bold text-slate-800">Sinkron Cloud · Khusus Pro</h4><p className="mt-1">Data otomatis tersalin ke cloud dan bisa dibuka di HP maupun laptop. <Link to="/aktivasi" className="font-bold text-teal-700 underline underline-offset-2">Lihat paket Pro</Link></p></div></div>
+    <div className="flex items-start gap-3"><Lock size={20} className="shrink-0 text-slate-500"/><div><h4 className="font-bold text-slate-800">Sinkron cloud · khusus Pro</h4><p className="mt-1">Data otomatis tersalin ke cloud dan bisa dibuka di HP maupun laptop. <Link to="/aktivasi" className="font-bold text-teal-700 underline underline-offset-2">Lihat paket Pro</Link></p></div></div>
     {remoteAt && <PullButton client={client} uid={uid} note={`Kamu masih punya data cloud (tersimpan ${when(remoteAt)}). Data ini tetap bisa diambil walau Pro tidak aktif.`}/>}
   </section>
 }
@@ -110,7 +110,7 @@ function ProSync({ client, uid }: { client: NonNullable<ReturnType<typeof docume
   })
 
   return <section className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/60 p-4">
-    <div className="flex items-start gap-3"><Cloud size={20} className="mt-0.5 shrink-0 text-teal-700"/><div className="min-w-0"><h4 className="font-bold text-slate-900">Sinkron Cloud <span className="ml-1 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-bold text-white">PRO</span></h4>
+    <div className="flex items-start gap-3"><Cloud size={20} className="mt-0.5 shrink-0 text-teal-700"/><div className="min-w-0"><h4 className="font-bold text-slate-900">Sinkron cloud <span className="ml-1 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-bold text-white">PRO</span></h4>
       <p className="mt-1 text-sm text-slate-600">{state.enabled ? 'Otomatis. Masuk dengan akun yang sama di HP, tablet, atau laptop, dan datanya langsung sama. Tidak perlu kirim atau ambil manual.' : 'Menyiapkan sinkron otomatis… Biarkan aplikasi terbuka sebentar dengan internet aktif.'}</p>
       <p className="mt-1 text-xs text-slate-500">Terakhir terkirim: {when(state.lastSyncAt)} · Data cloud: {remoteAt === undefined ? 'memeriksa…' : when(remoteAt || '')}</p>
       <p className="mt-1 text-xs text-slate-500">Isi berkas Dokumen Saya tidak ikut diunggah; hanya judul dan keterangannya.</p>

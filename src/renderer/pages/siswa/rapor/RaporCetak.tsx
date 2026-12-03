@@ -45,9 +45,9 @@ function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][numbe
   const id: [string, string][] = [['Nama Peserta Didik', r.siswa.nama], ['NISN / NIS', `${r.identitas.nisn || '-'} / ${r.siswa.nis || '-'}`], ['Nama Sekolah', s.sekolah.nama || '-'], ['Alamat', s.sekolah.alamat || '-']]
   const id2: [string, string][] = [['Kelas', data.kelas.nama_kelas], ['Fase', getPhaseForGrade(data.kelas.tingkat)], ['Semester', sem], ['Tahun Pelajaran', ta]]
   return <article className="rapor-page tabular text-[11pt] leading-snug">
-    <h2 className="mb-3 text-center text-[13pt] font-bold">LAPORAN HASIL BELAJAR</h2>
+    <h2 className="mb-3 text-center text-[13pt] font-bold">Laporan hasil belajar</h2>
     <div className="mb-3 grid grid-cols-2 gap-x-6 text-[10pt]">{[id, id2].map((col, i) => <table key={i}><tbody>{col.map(([k, v]) => <tr key={k}><td className="w-36 py-0.5">{k}</td><td className="px-1">:</td><td>{v}</td></tr>)}</tbody></table>)}</div>
-    <table className="w-full border-collapse text-[10pt]"><thead><tr className="bg-gray-100"><th className={`${td} w-8`}>No</th><th className={`${td} w-44`}>Mata Pelajaran</th><th className={`${td} w-16`}>Nilai Akhir</th><th className={td}>Capaian Kompetensi</th></tr></thead>
+    <table className="w-full border-collapse text-[10pt]"><thead><tr className="bg-gray-100"><th className={`${td} w-8`}>No</th><th className={`${td} w-44`}>Mata pelajaran</th><th className={`${td} w-16`}>Nilai akhir</th><th className={td}>Capaian kompetensi</th></tr></thead>
       <tbody>{r.baris.map((b, i) => <tr key={b.mapel.id}><td className={`${td} text-center`}>{i + 1}</td><td className={td}>{b.mapel.nama_rapor || b.mapel.nama}</td><td className={`${td} text-center`}>{b.nilai ?? ''}</td><td className={td}>{b.tertinggi}{b.terendah && <><br/>{b.terendah}</>}</td></tr>)}</tbody></table>
     {kok.length > 0 && <><h3 className="mb-1 mt-3 font-bold">Kokurikuler</h3><p className="border border-black p-1.5 text-[10pt]">{kok.join(' ')}</p></>}
     <h3 className="mb-1 mt-3 font-bold">Ekstrakurikuler</h3>
@@ -125,7 +125,7 @@ function Identitas({ data, r }: { data: RaporData; r: RaporData['rows'][number] 
   ]
   return <article className="rapor-page text-[11pt]">
     <Kop data={data}/>
-    <h2 className="mb-4 text-center text-[13pt] font-bold">IDENTITAS PESERTA DIDIK</h2>
+    <h2 className="mb-4 text-center text-[13pt] font-bold">Identitas peserta didik</h2>
     <table className="w-full"><tbody>{rows.map(([k, v], i) => <tr key={k}><td className="w-8 py-1 align-top">{i + 1}.</td><td className="w-56 py-1 align-top">{k}</td><td className="px-2 py-1 align-top">:</td><td className="py-1 align-top">{v}</td></tr>)}</tbody></table>
     <div className="mt-10 grid grid-cols-[35mm_1fr] items-end gap-8">
       <div className="grid h-[40mm] w-[30mm] place-items-center border border-black text-[9pt]">Pas foto<br/>3 × 4</div>

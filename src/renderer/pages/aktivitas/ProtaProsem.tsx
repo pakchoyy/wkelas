@@ -85,14 +85,14 @@ function ProtaKelas({ kelasId }: { kelasId: number }) {
       <button type="button" onClick={() => void exportExcel()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800"><Download size={16}/>Unduh Excel</button>
     </div>
 
-    <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs leading-5 text-sky-900"><Info size={16} className="mt-0.5 shrink-0"/><p>Minggu dihitung efektif bila minimal separuh hari sekolahnya efektif. Libur, KTS, dan kegiatan puasa diambil dari <Link to="/aktivitas/kalender" className="font-bold underline">Kalender Akademik</Link>; JP per minggu dari <Link to="/aktivitas/jadwal" className="font-bold underline">Jadwal</Link>. Ubah di sana, hasil di sini ikut berubah.</p></div>
+    <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs leading-5 text-sky-900"><Info size={16} className="mt-0.5 shrink-0"/><p>Minggu dihitung efektif bila minimal separuh hari sekolahnya efektif. Libur, KTS, dan kegiatan puasa diambil dari <Link to="/aktivitas/kalender" className="font-bold underline">Kalender akademik</Link>; JP per minggu dari <Link to="/aktivitas/jadwal" className="font-bold underline">Jadwal</Link>. Ubah di sana, hasil di sini ikut berubah.</p></div>
 
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex gap-1 rounded-xl bg-slate-200/70 p-1">{([['minggu', 'Minggu Efektif'], ['prota', 'Prota'], ['prosem', 'Prosem']] as const).map(([v, l]) => <button key={v} type="button" aria-pressed={tab === v} onClick={() => setTab(v)} className={`min-h-11 rounded-lg px-3 text-sm font-bold ${tab === v ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`}>{l}</button>)}</div>
       {tab !== 'prota' && <div className="flex gap-1 rounded-xl bg-slate-200/70 p-1">{[1, 2].map(s => <button key={s} type="button" aria-pressed={sem === s} onClick={() => setSem(s)} className={`min-h-11 rounded-lg px-3 text-sm font-bold ${sem === s ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`}>{s === 1 ? 'Ganjil' : 'Genap'}</button>)}</div>}
     </div>
 
-    {tab !== 'minggu' && noJadwal && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Jadwal pelajaran belum diisi, jadi JP per minggu masih 0. <Link to="/aktivitas/jadwal" className="font-bold underline">Isi Jadwal</Link> dulu.</p>}
+    {tab !== 'minggu' && noJadwal && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Jadwal pelajaran belum diisi, jadi JP per minggu masih 0. <Link to="/aktivitas/jadwal" className="font-bold underline">Isi jadwal</Link> dulu.</p>}
 
     {tab === 'minggu' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <p className="border-b border-slate-100 px-4 py-3 text-sm text-slate-600">Semester {sem === 1 ? 'Ganjil' : 'Genap'}: {fmt(period.mulai)} – {fmt(period.akhir)} · {period.hariSekolah} hari sekolah</p>

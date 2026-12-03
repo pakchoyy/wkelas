@@ -33,7 +33,7 @@ export default function InstallAppCard() {
   }
 
   return <section className="space-y-2">
-    <div className="flex items-start gap-3"><Download size={20} className="mt-0.5 shrink-0 text-teal-700"/><div className="min-w-0"><h4 className="font-bold text-slate-900">Install Aplikasi</h4>
+    <div className="flex items-start gap-3"><Download size={20} className="mt-0.5 shrink-0 text-teal-700"/><div className="min-w-0"><h4 className="font-bold text-slate-900">Install aplikasi</h4>
       <p className="mt-1 text-sm text-slate-600">{deferred ? 'Pasang sebagai aplikasi: muncul di daftar aplikasi HP, terbuka layar penuh, dan bisa dipakai tanpa internet.' : manualInstructions(platform)}</p></div></div>
     {deferred
       ? <button disabled={busy} onClick={() => void install()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"><Download size={16}/>{busy ? 'Menyiapkan…' : 'Install sekarang'}</button>
