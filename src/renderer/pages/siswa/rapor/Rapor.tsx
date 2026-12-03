@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, CheckCircle2, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
@@ -8,8 +8,9 @@ import { CAPAIAN_KOKURIKULER, DPL, cocokkanImpor, kalimatKokurikuler, persen, st
 import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../../../shared/tp-bank'
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import RaporCetak from './RaporCetak'
+import ProgressRing from '../../../components/ProgressRing'
 
-const TABS = [['siap', 'Persiapan'], ['tp', 'TP per Mapel'], ['nilai', 'Nilai Rapor'], ['hadir', 'Kehadiran & Catatan'], ['ekskul', 'Ekstrakurikuler'], ['kok', 'Kokurikuler'], ['cetak', 'Cetak']] as const
+const TABS = [['siap', 'Persiapan'], ['tp', 'TP per mapel'], ['nilai', 'Nilai rapor'], ['hadir', 'Kehadiran & catatan'], ['ekskul', 'Ekstrakurikuler'], ['kok', 'Kokurikuler'], ['cetak', 'Cetak']] as const
 type Tab = typeof TABS[number][0]
 const now = () => new Date().toISOString()
 const num = (v: string) => v.trim() === '' ? null : Number(v)
@@ -26,10 +27,19 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
   const tab: Tab = (TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'siap') as Tab
   const setTab = (t: Tab) => setParams(p => { const n = new URLSearchParams(p); n.set('tab', t); return n }, { replace: true })
   const [msg, setMsg] = useState('')
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState({ x: 0, w: 0 })
+  useLayoutEffect(() => {
+    const el = tabsRef.current?.querySelector<HTMLElement>(`#rapor-tab-${tab}`)
+    if (!el) return
+    setPill({ x: el.offsetLeft, w: el.offsetWidth })
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab, data])
   const reload = useCallback(() => loadRapor(kelasId).then(d => { setData(d); setError('') }).catch(e => setError(e instanceof Error ? e.message : 'Data rapor belum bisa dimuat.')), [kelasId])
   useEffect(() => { void reload() }, [reload])
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 2500); return () => clearTimeout(t) }, [msg])
-  const done = (text: string) => { setMsg(text); void reload() }
+  const [stamp, setStamp] = useState(0)
+  const done = (text: string) => { setMsg(text); setStamp(n => n + 1); void reload() }
 
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>
   if (!data) return <p role="status" className="text-sm text-slate-500">Memuat rapor…</p>
@@ -38,10 +48,11 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div><div className="flex items-center gap-2"><BookMarked size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900 [text-wrap:balance]">e-Rapor</h1></div>
         <p className="mt-1 text-sm text-slate-500">{data.kelas.nama_kelas} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
-      {msg && <p role="status" aria-live="polite" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{msg}</p>}
+      {msg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><CheckCircle2 key={msg + stamp} size={17} aria-hidden="true" className="pop-in shrink-0 text-emerald-600"/>{msg}</p>}
     </div>
-    <div className="-mx-1 overflow-x-auto px-1"><div role="tablist" className="flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
-      {TABS.map(([k, l], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-bold ${tab === k ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`}>{l}</button>)}
+    <div className="-mx-1 overflow-x-auto px-1"><div ref={tabsRef} role="tablist" className="relative flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
+      <span aria-hidden="true" className="tab-indicator absolute left-0 top-1 bottom-1 rounded-lg bg-white shadow-sm" style={{ width: pill.w, transform: `translateX(${pill.x}px)`, opacity: pill.w ? 1 : 0 }}/>
+      {TABS.map(([k, l], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`relative z-10 min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-bold transition-colors ${tab === k ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}>{l}</button>)}
     </div></div>
     <div id="rapor-panel" role="tabpanel" aria-labelledby={`rapor-tab-${tab}`}>
     {tab === 'siap' && <Persiapan data={data} kelasId={kelasId} done={done} go={setTab}/>}
@@ -72,7 +83,7 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
   // Urutan kerja wali kelas, mengikuti checklist guru di e-Rapor.
   const items = [
     { label: 'Data sekolah, kepala sekolah, tanggal rapor', selesai: (s.sekolah.nama && s.kepala_sekolah.nama ? 1 : 0) + (tgl ? 1 : 0), total: 2, tab: 'siap' as Tab },
-    { label: '1. Input Tujuan Pembelajaran', selesai: data.mapel.filter(m => m.tp.length).length, total: data.mapel.length, tab: 'tp' as Tab },
+    { label: '1. Input tujuan pembelajaran', selesai: data.mapel.filter(m => m.tp.length).length, total: data.mapel.length, tab: 'tp' as Tab },
     { label: '2. Input nilai mata pelajaran', selesai: data.rows.reduce((a, r) => a + r.baris.filter(b => b.nilai !== null).length, 0), total: data.rows.reduce((a, r) => a + r.baris.length, 0), tab: 'nilai' as Tab },
     { label: '3. Kelengkapan data siswa (NISN, agama)', selesai: data.rows.filter(r => r.identitas.nisn?.trim() && r.identitas.agama?.trim()).length, total: siswaN, tab: 'siap' as Tab },
     { label: '4. Nilai ekstrakurikuler', selesai: data.rows.filter(r => data.ekskulNilai.some(n => n.siswa_id === r.siswa.id && n.predikat)).length, total: data.ekskul.length ? siswaN : 0, tab: 'ekskul' as Tab },
@@ -117,7 +128,7 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
       <button type="button" onClick={() => void save()} className={primary}><Save size={16}/>Simpan pengaturan</button>
     </div>
     <aside className="space-y-4">
-      <section className={card}><div className="flex items-center justify-between"><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><span className="tabular text-lg font-extrabold text-teal-700">{persen(items)}%</span></div>
+      <section className={card}><div className="flex items-center justify-between gap-3"><div><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><p className="text-xs text-slate-500">Ketuk langkah untuk mengisinya.</p></div><ProgressRing value={persen(items)} label="Kelengkapan rapor"/></div>
         <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
       </section>
       <section className={`${card} space-y-2`}><h2 className="font-extrabold text-slate-900">Kop, logo & tanda tangan</h2>
