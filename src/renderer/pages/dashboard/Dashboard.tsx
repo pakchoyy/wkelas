@@ -9,6 +9,7 @@ import { todayISO } from '../../../shared/utils'
 import { schoolDayStatus } from '../../../shared/school-day'
 import QuickStartGuide from '../../components/QuickStartGuide'
 import BackupReminderBanner from '../../components/BackupReminderBanner'
+import PromoCard from '../../components/PromoCard'
 
 export default function Dashboard() {
   const [retry, setRetry] = useState(0)
@@ -41,6 +42,7 @@ export default function Dashboard() {
   const subjectName=(slot:any)=>slot.nama_mapel_custom||data.mapel.find((item:any)=>item.id===slot.mata_pelajaran_id)?.nama||'Mata pelajaran'
 
   const unavailable = loading || !!error
+  const belumPresensi = !unavailable && !holiday && data.siswa.length > 0 && data.presensi.length === 0
   const shown = (value: number) => unavailable ? '—' : value
 
   return <div className="dashboard max-w-[1440px] mx-auto space-y-5">
@@ -62,8 +64,8 @@ export default function Dashboard() {
     </section>
     <section aria-label="Ringkasan kelas" aria-busy={loading} className="dashboard-stats">
       <Stat label="Total siswa" value={shown(data.siswa.length)} icon={Users}/>
-      <Stat label="Hadir" detail="Termasuk terlambat" value={shown(counts.hadir)} icon={CheckCircle2}/>
-      <Stat label="Tidak hadir" detail="Sakit, izin, dan alpa" value={shown(counts.sakit + counts.izin + counts.alpa)} icon={ClipboardCheck}/>
+      <Stat label="Hadir" detail={belumPresensi ? undefined : "Termasuk terlambat"} value={belumPresensi ? '—' : shown(counts.hadir)} icon={CheckCircle2} cta={belumPresensi ? { label: 'Belum diisi · Isi presensi', to: '/siswa/presensi' } : undefined}/>
+      <Stat label="Tidak hadir" detail={belumPresensi ? undefined : "Sakit, izin, dan alpa"} value={belumPresensi ? '—' : shown(counts.sakit + counts.izin + counts.alpa)} icon={ClipboardCheck} cta={belumPresensi ? { label: 'Belum diisi · Isi presensi', to: '/siswa/presensi' } : undefined}/>
       <Stat label="Jurnal belum diisi" value={shown(holiday ? 0 : counts.journalMissing)} icon={BookOpen}/>
       <Stat label="Tugas tertunda" value={shown(counts.todo)} icon={ListTodo}/>
     </section>
@@ -83,6 +85,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-3"><Quick icon={Users} label="Tambah siswa" to="/siswa/data-siswa" state={{openAddStudent:true}}/><Quick icon={BookOpen} label="Isi jurnal" to="/aktivitas/jurnal"/><Quick icon={Clock3} label="Buat rencana" to="/aktivitas/rencana"/><Quick icon={BookOpen} label="Kelola mapel" to="/aktivitas/mapel"/></div>
       </Panel>
     </section>
+    <PromoCard/>
   </div>
 }
 

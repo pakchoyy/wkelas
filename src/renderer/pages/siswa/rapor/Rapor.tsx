@@ -48,7 +48,7 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
   return <div className="mx-auto max-w-6xl space-y-4 pb-16">
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div><div className="flex items-center gap-2"><BookMarked size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900 [text-wrap:balance]">e-Rapor</h1></div>
-        <p className="mt-1 text-sm text-slate-500">{data.kelas.nama_kelas} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
+        <p className="mt-1 text-sm text-slate-500">{/^kelas\b/i.test(data.kelas.nama_kelas) ? data.kelas.nama_kelas : `Kelas ${data.kelas.nama_kelas}`} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
       {msg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><CheckCircle2 key={msg + stamp} size={17} aria-hidden="true" className="pop-in shrink-0 text-emerald-600"/>{msg}</p>}
     </div>
     <div className="-mx-1 overflow-x-auto px-1"><div ref={tabsRef} role="tablist" className="relative flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
@@ -130,7 +130,7 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
     </div>
     <aside className="space-y-4">
       <section className={card}><div className="flex items-center justify-between gap-3"><div><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><p className="text-xs text-slate-500">Ketuk langkah untuk mengisinya.</p></div><ProgressRing value={persen(items)} label="Kelengkapan rapor"/></div>
-        <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
+        <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
       </section>
       <section className={`${card} space-y-2`}><h2 className="font-extrabold text-slate-900">Kop, logo & tanda tangan</h2>
         <label className={label}>Baris pemerintah daerah (kop)<input value={s.pemda || ''} placeholder="PEMERINTAH KABUPATEN …" onChange={e => set({ pemda: e.target.value })} className="field mt-1.5"/></label>

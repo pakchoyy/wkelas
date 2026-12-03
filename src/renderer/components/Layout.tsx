@@ -4,7 +4,6 @@ import { LayoutDashboard, Menu, X } from 'lucide-react'
 import AnnouncementAlert from './AnnouncementAlert'
 import Header from './Header'
 import Sidebar from './Sidebar'
-import RunningPromo from './RunningPromo'
 import PwaInstallPrompt from './PwaInstallPrompt'
 import { useCloudAutoSync } from '../hooks/useCloudAutoSync'
 import { useUnreadAnnouncements } from '../hooks/useUnreadAnnouncements'
@@ -12,6 +11,7 @@ import { resolveQuickNavOptions, type QuickNavOption } from './quick-nav-options
 import { readQuickNav } from '../../lib/quick-nav'
 import { notifyDueTasks } from '../../lib/task-reminder'
 import LessonBell from './LessonBell'
+import { prefetchRoutes } from '../prefetch'
 import PromoSoalPopup from './PromoSoalPopup'
 import { hasPendingActivation } from '../../lib/pro-license'
 import RenewalReminder from './RenewalReminder'
@@ -41,6 +41,7 @@ export default function Layout() {
     return () => desktop.removeEventListener('change',closeOnDesktop)
   },[])
   const navigate = useNavigate()
+  useEffect(() => { prefetchRoutes() }, [])
   // Link aktivasi dari halaman pembelian dibuka sebelum login: lanjutkan setelah masuk.
   useEffect(() => { if (location.pathname !== '/aktivasi' && hasPendingActivation()) navigate('/aktivasi', { replace: true }) }, [location.pathname, navigate])
   const sync = useCloudAutoSync()
@@ -84,8 +85,6 @@ export default function Layout() {
           <div className="min-w-0 animate-slide-up"><Outlet/><LessonBell/><PromoSoalPopup/></div>
         </main>
       </div>
-      {/* Strip promo hanya di Beranda agar halaman kerja tidak sesak di HP. */}
-      {location.pathname === '/' && <RunningPromo/>}
       <nav aria-label="Navigasi cepat" className="mobile-navigation grid shrink-0 grid-cols-5 border-t border-slate-200 bg-white lg:hidden" style={{paddingBottom:'env(safe-area-inset-bottom)'}}>
         {quickLinks.map(({to,label,icon:Icon}) => <NavLink key={to} to={to} end={to === '/'} className={({isActive}) => `flex min-h-12 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActive ? 'bg-teal-50 text-teal-700' : 'text-slate-500'}`}><Icon size={19}/>{label}</NavLink>)}
         <button onClick={() => setMenuOpen(true)} aria-expanded={menuOpen} aria-controls="mobile-menu" className={`flex min-h-12 flex-col items-center justify-center gap-1 text-xs font-semibold ${!quickActive ? 'bg-teal-50 text-teal-700' : 'text-slate-500'}`}><Menu size={19}/>Menu</button>

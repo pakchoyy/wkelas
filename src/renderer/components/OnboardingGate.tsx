@@ -11,6 +11,7 @@ import { initialSetup, saveInitialClass, type SetupData } from '../../lib/onboar
 import { bootSync, pullSnapshot, remoteSnapshotAt } from '../../lib/cloud-sync'
 import { userClient, useUserSession } from '../../lib/user-auth'
 import { refreshPlan } from '../../lib/pro-license'
+import { AppShellSkeleton } from './PageSkeleton'
 
 const PENDING_PULL = 'bgy-pending-cloud-pull'
 
@@ -46,7 +47,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
   if (checkError) return <div className="min-h-dvh grid place-items-center p-4"><div role="alert" className="max-w-md space-y-3 rounded-2xl border border-red-200 bg-white p-6"><h1 className="font-bold">Data kelas belum bisa dibuka</h1><p className="text-sm text-slate-600">Coba muat ulang halaman. Jangan hapus data situs karena data kelas tersimpan di browser ini.</p><button onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white">Coba lagi</button></div></div>
   if (authChecking) return <div role="status" className="min-h-dvh grid place-items-center text-sm text-slate-500">Memeriksa akun...</div>
   if (cloud && !user && !demo) return <Navigate to="/login" replace />
-  if (checking) return <div role="status" className="min-h-dvh grid place-items-center text-sm text-slate-500">Menyiapkan aplikasi...</div>
+  if (checking) return <AppShellSkeleton/>
   if (showSetup) return <SetupWizard userId={user?.id} onComplete={() => setShowSetup(false)} />
   return <>{children}</>
 }

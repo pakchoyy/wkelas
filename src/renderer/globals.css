@@ -28,9 +28,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-:where(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #0d7a8a;
+  outline-offset: 2px;
 }
 .app-header :focus-visible, .dashboard-hero :focus-visible { outline-color: #ffffff; }
 .skip-link { position: fixed; inset-block-start: 0.5rem; inset-inline-start: 0.5rem; z-index: 100; transform: translateY(-200%); border-radius: 0.5rem; background: white; color: var(--accent); padding: 0.75rem 1rem; font-weight: 600; }
@@ -257,3 +257,11 @@ button:has(> svg.lucide-x):hover { background: #e2e8f0; color: #0f172a; }
   :where(button, a).min-h-11:not(:disabled):active, :where(button).min-h-10:not(:disabled):active { scale: none; }
   [role="status"] > svg:first-child { animation: none; }
 }
+
+/* Kurangi gerakan: semua animasi dan transisi dimatikan. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+.skeleton { background: linear-gradient(90deg, var(--color-slate-200) 25%, var(--color-slate-100) 50%, var(--color-slate-200) 75%); background-size: 200% 100%; animation: skeleton-shine 1.4s ease-in-out infinite; }
+@keyframes skeleton-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
