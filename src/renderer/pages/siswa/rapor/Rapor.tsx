@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, CheckCircle2, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
@@ -22,7 +22,9 @@ export default function Rapor() {
 function RaporKelas({ kelasId }: { kelasId: number }) {
   const [data, setData] = useState<RaporData | null>(null)
   const [error, setError] = useState('')
-  const [tab, setTab] = useState<Tab>('siap')
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = (TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'siap') as Tab
+  const setTab = (t: Tab) => setParams(p => { const n = new URLSearchParams(p); n.set('tab', t); return n }, { replace: true })
   const [msg, setMsg] = useState('')
   const reload = useCallback(() => loadRapor(kelasId).then(d => { setData(d); setError('') }).catch(e => setError(e instanceof Error ? e.message : 'Data rapor belum bisa dimuat.')), [kelasId])
   useEffect(() => { void reload() }, [reload])
@@ -34,13 +36,14 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
   const [ta, sem] = data.periode.split(':')
   return <div className="mx-auto max-w-6xl space-y-4 pb-16">
     <div className="flex flex-wrap items-end justify-between gap-2">
-      <div><div className="flex items-center gap-2"><BookMarked size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Rapor</h1></div>
+      <div><div className="flex items-center gap-2"><BookMarked size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900 [text-wrap:balance]">e-Rapor</h1></div>
         <p className="mt-1 text-sm text-slate-500">{data.kelas.nama_kelas} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
-      {msg && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{msg}</p>}
+      {msg && <p role="status" aria-live="polite" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{msg}</p>}
     </div>
     <div className="-mx-1 overflow-x-auto px-1"><div role="tablist" className="flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
-      {TABS.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-bold ${tab === k ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`}>{l}</button>)}
+      {TABS.map(([k, l], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-bold ${tab === k ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`}>{l}</button>)}
     </div></div>
+    <div id="rapor-panel" role="tabpanel" aria-labelledby={`rapor-tab-${tab}`}>
     {tab === 'siap' && <Persiapan data={data} kelasId={kelasId} done={done} go={setTab}/>}
     {tab === 'tp' && <TpMapel data={data} kelasId={kelasId} done={done}/>}
     {tab === 'nilai' && <NilaiRapor data={data} kelasId={kelasId} done={done}/>}
@@ -48,12 +51,13 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
     {tab === 'ekskul' && <Ekstrakurikuler data={data} kelasId={kelasId} done={done}/>}
     {tab === 'kok' && <Kokurikuler data={data} kelasId={kelasId} done={done}/>}
     {tab === 'cetak' && <RaporCetak data={data}/>}
+    </div>
   </div>
 }
 
 const card = 'rounded-2xl border border-slate-200 bg-white p-4'
 const label = 'text-sm font-bold text-slate-700'
-const btn = 'inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold disabled:opacity-40'
+const btn = 'inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold transition-[background-color,transform] duration-150 active:scale-[0.96] disabled:opacity-40 disabled:active:scale-100'
 const primary = `${btn} bg-teal-700 text-white hover:bg-teal-800`
 const secondary = `${btn} border border-slate-200 text-slate-700 hover:bg-slate-50`
 
@@ -113,7 +117,7 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
       <button type="button" onClick={() => void save()} className={primary}><Save size={16}/>Simpan pengaturan</button>
     </div>
     <aside className="space-y-4">
-      <section className={card}><div className="flex items-center justify-between"><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><span className="text-lg font-extrabold text-teal-700">{persen(items)}%</span></div>
+      <section className={card}><div className="flex items-center justify-between"><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><span className="tabular text-lg font-extrabold text-teal-700">{persen(items)}%</span></div>
         <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex w-full items-start gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
       </section>
       <section className={`${card} space-y-2`}><h2 className="font-extrabold text-slate-900">Kop, logo & tanda tangan</h2>
@@ -152,7 +156,7 @@ function ImagePick({ label: lbl, value, onChange, hint }: { label: string; value
   return <div className="rounded-xl border border-slate-200 p-3">
     <p className="text-sm font-bold text-slate-700">{lbl}</p>
     <div className="mt-2 flex items-center gap-3">
-      <div className="grid size-16 shrink-0 place-items-center rounded-lg border border-dashed border-slate-300 bg-slate-50">{value ? <img src={value} alt="" className="max-h-14 max-w-14 object-contain"/> : <span className="text-xs text-slate-400">Kosong</span>}</div>
+      <div className="grid size-16 shrink-0 place-items-center rounded-lg border border-dashed border-slate-300 bg-slate-50">{value ? <img src={value} alt="" width={56} height={56} className="max-h-14 max-w-14 object-contain"/> : <span className="text-xs text-slate-400">Kosong</span>}</div>
       <div className="flex flex-wrap gap-2">
         <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Pilih gambar<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setErr(''); onChange(await shrinkImage(f)) } catch (x) { setErr(x instanceof Error ? x.message : 'Gambar tidak bisa dibaca.') } }}/></label>
         {value && <button type="button" onClick={() => onChange(undefined)} className="min-h-11 rounded-xl px-3 text-sm font-bold text-red-700 hover:bg-red-50">Hapus</button>}
@@ -207,7 +211,7 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
         <button type="button" onClick={() => void fromBank()} className={secondary}><Sparkles size={16}/>Ambil dari bank TP</button>
         <button type="button" onClick={() => setList(l => [...l, { kode: '', deskripsi: '', sumber: 'manual' }])} className={secondary}><Plus size={16}/>Tambah TP</button>
       </div>
-      {info && <p role="status" className="rounded-lg bg-sky-50 p-2.5 text-sm text-sky-900">{info}</p>}
+      {info && <p role="status" aria-live="polite" className="rounded-lg bg-sky-50 p-2.5 text-sm text-sky-900">{info}</p>}
       {!list.length ? <p className="py-6 text-center text-sm text-slate-500">Belum ada TP. Ambil dari bank atau tambah sendiri.</p>
         : <ol className="space-y-2">{list.map((t, i) => { const long = t.deskripsi.trim().length > ERAPOR_MAX; return <li key={i} className="flex gap-2">
           <span className="mt-2.5 w-10 shrink-0 text-sm font-extrabold text-slate-500">TP{i + 1}</span>
@@ -257,8 +261,8 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3"><h2 className="font-extrabold text-slate-900">Status penilaian</h2>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void template()} className={secondary}>Unduh template</button>
           <label className={`${secondary} cursor-pointer`}>Impor nilai Excel<input type="file" accept=".xlsx,.xls" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void impor(f) }}/></label></div></div>
-      <table className="w-full min-w-[560px] text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-600"><tr><th className="px-3 py-2">Mapel</th><th className="px-2 py-2 text-center">Nilai</th><th className="px-2 py-2 text-center">Deskripsi</th><th className="px-2 py-2 text-center">Rata-rata</th><th className="px-2 py-2 text-center">Min-Maks</th><th className="px-2 py-2 text-center">Tuntas</th></tr></thead>
-        <tbody>{stat.map(({ m, st }) => <tr key={m.id} onClick={() => setMapelId(m.id!)} className={`cursor-pointer border-t border-slate-100 ${m.id === mapelId ? 'bg-teal-50' : 'hover:bg-slate-50'}`}><td className="px-3 py-2 font-semibold">{m.nama_rapor || m.nama}</td><td className={`px-2 py-2 text-center font-bold ${st.terisi === st.siswa ? 'text-emerald-700' : 'text-amber-700'}`}>{st.terisi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.deskripsi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.rata ?? '-'}</td><td className="px-2 py-2 text-center">{st.min ?? '-'}{st.max !== null ? `-${st.max}` : ''}</td><td className="px-2 py-2 text-center">{st.terisi ? `${st.tuntas}/${st.terisi}` : '-'}</td></tr>)}</tbody></table>
+      <table className="tabular w-full min-w-[560px] text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-600"><tr><th className="px-3 py-2">Mapel</th><th className="px-2 py-2 text-center">Nilai</th><th className="px-2 py-2 text-center">Deskripsi</th><th className="px-2 py-2 text-center">Rata-rata</th><th className="px-2 py-2 text-center">Min-Maks</th><th className="px-2 py-2 text-center">Tuntas</th></tr></thead>
+        <tbody>{stat.map(({ m, st }) => <tr key={m.id} onClick={() => setMapelId(m.id!)} className={`cursor-pointer border-t border-slate-100 ${m.id === mapelId ? 'bg-teal-50' : 'hover:bg-slate-50'}`}><td className="px-3 py-1"><button type="button" onClick={() => setMapelId(m.id!)} aria-pressed={m.id === mapelId} className="min-h-10 text-left font-semibold text-slate-800 hover:text-teal-700">{m.nama_rapor || m.nama}</button></td><td className={`px-2 py-2 text-center font-bold ${st.terisi === st.siswa ? 'text-emerald-700' : 'text-amber-700'}`}>{st.terisi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.deskripsi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.rata ?? '-'}</td><td className="px-2 py-2 text-center">{st.min ?? '-'}{st.max !== null ? `-${st.max}` : ''}</td><td className="px-2 py-2 text-center">{st.terisi ? `${st.tuntas}/${st.terisi}` : '-'}</td></tr>)}</tbody></table>
       <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Tuntas = nilai minimal {data.setting.kktp.cukup}. Impor cocok untuk SMP/SMA: guru mapel mengisi template, wali kelas mengunggahnya. Nilai impor bisa dikembalikan ke hitungan per siswa.</p>
     </section>
     <label className={`${label} block max-w-sm`}>Mata pelajaran<select value={mapelId ?? ''} onChange={e => setMapelId(Number(e.target.value))} className="field mt-1.5">{data.mapel.map(m => <option key={m.mapel.id} value={m.mapel.id}>{m.mapel.nama_rapor || m.mapel.nama}</option>)}</select></label>
@@ -273,7 +277,7 @@ function NilaiRow({ nama, b, onSave, onReset }: { nama: string; b: RaporData['ro
   return <li className={`${card} grid gap-3 md:grid-cols-[200px_110px_1fr]`}>
     <div><p className="font-bold text-slate-900">{nama}</p><p className="text-xs text-slate-500">{b.tpTotal ? `${b.tpTerisi}/${b.tpTotal} nilai harian terisi` : 'Belum ada kolom nilai harian'}</p>
       {o && <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">{o.dikunci ? <Lock size={12}/> : null}Diubah manual</p>}</div>
-    <label className="text-xs font-bold text-slate-600">Nilai<input type="number" min={0} max={100} value={v.nilai} placeholder={b.hitung?.toString() ?? '-'} onChange={e => setV({ ...v, nilai: e.target.value })} onBlur={() => { if ((o?.nilai?.toString() ?? '') !== v.nilai) void onSave({ nilai: num(v.nilai) }) }} className="field mt-1 text-center text-lg font-extrabold"/><span className="mt-1 block text-slate-500">{b.predikat || '-'}</span></label>
+    <label className="text-xs font-bold text-slate-600">Nilai<input type="number" min={0} max={100} value={v.nilai} placeholder={b.hitung?.toString() ?? '-'} onChange={e => setV({ ...v, nilai: e.target.value })} onBlur={() => { if ((o?.nilai?.toString() ?? '') !== v.nilai) void onSave({ nilai: num(v.nilai) }) }} className="field tabular mt-1 text-center text-lg font-extrabold"/><span className="mt-1 block text-slate-500">{b.predikat || '-'}</span></label>
     <div className="space-y-2">
       <textarea rows={2} value={v.hi} placeholder={b.tertinggi || 'Deskripsi capaian tertinggi (otomatis dari TP bernilai tertinggi)'} aria-label={`Capaian tertinggi ${nama}`} onChange={e => setV({ ...v, hi: e.target.value })} onBlur={() => { if ((o?.deskripsi_tertinggi ?? '') !== v.hi) void onSave({ deskripsi_tertinggi: v.hi.trim() || null }) }} className="field text-sm"/>
       <textarea rows={2} value={v.lo} placeholder={b.terendah || 'Deskripsi capaian yang perlu ditingkatkan'} aria-label={`Capaian terendah ${nama}`} onChange={e => setV({ ...v, lo: e.target.value })} onBlur={() => { if ((o?.deskripsi_terendah ?? '') !== v.lo) void onSave({ deskripsi_terendah: v.lo.trim() || null }) }} className="field text-sm"/>
@@ -302,7 +306,7 @@ function HadirRow({ r, sem2, onSave }: { r: RaporData['rows'][number]; sem2: boo
         <label className="text-xs font-bold text-slate-600">Tinggi (cm)<input type="number" value={v.tinggi} onChange={e => setV({ ...v, tinggi: e.target.value })} onBlur={() => { if ((d?.tinggi_cm?.toString() ?? '') !== v.tinggi) void onSave({ tinggi_cm: num(v.tinggi) }) }} className="field mt-1 text-center"/></label>
         <label className="text-xs font-bold text-slate-600">Berat (kg)<input type="number" value={v.berat} onChange={e => setV({ ...v, berat: e.target.value })} onBlur={() => { if ((d?.berat_kg?.toString() ?? '') !== v.berat) void onSave({ berat_kg: num(v.berat) }) }} className="field mt-1 text-center"/></label>
       </div>
-      <textarea rows={2} value={v.catatan} placeholder="Catatan wali kelas" aria-label={`Catatan wali kelas ${r.siswa.nama}`} onChange={e => setV({ ...v, catatan: e.target.value })} onBlur={() => { if ((d?.catatan_wali ?? '') !== v.catatan) void onSave({ catatan_wali: v.catatan.trim() || null }) }} className="field text-sm"/>
+      <textarea rows={2} value={v.catatan} placeholder="Catatan wali kelas…" aria-label={`Catatan wali kelas ${r.siswa.nama}`} onChange={e => setV({ ...v, catatan: e.target.value })} onBlur={() => { if ((d?.catatan_wali ?? '') !== v.catatan) void onSave({ catatan_wali: v.catatan.trim() || null }) }} className="field text-sm"/>
       {sem2 && <label className="text-xs font-bold text-slate-600">Keputusan<select value={d?.keputusan || ''} onChange={e => void onSave({ keputusan: e.target.value || null })} className="field mt-1 max-w-xs"><option value="">Belum diisi</option><option value="naik">Naik kelas</option><option value="tinggal">Tinggal di kelas</option><option value="lulus">Lulus</option></select></label>}
     </div>
   </li>

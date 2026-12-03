@@ -30,9 +30,9 @@ export default function RaporCetak({ data }: { data: RaporData }) {
       <button type="button" disabled={!data.rows.length} onClick={() => void leger()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"><FileSpreadsheet size={16}/>Leger Excel</button>
       <fieldset className="w-full"><legend className="sr-only">Halaman yang dicetak</legend><div className="flex flex-wrap gap-x-4">{([['sampul', 'Sampul'], ['identitas', 'Identitas siswa'], ['nilai', 'Nilai rapor']] as const).map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={opsi[k]} onChange={e => setOpsi({ ...opsi, [k]: e.target.checked })} className="size-5 accent-teal-700"/>{l}</label>)}</div></fieldset>
     </section>
-    {kosong > 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{kosong} siswa masih punya mapel tanpa nilai. Rapor tetap bisa dicetak, kolom nilainya kosong.</p>}
+    {kosong > 0 && <p role="status" aria-live="polite" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{kosong} siswa masih punya mapel tanpa nilai. Rapor tetap bisa dicetak, kolom nilainya kosong.</p>}
     <p className="text-xs text-slate-500">Di jendela cetak, pilih "Simpan sebagai PDF" untuk menyimpan file. Ukuran kertas: {data.setting.kertas}.</p>
-    <div className="space-y-4 overflow-x-auto">{rows.slice(0, 3).flatMap(halaman).map(el => <div key={el.key} className="mx-auto w-[210mm] max-w-none bg-white p-[12mm] text-black shadow ring-1 ring-slate-200">{el}</div>)}{rows.length > 3 && <p className="text-center text-sm text-slate-500">Pratinjau menampilkan 3 siswa pertama. Semua {rows.length} siswa ikut tercetak.</p>}</div>
+    <div className="space-y-4 overflow-x-auto">{rows.slice(0, 3).flatMap(halaman).map(el => <div key={el.key} className="rapor-paper mx-auto w-[210mm] max-w-none p-[12mm] shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_rgba(0,0,0,.08)]">{el}</div>)}{rows.length > 3 && <p className="text-center text-sm text-slate-500">Pratinjau menampilkan 3 siswa pertama. Semua {rows.length} siswa ikut tercetak.</p>}</div>
     {createPortal(<div className="rapor-print"><style>{`@page{size:${size};margin:${margin}mm}`}</style>{pages}</div>, document.body)}
   </div>
 }
@@ -44,7 +44,7 @@ function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][numbe
   const td = 'border border-black px-1.5 py-1 align-top'
   const id: [string, string][] = [['Nama Peserta Didik', r.siswa.nama], ['NISN / NIS', `${r.identitas.nisn || '-'} / ${r.siswa.nis || '-'}`], ['Nama Sekolah', s.sekolah.nama || '-'], ['Alamat', s.sekolah.alamat || '-']]
   const id2: [string, string][] = [['Kelas', data.kelas.nama_kelas], ['Fase', getPhaseForGrade(data.kelas.tingkat)], ['Semester', sem], ['Tahun Pelajaran', ta]]
-  return <article className="rapor-page text-[11pt] leading-snug">
+  return <article className="rapor-page tabular text-[11pt] leading-snug">
     <h2 className="mb-3 text-center text-[13pt] font-bold">LAPORAN HASIL BELAJAR</h2>
     <div className="mb-3 grid grid-cols-2 gap-x-6 text-[10pt]">{[id, id2].map((col, i) => <table key={i}><tbody>{col.map(([k, v]) => <tr key={k}><td className="w-36 py-0.5">{k}</td><td className="px-1">:</td><td>{v}</td></tr>)}</tbody></table>)}</div>
     <table className="w-full border-collapse text-[10pt]"><thead><tr className="bg-gray-100"><th className={`${td} w-8`}>No</th><th className={`${td} w-44`}>Mata Pelajaran</th><th className={`${td} w-16`}>Nilai Akhir</th><th className={td}>Capaian Kompetensi</th></tr></thead>
@@ -62,7 +62,7 @@ function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][numbe
     {(() => {
       const sejajar = s.posisi_ttd_ks === 'sejajar'
       const wali = <div><p>{s.tempat_rapor || s.sekolah.kabupaten || '..........'}, {tanggalIndo(s.tanggal_rapor[data.periode])}</p><p>Wali Kelas</p><div className="h-14"/><p className="font-bold underline">{s.tampil_nama_wali !== false ? data.guru?.nama || '....................' : '....................'}</p><p>NIP. {s.tampil_nama_wali !== false ? data.guru?.nip || '-' : ''}</p></div>
-      const ks = <div><p>Mengetahui,</p><p>Kepala Sekolah</p>{s.tampil_ttd && s.ttd_kepsek ? <img src={s.ttd_kepsek} alt="" className="mx-auto h-14 object-contain"/> : <div className="h-14"/>}<p className="font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
+      const ks = <div><p>Mengetahui,</p><p>Kepala Sekolah</p>{s.tampil_ttd && s.ttd_kepsek ? <img src={s.ttd_kepsek} alt="" width={160} height={56} className="mx-auto h-14 w-auto object-contain"/> : <div className="h-14"/>}<p className="font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
       const ortu = <div><p>&nbsp;</p><p>Orang Tua/Wali</p><div className="h-14"/><p className="font-bold">....................................</p></div>
       return sejajar
         ? <div className="mt-6 grid grid-cols-3 gap-2 text-center text-[10pt]">{ortu}{ks}{wali}</div>
@@ -93,9 +93,9 @@ function Kop({ data }: { data: RaporData }) {
   if (!s.logo_sekolah && !s.logo_pemda && !s.pemda) return null
   const alamat = [s.sekolah.alamat, s.sekolah.desa, s.sekolah.kecamatan, s.sekolah.kabupaten, s.sekolah.provinsi].filter(Boolean).join(', ')
   return <header className="mb-4 grid grid-cols-[64px_1fr_64px] items-center gap-2 border-b-[3px] border-double border-black pb-2 text-center">
-    <div>{s.logo_pemda && <img src={s.logo_pemda} alt="" className="mx-auto max-h-16 object-contain"/>}</div>
+    <div>{s.logo_pemda && <img src={s.logo_pemda} alt="" width={64} height={64} className="mx-auto max-h-16 w-auto object-contain"/>}</div>
     <div>{s.pemda && <p className="text-[11pt] font-bold uppercase">{s.pemda}</p>}<p className="text-[13pt] font-bold uppercase">{s.sekolah.nama}</p>{alamat && <p className="text-[9pt]">{alamat}{s.sekolah.kode_pos ? ` ${s.sekolah.kode_pos}` : ''}</p>}</div>
-    <div>{s.logo_sekolah && <img src={s.logo_sekolah} alt="" className="mx-auto max-h-16 object-contain"/>}</div>
+    <div>{s.logo_sekolah && <img src={s.logo_sekolah} alt="" width={64} height={64} className="mx-auto max-h-16 w-auto object-contain"/>}</div>
   </header>
 }
 
@@ -105,7 +105,7 @@ function Sampul({ data, r }: { data: RaporData; r: RaporData['rows'][number] }) 
   const s = data.setting
   return <article className="rapor-page flex min-h-[250mm] flex-col items-center justify-between py-10 text-center">
     <div className="space-y-3"><p className="text-[18pt] font-bold">RAPOR PESERTA DIDIK</p><p className="text-[14pt] font-bold">{jenjangDari(data.kelas.tingkat)}</p></div>
-    {s.logo_sekolah ? <img src={s.logo_sekolah} alt="" className="h-40 object-contain"/> : <div className="h-40"/>}
+    {s.logo_sekolah ? <img src={s.logo_sekolah} alt="" width={160} height={160} className="h-40 w-auto object-contain"/> : <div className="h-40"/>}
     <div className="w-full max-w-[120mm] space-y-2 text-[12pt]">
       <p>Nama Peserta Didik</p><p className="border border-black py-2 font-bold uppercase">{r.siswa.nama}</p>
       <p className="pt-2">NISN / NIS</p><p className="border border-black py-2 font-bold">{r.identitas.nisn || '-'} / {r.siswa.nis || '-'}</p>
@@ -129,7 +129,7 @@ function Identitas({ data, r }: { data: RaporData; r: RaporData['rows'][number] 
     <table className="w-full"><tbody>{rows.map(([k, v], i) => <tr key={k}><td className="w-8 py-1 align-top">{i + 1}.</td><td className="w-56 py-1 align-top">{k}</td><td className="px-2 py-1 align-top">:</td><td className="py-1 align-top">{v}</td></tr>)}</tbody></table>
     <div className="mt-10 grid grid-cols-[35mm_1fr] items-end gap-8">
       <div className="grid h-[40mm] w-[30mm] place-items-center border border-black text-[9pt]">Pas foto<br/>3 × 4</div>
-      <div className="text-center"><p>{s.tempat_rapor || s.sekolah.kabupaten || '..........'}, {tanggalIndo(s.tanggal_rapor[data.periode])}</p><p>Kepala Sekolah</p>{s.tampil_ttd && s.ttd_kepsek ? <img src={s.ttd_kepsek} alt="" className="mx-auto h-16 object-contain"/> : <div className="h-16"/>}<p className="font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
+      <div className="text-center"><p>{s.tempat_rapor || s.sekolah.kabupaten || '..........'}, {tanggalIndo(s.tanggal_rapor[data.periode])}</p><p>Kepala Sekolah</p>{s.tampil_ttd && s.ttd_kepsek ? <img src={s.ttd_kepsek} alt="" width={180} height={64} className="mx-auto h-16 w-auto object-contain"/> : <div className="h-16"/>}<p className="font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
     </div>
   </article>
 }

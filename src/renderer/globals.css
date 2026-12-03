@@ -218,3 +218,13 @@ button:has(> svg.lucide-x):hover { background: #e2e8f0; color: #0f172a; }
 
 /* Penanda fitur unggulan di menu (mis. e-Rapor): bintang emas. */
 .menu-star { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; color: #b45309; background: linear-gradient(135deg, #fef3c7, #fcd34d); box-shadow: 0 0 0 1px rgba(217, 119, 6, .25); }
+
+/* Lembar rapor selalu seperti kertas (terang), juga saat aplikasi mode gelap. */
+.rapor-paper, .rapor-print {
+  color-scheme: light; color: #000; background: #fff;
+  --card-bg: #fff; --text: #000; --border: #000;
+  --color-gray-100: #f3f4f6; --color-slate-100: #f1f5f9; --color-gray-50: #f9fafb; --color-slate-50: #f8fafc;
+  --color-slate-200: #e2e8f0; --color-slate-500: #64748b; --color-slate-900: #0f172a;
+}
+.rapor-paper .bg-white, .rapor-print .bg-white { background-color: #fff; }
+.tabular { font-variant-numeric: tabular-nums; }
