@@ -1,6 +1,6 @@
 # Skema Fitur e-Rapor Wkelas
 
-Status: rancangan, belum diimplementasi.
+Status: versi pertama sudah dibuat (menu Siswa > Rapor, route `/siswa/rapor`).
 Referensi: `SPEC-erapor-wkelas.md` (pengamatan e-Rapor SD v2025.1 sisi admin) dan file `Aplikasi_Rapor_2026-2027_SD_Kelas_II.xlsm` (rapor Excel KMPM, sisi wali kelas).
 
 ## 1. Prinsip
@@ -164,12 +164,14 @@ Menu baru **Rapor** (di bawah Penilaian):
 5. Kehadiran & catatan, ekskul, kokurikuler.
 6. Cetak rapor + leger.
 
-## 8. Perlu keputusan
+## 8. Keputusan
 
-1. **Rumus bawaan:** rata semua (seperti Excel KMPM dan banyak SD), atau bobot harian/ASTS/ASAS yang sudah ada di Wkelas?
-2. **Pro atau semua pengguna:** cetak rapor hanya untuk Pro, atau semua pengguna dengan Pro mendapat sinkron saja?
-3. **SMP/SMA:** cukup SD dulu (fase A–C, satu wali mengisi semua mapel), atau langsung disiapkan untuk jenjang dengan guru mapel berbeda?
-4. **Format cetak:** ikut tata letak rapor Kurikulum Merdeka umum, tanpa menyalin desain file Excel berlisensi pihak lain.
+1. Rumus bawaan: rata-rata semua nilai terisi (TP, ASTS, ASAS). Bisa diganti ke bobot di Persiapan.
+2. Untuk semua pengguna (tidak khusus Pro). Pro tetap mendapat sinkron cloud.
+3. Semua jenjang. Untuk SMP/SMA, mapel tanpa TP tetap bisa diisi nilai rapor langsung di tab Nilai Rapor.
+4. Cetak memakai tata letak rapor Kurikulum Merdeka umum (bukan salinan desain Excel referensi).
+
+Belum dibuat di versi ini: sampul dan halaman identitas siswa, logo/tanda tangan gambar, impor Dapodik.
 
 ## 9. Catatan
 

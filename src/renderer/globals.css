@@ -206,3 +206,12 @@ button:has(> svg.lucide-x):hover { background: #e2e8f0; color: #0f172a; }
 .tab-teal { background: #f1f5f9; color: #475569; }
 .tab-mint[aria-pressed="true"] { background: #047857; color: white; box-shadow: 0 2px 4px #064e3b20; }
 .tab-teal[aria-pressed="true"] { background: #0f766e; color: white; box-shadow: 0 2px 4px #134e4a20; }
+
+/* Cetak rapor: hanya lembar rapor yang tercetak, satu siswa per halaman. */
+.rapor-print { display: none; }
+@media print {
+  body:has(.rapor-print > .rapor-page) #root { display: none !important; }
+  body:has(.rapor-print > .rapor-page) .rapor-print { display: block; color: #000; background: #fff; }
+  .rapor-print .rapor-page { break-after: page; }
+  .rapor-print .rapor-page:last-child { break-after: auto; }
+}

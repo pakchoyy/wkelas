@@ -1,7 +1,9 @@
-export const APP_VERSION = '1.2.0'
-export const APP_UPDATED_AT = '19 November 2026'
+export const APP_VERSION = '1.3.0'
+export const APP_UPDATED_AT = '3 Desember 2026'
 
 export const APP_UPDATES = [
+  'Rapor: TP per mapel dari bank TP, nilai dan deskripsi capaian otomatis dari Penilaian, kehadiran dari Presensi, kokurikuler, ekstrakurikuler, catatan wali kelas, cetak PDF A4/F4, dan leger Excel.',
+  'Pengingat pergantian jam pelajaran di menu Jadwal.',
   'Kini untuk wali kelas SD, SMP, dan SMA (kelas 1–12, fase A–F), dengan mapel sesuai jenjang.',
   'Prota & Prosem: minggu efektif, Prota, dan Prosem dihitung otomatis dari Kalender dan Jadwal.',
   'Tujuan Pembelajaran: bank TP kelas 1–12 (maks. 100 karakter untuk e-Rapor), bisa disalin dan diunduh.',

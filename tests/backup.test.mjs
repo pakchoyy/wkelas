@@ -82,3 +82,17 @@ test('write errors propagate out of transaction so storage can roll back', async
   await assert.rejects(restoreBackupText(db,JSON.stringify(fixture()),() => true),/Simulated storage failure/)
   assert.deepEqual(db.data,original)
 })
+
+test('cadangan lama tanpa tabel e-Rapor tetap bisa dipulihkan dan tidak menghapus data rapor lokal', async () => {
+  const { OPTIONAL_TABLES, parseBackupDetailed } = await import('../src/lib/backup.ts')
+  const old = fixture()
+  for (const name of OPTIONAL_TABLES) delete old[name]
+  const { tables, missing } = parseBackupDetailed(JSON.stringify(old))
+  assert.equal(missing.size, OPTIONAL_TABLES.size)
+  assert.deepEqual(tables.rapor_tp, [])
+  const local = fixture(); local.rapor_tp = [{ id: 1, kelas_id: 1, mata_pelajaran_id: 1, periode: '2026/2027:1', kode: 'TP1', deskripsi: 'membaca' }]
+  const db = database(local)
+  assert.equal(await restoreBackupText(db, JSON.stringify(old), () => true), true)
+  assert.equal(db.data.rapor_tp.length, 1, 'data rapor lokal tetap ada')
+  assert.throws(() => parseBackupDetailed(JSON.stringify({ ...old, tabel_asing: [] })))
+})

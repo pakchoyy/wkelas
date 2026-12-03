@@ -3,13 +3,14 @@ import { useLogout } from './useLogout'
 import { isOwnerEmail } from '../../shared/cloud-access'
 import { useAuthStore } from '../stores/authStore'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { AlertTriangle, BarChart3, ShieldCheck, BookOpen, Calendar, CalendarDays, CalendarRange, CheckSquare, ChevronDown, ClipboardCheck, ClipboardList, Files, FolderOpen, HeartHandshake, Info, Sparkles, LayoutDashboard, LogOut, NotebookPen, ScrollText, Settings, Target, Users } from 'lucide-react'
+import { AlertTriangle, BarChart3, BookMarked, ShieldCheck, BookOpen, Calendar, CalendarDays, CalendarRange, CheckSquare, ChevronDown, ClipboardCheck, ClipboardList, Files, FolderOpen, HeartHandshake, Info, Sparkles, LayoutDashboard, LogOut, NotebookPen, ScrollText, Settings, Target, Users } from 'lucide-react'
 
 const groups = [
   { label: 'Siswa', icon: Users, children: [
     { to: '/siswa/data-siswa', icon: Users, label: 'Data Siswa' },
     { to: '/siswa/presensi', icon: ClipboardCheck, label: 'Presensi' },
     { to: '/siswa/penilaian', icon: ScrollText, label: 'Penilaian' },
+    { to: '/siswa/rapor', icon: BookMarked, label: 'Rapor' },
     { to: '/siswa/perilaku', icon: AlertTriangle, label: 'Catatan Perilaku' },
   ] },
   { label: 'Aktivitas Mengajar', icon: BookOpen, children: [

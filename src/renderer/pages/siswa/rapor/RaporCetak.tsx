@@ -1,0 +1,80 @@
+import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { FileSpreadsheet, Printer } from 'lucide-react'
+import type { RaporData } from '../../../../lib/rapor-storage'
+import { kalimatKokurikuler, type CapaianKokurikuler } from '../../../../shared/rapor'
+import { getPhaseForGrade } from '../../../../shared/mapelRecommendations'
+
+const tanggalIndo = (iso?: string) => {
+  if (!iso) return '....................'
+  const d = new Date(`${iso}T00:00:00`)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+// Rapor hasil belajar Kurikulum Merdeka (tata letak umum). Satu siswa per halaman cetak.
+export default function RaporCetak({ data }: { data: RaporData }) {
+  const [pilih, setPilih] = useState<'semua' | number>('semua')
+  const leger = useLegerExport(data)
+  const rows = pilih === 'semua' ? data.rows : data.rows.filter(r => r.siswa.id === pilih)
+  const kosong = data.rows.filter(r => r.baris.some(b => b.nilai === null)).length
+  const size = data.setting.kertas === 'F4' ? '215mm 330mm' : 'A4'
+  const pages = rows.map(r => <RaporHalaman key={r.siswa.id} data={data} r={r}/>)
+  return <div className="space-y-3">
+    <section className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4">
+      <label className="min-w-0 flex-1 text-sm font-bold text-slate-700">Siswa<select value={pilih} onChange={e => setPilih(e.target.value === 'semua' ? 'semua' : Number(e.target.value))} className="field mt-1.5"><option value="semua">Semua siswa ({data.rows.length})</option>{data.rows.map(r => <option key={r.siswa.id} value={r.siswa.id}>{r.siswa.nama}</option>)}</select></label>
+      <button type="button" disabled={!rows.length} onClick={() => window.print()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40"><Printer size={16}/>Cetak / simpan PDF</button>
+      <button type="button" disabled={!data.rows.length} onClick={() => void leger()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"><FileSpreadsheet size={16}/>Leger Excel</button>
+    </section>
+    {kosong > 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{kosong} siswa masih punya mapel tanpa nilai. Rapor tetap bisa dicetak, kolom nilainya kosong.</p>}
+    <p className="text-xs text-slate-500">Di jendela cetak, pilih "Simpan sebagai PDF" untuk menyimpan file. Ukuran kertas: {data.setting.kertas}.</p>
+    <div className="space-y-4 overflow-x-auto">{rows.map(r => <div key={r.siswa.id} className="mx-auto w-[210mm] max-w-none bg-white p-[12mm] text-black shadow ring-1 ring-slate-200"><RaporHalaman data={data} r={r}/></div>)}</div>
+    {createPortal(<div className="rapor-print"><style>{`@page{size:${size};margin:12mm}`}</style>{pages}</div>, document.body)}
+  </div>
+}
+
+function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][number] }) {
+  const s = data.setting, [ta, sem] = data.periode.split(':')
+  const kok = data.kegiatan.flatMap(k => data.kokNilai.filter(n => n.siswa_id === r.siswa.id && n.kegiatan_id === k.id).map(n => n.deskripsi_manual || kalimatKokurikuler(n.dimensi, n.subdimensi, n.capaian as CapaianKokurikuler, k.tujuan)))
+  const eks = data.ekskul.map(e => ({ e, n: data.ekskulNilai.find(x => x.siswa_id === r.siswa.id && x.ekskul_id === e.id) })).filter(x => x.n?.predikat)
+  const td = 'border border-black px-1.5 py-1 align-top'
+  const id: [string, string][] = [['Nama Peserta Didik', r.siswa.nama], ['NISN / NIS', `${r.identitas.nisn || '-'} / ${r.siswa.nis || '-'}`], ['Nama Sekolah', s.sekolah.nama || '-'], ['Alamat', s.sekolah.alamat || '-']]
+  const id2: [string, string][] = [['Kelas', data.kelas.nama_kelas], ['Fase', getPhaseForGrade(data.kelas.tingkat)], ['Semester', sem], ['Tahun Pelajaran', ta]]
+  return <article className="rapor-page text-[11pt] leading-snug">
+    <h2 className="mb-3 text-center text-[13pt] font-bold">LAPORAN HASIL BELAJAR</h2>
+    <div className="mb-3 grid grid-cols-2 gap-x-6 text-[10pt]">{[id, id2].map((col, i) => <table key={i}><tbody>{col.map(([k, v]) => <tr key={k}><td className="w-36 py-0.5">{k}</td><td className="px-1">:</td><td>{v}</td></tr>)}</tbody></table>)}</div>
+    <table className="w-full border-collapse text-[10pt]"><thead><tr className="bg-gray-100"><th className={`${td} w-8`}>No</th><th className={`${td} w-44`}>Mata Pelajaran</th><th className={`${td} w-16`}>Nilai Akhir</th><th className={td}>Capaian Kompetensi</th></tr></thead>
+      <tbody>{r.baris.map((b, i) => <tr key={b.mapel.id}><td className={`${td} text-center`}>{i + 1}</td><td className={td}>{b.mapel.nama_rapor || b.mapel.nama}</td><td className={`${td} text-center`}>{b.nilai ?? ''}</td><td className={td}>{b.tertinggi}{b.terendah && <><br/>{b.terendah}</>}</td></tr>)}</tbody></table>
+    {kok.length > 0 && <><h3 className="mb-1 mt-3 font-bold">Kokurikuler</h3><p className="border border-black p-1.5 text-[10pt]">{kok.join(' ')}</p></>}
+    <h3 className="mb-1 mt-3 font-bold">Ekstrakurikuler</h3>
+    <table className="w-full border-collapse text-[10pt]"><thead><tr className="bg-gray-100"><th className={`${td} w-8`}>No</th><th className={`${td} w-44`}>Ekstrakurikuler</th><th className={`${td} w-16`}>Predikat</th><th className={td}>Keterangan</th></tr></thead>
+      <tbody>{eks.length ? eks.map(({ e, n }, i) => <tr key={e.id}><td className={`${td} text-center`}>{i + 1}</td><td className={td}>{e.nama}</td><td className={`${td} text-center`}>{n!.predikat}</td><td className={td}>{n!.deskripsi || ''}</td></tr>) : <tr><td className={`${td} text-center`}>-</td><td className={td}>-</td><td className={td}></td><td className={td}></td></tr>}</tbody></table>
+    <div className="mt-3 grid grid-cols-[220px_1fr] gap-3 text-[10pt]">
+      <table className="border-collapse"><thead><tr className="bg-gray-100"><th colSpan={2} className={td}>Ketidakhadiran</th></tr></thead><tbody>
+        <tr><td className={td}>Sakit</td><td className={td}>{r.hadir.sakit} hari</td></tr><tr><td className={td}>Izin</td><td className={td}>{r.hadir.izin} hari</td></tr><tr><td className={td}>Tanpa keterangan</td><td className={td}>{r.hadir.alpa} hari</td></tr></tbody></table>
+      <div><p className="font-bold">Catatan Wali Kelas</p><p className="mt-1 min-h-16 border border-black p-1.5">{r.data?.catatan_wali || ''}</p></div>
+    </div>
+    {sem === '2' && r.data?.keputusan && <p className="mt-3 border border-black p-1.5 text-[10pt]"><b>Keputusan:</b> {r.data.keputusan === 'naik' ? `Naik ke kelas berikutnya` : r.data.keputusan === 'lulus' ? 'Lulus' : 'Tinggal di kelas ' + data.kelas.nama_kelas}</p>}
+    <div className="mt-6 grid grid-cols-2 text-center text-[10pt]">
+      <div><p>Orang Tua/Wali</p><p className="mt-16">....................................</p></div>
+      <div><p>{s.tempat_rapor || s.sekolah.kabupaten || '..........'}, {tanggalIndo(s.tanggal_rapor[data.periode])}</p><p>Wali Kelas</p><p className="mt-14 font-bold underline">{data.guru?.nama || '....................'}</p><p>NIP. {data.guru?.nip || '-'}</p></div>
+      <div className="col-span-2 mt-4"><p>Mengetahui,</p><p>Kepala Sekolah</p><p className="mt-14 font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
+    </div>
+  </article>
+}
+
+export function useLegerExport(data: RaporData) {
+  return useMemo(() => async () => {
+    const XLSX = await import('xlsx')
+    const mapel = data.mapel.map(m => m.mapel)
+    const head = ['No', 'Nama', 'NIS', ...mapel.map(m => m.nama_rapor || m.nama), 'Jumlah', 'Rata-rata', 'S', 'I', 'A']
+    const body = data.rows.map((r, i) => {
+      const vals = mapel.map(m => r.baris.find(b => b.mapel.id === m.id)?.nilai ?? '')
+      const nums = vals.filter((v): v is number => typeof v === 'number')
+      const sum = nums.reduce((a, b) => a + b, 0)
+      return [i + 1, r.siswa.nama, r.siswa.nis || '', ...vals, sum || '', nums.length ? Math.round(sum / nums.length * 100) / 100 : '', r.hadir.sakit, r.hadir.izin, r.hadir.alpa]
+    })
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[`Leger ${data.kelas.nama_kelas} ${data.periode.replace(':', ' semester ')}`], [], head, ...body]), 'Leger')
+    XLSX.writeFile(wb, `Leger-${data.kelas.nama_kelas.replace(/[^\w]+/g, '-')}.xlsx`)
+  }, [data])
+}

@@ -4,13 +4,9 @@ import { db } from '../../../lib/db'
 import { useAppStore } from '../../stores/appStore'
 import GradeOptions from '../../components/GradeOptions'
 import { ERAPOR_MAX, TP_SOURCES, lengthStatus, mapelOptions, matchMapel, tpList, type TpBank } from '../../../shared/tp-bank'
+import { loadTpBank as loadBank } from '../../../lib/tp-bank-loader'
 
 // Bank TP (tanpa AI) dari alat Draft TP BGY. Data diunduh hanya saat halaman ini dibuka.
-// Naikkan versi bila isi public/data/tp-bank.json berubah, agar cache lama tidak dipakai.
-const TP_BANK_VERSION = '2'
-let bankCache: Promise<TpBank> | null = null
-const loadBank = () => (bankCache ??= fetch(`/data/tp-bank.json?v=${TP_BANK_VERSION}`).then(r => { if (!r.ok) throw new Error(); return r.json() }).catch(e => { bankCache = null; throw e }))
-
 export default function TujuanPembelajaran() {
   const kelasId = useAppStore((s) => s.kelasAktifId) || 1
   return <TpKelas key={kelasId} kelasId={kelasId}/>
