@@ -228,3 +228,12 @@ button:has(> svg.lucide-x):hover { background: #e2e8f0; color: #0f172a; }
 }
 .rapor-paper .bg-white, .rapor-print .bg-white { background-color: #fff; }
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Kontras teks mode terang (WCAG AA 4.5:1). Abu-abu bawaan Tailwind terlalu pucat di latar abu muda. */
+[data-theme="light"] {
+  --color-slate-500: #56657b;
+  --color-gray-500: #596273;
+  --color-teal-600: #0e7d72;
+}
+[data-theme="light"] .text-slate-400, [data-theme="light"] .text-gray-400 { color: #5f6e85; }
+[data-theme="dark"] { --color-teal-600: #0e7d72; }

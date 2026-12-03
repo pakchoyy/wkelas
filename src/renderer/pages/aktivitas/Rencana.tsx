@@ -194,9 +194,9 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
               <header className={`border-b px-4 py-3 ${holiday ? 'bg-rose-100 text-rose-900' : isToday ? 'bg-teal-700 text-white' : ['bg-blue-100/70 text-blue-900','bg-emerald-100/70 text-emerald-900','bg-violet-100/70 text-violet-900','bg-amber-100/70 text-amber-900','bg-cyan-100/70 text-cyan-900','bg-rose-100/70 text-rose-900'][dayIndex]}`}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold">{HARI[dayIndex]}</span>
-                  {isToday && <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">HARI INI</span>}
+                  {isToday && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-teal-800">HARI INI</span>}
                 </div>
-                <span className={`text-xs ${isToday && !holiday ? 'text-emerald-50' : 'text-slate-500'}`}>{date.getDate()} {BULAN[date.getMonth()]} {date.getFullYear()}</span>
+                <span className={`text-xs ${isToday && !holiday ? 'text-white' : 'text-slate-500'}`}>{date.getDate()} {BULAN[date.getMonth()]} {date.getFullYear()}</span>
                 {special && <span className="mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold text-white" style={{background:special.jenis==='kts'?'#16a34a':special.jenis==='kpp'?'#ca8a04':'#4f46e5'}}>{special.judul}</span>}
               </header>
               <div className="space-y-2 p-3">

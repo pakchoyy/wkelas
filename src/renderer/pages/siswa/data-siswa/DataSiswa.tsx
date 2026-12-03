@@ -168,7 +168,7 @@ export default function DataSiswa() {
           <details className="min-w-0 flex-1 group">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
               <span className="w-5 shrink-0 text-xs text-slate-500">{student.no_absen || index + 1}</span>
-              <span className="min-w-0 flex-1"><Link to={`/siswa/profil/${student.id}`} className="flex min-h-11 items-center break-words text-sm font-semibold text-teal-800 underline-offset-2 hover:underline">{student.nama}</Link><span className="block text-xs text-slate-500">NIS {student.nis || '—'} · {student.jenis_kelamin || 'JK —'}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex min-h-11 items-center break-words text-sm font-semibold text-slate-900">{student.nama}</span><span className="block text-xs text-slate-500">NIS {student.nis || '—'} · {student.jenis_kelamin || 'JK —'}</span></span>
               <ChevronDown size={15} className="shrink-0 text-slate-500 group-open:rotate-180"/>
             </summary>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-slate-100 py-3 text-xs">
@@ -176,6 +176,7 @@ export default function DataSiswa() {
               <dt className="text-slate-500">NIS</dt><dd className="break-words">{student.nis || 'Belum diisi'}</dd>
               <dt className="text-slate-500">Jenis kelamin</dt><dd>{student.jenis_kelamin === 'L' ? 'Laki-laki' : student.jenis_kelamin === 'P' ? 'Perempuan' : 'Belum diisi'}</dd>
             </dl>
+            <Link to={`/siswa/profil/${student.id}`} className="mb-3 inline-flex min-h-11 items-center rounded-lg border border-slate-200 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-50">Lihat profil lengkap</Link>
             {!!fields.length && <dl className="space-y-2 pb-3 text-xs">{fields.map(field => <div key={field.id}><dt className="break-words text-slate-500">{field.nama_field}</dt><dd className="whitespace-pre-wrap break-words">{fieldValues[student.id]?.[field.id] || '—'}</dd></div>)}</dl>}
           </details>
           <button onClick={() => handleEdit(student)} aria-label={`Edit data ${student.nama}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-teal-700 hover:bg-teal-50"><Pencil size={17}/></button>
@@ -213,13 +214,15 @@ export default function DataSiswa() {
                 <td className="px-6 py-3.5 text-right whitespace-nowrap">
                   <button
                     onClick={() => handleEdit(s)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+                    aria-label={`Edit data ${s.nama}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
                   >
                     <Pencil size={13} /> Edit
                   </button>
                   <button
                     onClick={() => confirmHapus(s)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-red-700 hover:bg-red-50 transition-colors ml-1.5"
+                    aria-label={`Hapus ${s.nama}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 px-3 rounded-lg text-xs font-semibold text-slate-500 hover:text-red-700 hover:bg-red-50 transition-colors ml-1.5"
                   >
                     <Trash2 size={13} /> Hapus
                   </button>
