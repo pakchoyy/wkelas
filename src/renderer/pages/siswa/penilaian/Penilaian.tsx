@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { editSubject, addRecommendedSubjects } from '../../../../lib/subject-storage'
 import {useUnsavedChanges} from '../../../hooks/useUnsavedChanges'
 import { classWeightKey, saveGradeWeights, ensureDefaultGradeColumns } from '../../../../lib/grade-periods'
@@ -10,7 +11,6 @@ import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
 import type { MataPelajaran, PenilaianKolom } from '../../../../shared/types'
 import Modal from '../../../components/Modal'
-import KatrolDialog from './KatrolDialog'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 import { getPhaseForGrade, getRecommendedMapel } from '../../../../shared/mapelRecommendations'
 
@@ -42,7 +42,6 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
   const [showKomponen, setShowKomponen] = useState(false)
   const [showMapel, setShowMapel] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
-  const [showKatrol, setShowKatrol] = useState(false)
   const [showChooseMapel, setShowChooseMapel] = useState(false)
   const [komponenForm, setKomponenForm] = useState({ label: '', bobot: '1', tanggal: '', catatan: '' })
   const [editMapelId, setEditMapelId] = useState<number | null>(null)
@@ -138,29 +137,6 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
     await Promise.all(keys.map(key=>{const [sid,kid]=key.split('-').map(Number);return saveCell(sid,kid)}))
     if(!Object.keys(draftRef.current).length)setToast({type:'success',text:'Semua perubahan nilai berhasil disimpan.'})
   }
-  // Katrol langsung tersimpan; nilai lama disimpan sebentar agar bisa dibatalkan.
-  const [katrolUndo, setKatrolUndo] = useState<{ siswaId: number; kolomId: number; old: number | null }[] | null>(null)
-  useEffect(() => { if (!katrolUndo) return; const t = setTimeout(() => setKatrolUndo(null), 10000); return () => clearTimeout(t) }, [katrolUndo])
-  const writeScores = async (items: { siswaId: number; kolomId: number; value: number | null }[]) => {
-    for (const it of items) {
-      const key = `${it.siswaId}-${it.kolomId}`
-      await window.electronAPI.nilai.save(it.siswaId, it.kolomId, it.value)
-      delete draftRef.current[key]
-    }
-    setNilaiMap(m => { const next = { ...m }; for (const it of items) next[`${it.siswaId}-${it.kolomId}`] = it.value; return next })
-    setDirty(new Set(Object.keys(draftRef.current)))
-  }
-  const applyKatrol = async (columnId: number, rows: { id: number; katrol: number }[]) => {
-    const undo = rows.map(r => ({ siswaId: r.id, kolomId: columnId, old: nilaiMap[`${r.id}-${columnId}`] ?? null }))
-    try { await writeScores(rows.map(r => ({ siswaId: r.id, kolomId: columnId, value: r.katrol }))); setKatrolUndo(undo) }
-    catch { setSaveError('Katrol belum tersimpan. Periksa lalu coba lagi.') }
-  }
-  const undoKatrol = async () => {
-    const undo = katrolUndo; if (!undo) return
-    setKatrolUndo(null)
-    try { await writeScores(undo.map(u => ({ siswaId: u.siswaId, kolomId: u.kolomId, value: u.old }))); setToast({ type: 'success', text: 'Katrol dibatalkan. Nilai kembali seperti semula.' }) }
-    catch { setSaveError('Pembatalan katrol gagal. Muat ulang halaman lalu periksa nilai.') }
-  }
   const isFixed = (k: PenilaianKolom) => ['UTS', 'UAS'].includes(k.label.toUpperCase())
   const orderedKomponen = orderedGradeColumns(komponen)
   const dailyKomponen = orderedKomponen.filter((item) => !isFixed(item))
@@ -250,7 +226,7 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
   }
 
   return <div className="max-w-[1440px] mx-auto pb-4">{saveError && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{saveError}</p>}{pending > 0 && <p role="status" className="mb-3 text-sm">Menyimpan perubahan nilai...</p>}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-3"><div><div className="flex items-center gap-2"><ScrollText size={21} className="text-emerald-600"/><h1 className="text-xl font-extrabold text-slate-900">Penilaian</h1><button onClick={() => setShowHelp(true)} aria-label="Bantuan penilaian" className="action-teal grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-white"><CircleHelp size={18}/></button></div><p className="text-sm text-slate-500 mt-1">{kelasLabel}</p></div><div className="grid grid-cols-[1.2fr_1fr_1fr_1fr] gap-1.5 sm:gap-2 sm:flex sm:flex-wrap"><button aria-label="Tambah ulangan harian" onClick={() => openKomponen()} disabled={!mapelId} className="action-primary rounded-xl bg-teal-700 min-h-11 px-2 sm:px-4 py-2 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40 flex justify-center gap-1.5 items-center"><Plus size={16} className="shrink-0"/><span className="sm:hidden">Harian</span><span className="hidden sm:inline">Tambah ulangan harian</span></button><button aria-label="Pengaturan nilai" disabled={!weightKey} onClick={() => { setBobotDraft({...bobot}); setBobotError(''); setShowBobot(true) }} className="action-mint rounded-xl border border-slate-200 bg-white min-h-11 px-2 sm:px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 flex justify-center gap-1.5 items-center"><Settings2 size={16} className="shrink-0"/><span className="sm:hidden">Bobot</span><span className="hidden sm:inline">Pengaturan nilai</span></button><button aria-label="Katrol nilai" onClick={() => setShowKatrol(true)} disabled={!mapelId || !rawSiswa.length} className="action-teal rounded-xl border border-slate-200 bg-white min-h-11 px-2 sm:px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 flex justify-center gap-1.5 items-center"><TrendingUp size={16} className="shrink-0"/><span className="sm:hidden">Katrol</span><span className="hidden sm:inline">Katrol nilai</span></button><button aria-label="Kelola mata pelajaran" onClick={() => setShowMapel(true)} className="action-teal rounded-xl border border-slate-200 bg-white min-h-11 px-2 sm:px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 flex justify-center gap-1.5 items-center"><BookOpen size={16} className="shrink-0"/><span className="sm:hidden">Mapel</span><span className="hidden sm:inline">Mata pelajaran</span></button></div></div>
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-3"><div><div className="flex items-center gap-2"><ScrollText size={21} className="text-emerald-600"/><h1 className="text-xl font-extrabold text-slate-900">Penilaian</h1><button onClick={() => setShowHelp(true)} aria-label="Bantuan penilaian" className="action-teal grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-white"><CircleHelp size={18}/></button></div><p className="text-sm text-slate-500 mt-1">{kelasLabel}</p></div><div className="grid grid-cols-[1.2fr_1fr_1fr_1fr] gap-1.5 sm:gap-2 sm:flex sm:flex-wrap"><button aria-label="Tambah ulangan harian" onClick={() => openKomponen()} disabled={!mapelId} className="action-primary rounded-xl bg-teal-700 min-h-11 px-2 sm:px-4 py-2 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40 flex justify-center gap-1.5 items-center"><Plus size={16} className="shrink-0"/><span className="sm:hidden">Harian</span><span className="hidden sm:inline">Tambah ulangan harian</span></button><button aria-label="Pengaturan nilai" disabled={!weightKey} onClick={() => { setBobotDraft({...bobot}); setBobotError(''); setShowBobot(true) }} className="action-mint rounded-xl border border-slate-200 bg-white min-h-11 px-2 sm:px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 flex justify-center gap-1.5 items-center"><Settings2 size={16} className="shrink-0"/><span className="sm:hidden">Bobot</span><span className="hidden sm:inline">Pengaturan nilai</span></button><Link to="/siswa/katrol" className="action-teal rounded-xl border border-slate-200 bg-white min-h-11 px-2 sm:px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 flex justify-center gap-1.5 items-center"><TrendingUp size={16} className="shrink-0"/><span className="sm:hidden">Katrol</span><span className="hidden sm:inline">Katrol nilai</span></Link><button aria-label="Kelola mata pelajaran" onClick={() => setShowMapel(true)} className="action-teal rounded-xl border border-slate-200 bg-white min-h-11 px-2 sm:px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 flex justify-center gap-1.5 items-center"><BookOpen size={16} className="shrink-0"/><span className="sm:hidden">Mapel</span><span className="hidden sm:inline">Mata pelajaran</span></button></div></div>
 
     {mapelList.length === 0 ? <Empty title="Belum ada mata pelajaran" text="Tambahkan mata pelajaran sebelum mulai mengisi nilai." action="Tambah Mata Pelajaran" onAction={() => setShowMapel(true)}/> : <>
       <div className="rounded-xl bg-white border border-slate-200 p-2 sm:p-3 mb-3 flex flex-col md:flex-row gap-2 md:items-center">
@@ -270,8 +246,6 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
     </>}
 
     {showHelp && <Modal title="Cara mengisi nilai" onClose={() => setShowHelp(false)} maxWidth="max-w-md"><ul className="list-disc space-y-2 pl-5 text-sm text-slate-700"><li>Isi nilai <strong>0–100</strong>. Otomatis tersimpan saat pindah isian.</li><li>Klik <strong>+ Harian</strong> Untuk menambah ulangan (sekaligus 4 kolom, bisa diubah).</li><li>Geser tabel untuk melihat kolom lain.</li><li>Kosong = belum dinilai. Angka 0 tetap dihitung.</li></ul><p className="mt-3 text-xs text-slate-500">Tanda * pada nilai akhir berarti ada komponen yang belum diisi.</p></Modal>}
-    {showKatrol && <KatrolDialog columns={orderedKomponen.map(k => ({ id: k.id as number, label: k.label }))} students={siswa.map(x => ({ id: x.id, nama: x.nama }))} nilaiMap={nilaiMap} onClose={() => setShowKatrol(false)} onApply={applyKatrol}/>}
-    {katrolUndo && createPortal(<div role="status" className="fixed inset-x-0 bottom-24 z-[500] flex justify-center px-4 lg:bottom-6"><div className="flex items-center gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl"><CheckCircle2 size={18} className="shrink-0 text-emerald-400"/><span>Katrol tersimpan untuk {katrolUndo.length} siswa.</span><button type="button" onClick={() => void undoKatrol()} className="min-h-11 rounded-xl bg-white/15 px-3 font-bold hover:bg-white/25">Batalkan</button></div></div>, document.body)}
     {showChooseMapel && <Modal title="Pilih mata pelajaran" onClose={() => setShowChooseMapel(false)} maxWidth="max-w-lg"><div className="space-y-1">{dirty.size > 0 && <p role="status" className="mb-3 text-sm text-amber-800">Simpan perubahan nilai sebelum berganti mata pelajaran.</p>}{mapelList.map(m => <button key={m.id} disabled={dirty.size > 0} aria-pressed={m.id === mapelId} onClick={() => { switchMapel(m.id); setShowChooseMapel(false) }} className={'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-sm disabled:opacity-50 ' + (m.id === mapelId ? 'bg-teal-50 font-semibold text-teal-800' : 'text-slate-700 hover:bg-slate-50')}><span className="break-words">{m.nama}</span>{m.id === mapelId && <CheckCircle2 size={18} className="shrink-0"/>}</button>)}</div></Modal>}
     {showMapel && <Modal title="Mata pelajaran" onClose={() => {if(!mapelLock.current)setShowMapel(false)}} maxWidth="max-w-lg">
       {mapelError && <p role="alert" className="mb-2 text-sm text-red-700">{mapelError}</p>}

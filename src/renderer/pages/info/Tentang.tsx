@@ -3,7 +3,7 @@ import { BookOpenCheck, ExternalLink, MessageCircle, Music2, Users } from 'lucid
 import { APP_UPDATED_AT, APP_VERSION } from '../../../shared/app-info'
 import { BGY_PRODUCTS } from '../../../shared/bgy-products'
 
-const FITUR = ['Presensi harian, rekap semester & Auto Hadir', 'Penilaian, Katrol Nilai, catatan perilaku & rekap nilai', 'Prota, Prosem & minggu efektif otomatis', 'Bank Tujuan Pembelajaran kelas 1–12 untuk e-Rapor', 'Jadwal, Rencana Mengajar & Jurnal Harian', 'Kalender Akademik (otomatis Jatim 2026/2027)', 'Laporan siap cetak & cadangan data .bgy']
+const FITUR = ['Presensi harian, rekap semester & Auto Hadir', 'Penilaian, katrol nilai rapor, catatan perilaku & rekap nilai', 'Prota, Prosem & minggu efektif otomatis', 'Bank Tujuan Pembelajaran kelas 1–12 untuk e-Rapor', 'Jadwal, Rencana Mengajar & Jurnal Harian', 'Kalender Akademik (otomatis Jatim 2026/2027)', 'Laporan siap cetak & cadangan data .bgy']
 
 export default function Tentang() {
   return <div className="mx-auto max-w-6xl space-y-6">

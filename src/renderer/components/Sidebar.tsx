@@ -3,7 +3,7 @@ import { useLogout } from './useLogout'
 import { isOwnerEmail } from '../../shared/cloud-access'
 import { useAuthStore } from '../stores/authStore'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { AlertTriangle, BarChart3, BookMarked, Star, ShieldCheck, BookOpen, Calendar, CalendarDays, CalendarRange, CheckSquare, ChevronDown, ClipboardCheck, ClipboardList, Files, FolderOpen, HeartHandshake, Info, Sparkles, LayoutDashboard, LogOut, NotebookPen, ScrollText, Settings, Target, Users } from 'lucide-react'
+import { AlertTriangle, BarChart3, BookMarked, Star, TrendingUp, ShieldCheck, BookOpen, Calendar, CalendarDays, CalendarRange, CheckSquare, ChevronDown, ClipboardCheck, ClipboardList, Files, FolderOpen, HeartHandshake, Info, Sparkles, LayoutDashboard, LogOut, NotebookPen, ScrollText, Settings, Target, Users } from 'lucide-react'
 
 type MenuItem = { to: string; icon: typeof Users; label: string; unggulan?: boolean }
 const groups: { label: string; icon: typeof Users; children: MenuItem[] }[] = [
@@ -11,6 +11,7 @@ const groups: { label: string; icon: typeof Users; children: MenuItem[] }[] = [
     { to: '/siswa/data-siswa', icon: Users, label: 'Data Siswa' },
     { to: '/siswa/presensi', icon: ClipboardCheck, label: 'Presensi' },
     { to: '/siswa/penilaian', icon: ScrollText, label: 'Penilaian' },
+    { to: '/siswa/katrol', icon: TrendingUp, label: 'Katrol nilai' },
     { to: '/siswa/rapor', icon: BookMarked, label: 'e-Rapor', unggulan: true },
     { to: '/siswa/perilaku', icon: AlertTriangle, label: 'Catatan Perilaku' },
   ] },

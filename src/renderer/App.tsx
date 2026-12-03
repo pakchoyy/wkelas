@@ -27,6 +27,7 @@ const DataSiswa = lazyWithRetry(() => import('./pages/siswa/data-siswa/DataSiswa
 const Presensi = lazyWithRetry(() => import('./pages/siswa/presensi/Presensi'))
 const Penilaian = lazyWithRetry(() => import('./pages/siswa/penilaian/Penilaian'))
 const Rapor = lazyWithRetry(() => import('./pages/siswa/rapor/Rapor'))
+const Katrol = lazyWithRetry(() => import('./pages/siswa/katrol/Katrol'))
 const ProfilSiswa = lazyWithRetry(() => import('./pages/siswa/profil/ProfilSiswa'))
 const Perilaku = lazyWithRetry(() => import('./pages/siswa/perilaku/Perilaku'))
 const Jadwal = lazyWithRetry(() => import('./pages/aktivitas/Jadwal'))
@@ -64,6 +65,7 @@ const router = createHashRouter(createRoutesFromElements(<>
           <Route path="/siswa/profil/:id" element={page(<ProfilSiswa />)} />
           <Route path="/siswa/presensi" element={page(<Presensi />)} />
           <Route path="/siswa/penilaian" element={page(<Penilaian />, 'table')} />
+          <Route path="/siswa/katrol" element={page(<Katrol />, 'table')} />
           <Route path="/siswa/rapor" element={page(<Rapor />, 'form')} />
           <Route path="/siswa/perilaku" element={page(<Perilaku />)} />
           <Route path="/aktivitas/jadwal" element={page(<Jadwal />, 'table')} />
