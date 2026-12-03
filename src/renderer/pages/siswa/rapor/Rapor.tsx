@@ -108,12 +108,50 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
       <section className={card}><div className="flex items-center justify-between"><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><span className="text-lg font-extrabold text-teal-700">{persen(items)}%</span></div>
         <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex w-full items-start gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
       </section>
+      <section className={`${card} space-y-2`}><h2 className="font-extrabold text-slate-900">Kop, logo & tanda tangan</h2>
+        <label className={label}>Baris pemerintah daerah (kop)<input value={s.pemda || ''} placeholder="PEMERINTAH KABUPATEN ..." onChange={e => set({ pemda: e.target.value })} className="field mt-1.5"/></label>
+        <ImagePick label="Logo sekolah" value={s.logo_sekolah} onChange={v => set({ logo_sekolah: v })} hint="Tampil di kop dan sampul."/>
+        <ImagePick label="Logo pemda" value={s.logo_pemda} onChange={v => set({ logo_pemda: v })} hint="Opsional, di sisi kiri kop."/>
+        <ImagePick label="Tanda tangan + stempel kepala sekolah" value={s.ttd_kepsek} onChange={v => set({ ttd_kepsek: v })} hint="PNG latar transparan paling rapi. Tampil bila opsi tanda tangan aktif."/>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={s.tampil_ttd} onChange={e => set({ tampil_ttd: e.target.checked })} className="size-5 accent-teal-700"/>Cetak gambar tanda tangan kepala sekolah</label>
+        <p className="text-xs text-slate-500">Jangan lupa tekan Simpan pengaturan.</p>
+      </section>
       <section className={card}><h2 className="font-extrabold text-slate-900">Identitas siswa</h2>
         <p className="mt-1 text-sm text-slate-500">NISN, tempat/tanggal lahir, agama, dan orang tua diisi di Data Siswa. Agama dipakai untuk memilih mapel agama yang dicetak.</p>
         {missingId.length ? <button type="button" onClick={async () => { const n = await ensureIdentitasFields(kelasId); done(`${n} kolom identitas ditambahkan ke Data Siswa.`) }} className={`${secondary} mt-3`}><Plus size={16}/>Tambah {missingId.length} kolom identitas</button>
           : <Link to="/siswa/data-siswa" className={`${secondary} mt-3`}>Buka Data Siswa</Link>}
       </section>
     </aside>
+  </div>
+}
+
+// Gambar dikecilkan (maks 360 px) lalu disimpan sebagai PNG agar ringan untuk sinkron.
+async function shrinkImage(file: File): Promise<string> {
+  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error('Pakai gambar PNG, JPG, atau WEBP.')
+  if (file.size > 3_000_000) throw new Error('Gambar terlalu besar (maks 3 MB).')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url })
+    const k = Math.min(1, 360 / Math.max(img.width, img.height))
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+    return c.toDataURL('image/png')
+  } finally { URL.revokeObjectURL(url) }
+}
+
+function ImagePick({ label: lbl, value, onChange, hint }: { label: string; value?: string; onChange: (v?: string) => void; hint: string }) {
+  const [err, setErr] = useState('')
+  return <div className="rounded-xl border border-slate-200 p-3">
+    <p className="text-sm font-bold text-slate-700">{lbl}</p>
+    <div className="mt-2 flex items-center gap-3">
+      <div className="grid size-16 shrink-0 place-items-center rounded-lg border border-dashed border-slate-300 bg-slate-50">{value ? <img src={value} alt="" className="max-h-14 max-w-14 object-contain"/> : <span className="text-xs text-slate-400">Kosong</span>}</div>
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Pilih gambar<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setErr(''); onChange(await shrinkImage(f)) } catch (x) { setErr(x instanceof Error ? x.message : 'Gambar tidak bisa dibaca.') } }}/></label>
+        {value && <button type="button" onClick={() => onChange(undefined)} className="min-h-11 rounded-xl px-3 text-sm font-bold text-red-700 hover:bg-red-50">Hapus</button>}
+      </div>
+    </div>
+    <p className="mt-1 text-xs text-slate-500">{hint}</p>
+    {err && <p role="alert" className="mt-1 text-xs font-bold text-red-700">{err}</p>}
   </div>
 }
 

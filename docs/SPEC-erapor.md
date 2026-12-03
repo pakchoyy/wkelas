@@ -171,7 +171,7 @@ Menu baru **Rapor** (di bawah Penilaian):
 3. Semua jenjang. Untuk SMP/SMA, mapel tanpa TP tetap bisa diisi nilai rapor langsung di tab Nilai Rapor.
 4. Cetak memakai tata letak rapor Kurikulum Merdeka umum (bukan salinan desain Excel referensi).
 
-Belum dibuat di versi ini: sampul dan halaman identitas siswa, logo/tanda tangan gambar, impor Dapodik.
+Sudah ada: sampul, identitas peserta didik, kop dengan logo sekolah/pemda, tanda tangan kepala sekolah (gambar). Belum: impor Dapodik (tidak ada API publik; pakai impor Excel Data Siswa).
 
 ## 9. Catatan
 

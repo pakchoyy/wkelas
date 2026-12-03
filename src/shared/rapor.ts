@@ -14,12 +14,17 @@ export type RaporSetting = {
   rumus: RumusRapor
   kertas: 'A4' | 'F4'
   tampil_ttd: boolean
+  pemda?: string            // baris kop, mis. PEMERINTAH KABUPATEN SLEMAN
+  logo_sekolah?: string     // data URL kecil (dikompres), disimpan bersama pengaturan
+  logo_pemda?: string
+  ttd_kepsek?: string
+  cetak?: { sampul: boolean; identitas: boolean; nilai: boolean }
 }
 
 export const raporSettingKey = (kelasId: number) => `rapor_${kelasId}`
 
 export function defaultRaporSetting(namaSekolah = ''): RaporSetting {
-  return { sekolah: { nama: namaSekolah }, kepala_sekolah: { nama: '' }, tanggal_rapor: {}, kktp: { ...DEFAULT_KKTP }, rumus: 'rata_semua', kertas: 'A4', tampil_ttd: true }
+  return { sekolah: { nama: namaSekolah }, kepala_sekolah: { nama: '' }, tanggal_rapor: {}, kktp: { ...DEFAULT_KKTP }, rumus: 'rata_semua', kertas: 'A4', tampil_ttd: true, cetak: { sampul: false, identitas: false, nilai: true } }
 }
 
 export function readRaporSetting(stored?: string | null, namaSekolah = ''): RaporSetting {
@@ -27,7 +32,7 @@ export function readRaporSetting(stored?: string | null, namaSekolah = ''): Rapo
   if (!stored) return base
   try {
     const v = JSON.parse(stored)
-    return { ...base, ...v, sekolah: { ...base.sekolah, ...v.sekolah }, kepala_sekolah: { ...base.kepala_sekolah, ...v.kepala_sekolah }, kktp: validKktp(v.kktp) ? v.kktp : base.kktp, tanggal_rapor: v.tanggal_rapor || {} }
+    return { ...base, ...v, sekolah: { ...base.sekolah, ...v.sekolah }, kepala_sekolah: { ...base.kepala_sekolah, ...v.kepala_sekolah }, kktp: validKktp(v.kktp) ? v.kktp : base.kktp, tanggal_rapor: v.tanggal_rapor || {}, cetak: { ...base.cetak!, ...v.cetak } }
   } catch { return base }
 }
 
