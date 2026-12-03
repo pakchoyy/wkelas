@@ -225,7 +225,7 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
       </div>
 
       <ConfirmDialog open={confirmClose} title="Tutup tanpa simpan?" message="Perubahan rencana belum disimpan dan akan hilang." confirmText="Tutup" onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); setShowForm(false) }} />
-      <ConfirmDialog open={!!confirmDeleteId} title="Hapus rencana?" message="Rencana mengajar ini akan dihapus permanen." onCancel={() => setConfirmDeleteId(null)} onConfirm={removePlan} />
+      <ConfirmDialog open={!!confirmDeleteId} undo={{ table: 'rencana_mengajar', id: confirmDeleteId ?? undefined, label: 'Rencana mengajar', onRestored: () => void load() }} title="Hapus rencana?" message="Rencana mengajar ini akan dihapus permanen." onCancel={() => setConfirmDeleteId(null)} onConfirm={removePlan} />
       {showForm && <Modal title={`${editing ? 'Edit' : 'Isi'} Rencana · ${mapelName(selectedJadwal, Number(form.mata_pelajaran_id))}`} onClose={closeForm} maxWidth="max-w-2xl" footer={<>
         {editing && <button disabled={busy} onClick={() => setConfirmDeleteId(editing.id)} className="mr-auto flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600"><Trash2 size={16} /> Hapus</button>}
         {editing && <button disabled={busy} onClick={createJournal} className="flex items-center gap-2 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-bold text-emerald-700"><ClipboardCheck size={16} /> Buat draft jurnal</button>}

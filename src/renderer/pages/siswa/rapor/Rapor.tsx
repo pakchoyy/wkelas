@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BookMarked, CheckCircle2, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
+import { BookMarked, CheckCircle2, ChevronDown, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
 import { ensureIdentitasFields, linkTpColumns, loadRapor, resetRaporNilai, saveMapelRapor, saveRaporNilai, saveRaporSetting, saveRaporSiswa, saveTpList, IDENTITAS_FIELDS, type RaporData } from '../../../../lib/rapor-storage'
@@ -9,6 +9,7 @@ import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import RaporCetak from './RaporCetak'
 import ProgressRing from '../../../components/ProgressRing'
+import { showUndo } from '../../../components/UndoToast'
 import SegmentPill from '../../../components/SegmentPill'
 
 const TABS = [['siap', 'Persiapan'], ['tp', 'TP per mapel'], ['nilai', 'Nilai rapor'], ['hadir', 'Kehadiran & catatan'], ['ekskul', 'Ekstrakurikuler'], ['kok', 'Kokurikuler'], ['cetak', 'Cetak']] as const
@@ -51,9 +52,9 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
         <p className="mt-1 text-sm text-slate-500">{/^kelas\b/i.test(data.kelas.nama_kelas) ? data.kelas.nama_kelas : `Kelas ${data.kelas.nama_kelas}`} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
       {msg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><CheckCircle2 key={msg + stamp} size={17} aria-hidden="true" className="pop-in shrink-0 text-emerald-600"/>{msg}</p>}
     </div>
-    <div className="-mx-1 overflow-x-auto px-1"><div ref={tabsRef} role="tablist" className="relative flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
+    <div className="tab-scroll -mx-1 snap-x snap-mandatory overflow-x-auto px-1"><div ref={tabsRef} role="tablist" className="relative flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
       <span aria-hidden="true" className="tab-indicator absolute left-0 top-1 bottom-1 rounded-lg bg-white shadow-sm" style={{ width: pill.w, transform: `translateX(${pill.x}px)`, opacity: pill.w ? 1 : 0 }}/>
-      {TABS.map(([k, l], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`relative z-10 min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-bold transition-colors ${tab === k ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}>{l}</button>)}
+      {TABS.map(([k, l], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`relative z-10 min-h-11 snap-start scroll-mx-2 whitespace-nowrap rounded-lg px-3 text-sm font-bold transition-colors ${tab === k ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}>{l}</button>)}
     </div></div>
     <div id="rapor-panel" role="tabpanel" aria-labelledby={`rapor-tab-${tab}`}>
     {tab === 'siap' && <Persiapan data={data} kelasId={kelasId} done={done} go={setTab}/>}
@@ -92,14 +93,23 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
     { label: '6. Catatan wali kelas', selesai: data.rows.filter(r => r.data?.catatan_wali?.trim()).length, total: siswaN, tab: 'hadir' as Tab },
     { label: 'Kokurikuler', selesai: data.rows.filter(r => data.kokNilai.some(n => n.siswa_id === r.siswa.id)).length, total: data.kegiatan.length ? siswaN : 1, tab: 'kok' as Tab },
   ]
-  const save = async () => {
+  const [saving, setSaving] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
     if (!validKktp(s.kktp)) { setErr('Batas KKTP harus urut: Sangat baik > Baik > Cukup, antara 0 dan 100.'); return }
-    setErr(''); await saveRaporSetting(kelasId, s); done('Pengaturan rapor disimpan.')
-  }
+    setErr(''); setSaving('saving')
+    const t = setTimeout(async () => { await saveRaporSetting(kelasId, s); setSaving('saved'); done('') }, 600)
+    return () => clearTimeout(t)
+  }, [s])
+
   const field = (lbl: string, value: string, on: (v: string) => void, type = 'text') => <label className={label}>{lbl}<input type={type} value={value} onChange={e => on(e.target.value)} className="field mt-1.5"/></label>
-  return <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-    <div className="space-y-4">
-      <section className={card}><h2 className="mb-3 font-extrabold text-slate-900">Sekolah</h2><div className="grid gap-3 sm:grid-cols-2">
+  return <div className="space-y-4">
+      <section className={card}><div className="flex items-center justify-between gap-3"><div><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><p className="text-xs text-slate-500">Ketuk langkah untuk mengisinya.</p></div><ProgressRing value={persen(items)} label="Kelengkapan rapor"/></div>
+        <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
+      </section>
+      <div className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">{saving === 'saving' ? <span className="text-slate-500">Menyimpan…</span> : saving === 'saved' ? <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><CheckCircle2 size={16} aria-hidden="true" className="pop-in"/>Tersimpan otomatis</span> : <span className="text-slate-500">Perubahan tersimpan otomatis.</span>}{err && <span role="alert" className="font-semibold text-red-700">{err}</span>}</div>
+      <details className={`${card} group`} open={!(s.sekolah.nama && s.kepala_sekolah.nama)}><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-extrabold text-slate-900 [&::-webkit-details-marker]:hidden">Sekolah dan kepala sekolah<ChevronDown size={18} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary><div className="mt-3 space-y-2"><div className="grid gap-3 sm:grid-cols-2">
         {field('Nama sekolah', s.sekolah.nama, v => set({ sekolah: { ...s.sekolah, nama: v } }))}
         {field('NPSN', s.sekolah.npsn || '', v => set({ sekolah: { ...s.sekolah, npsn: v } }))}
         {field('Alamat', s.sekolah.alamat || '', v => set({ sekolah: { ...s.sekolah, alamat: v } }))}
@@ -109,8 +119,8 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
         {field('Provinsi', s.sekolah.provinsi || '', v => set({ sekolah: { ...s.sekolah, provinsi: v } }))}
         {field('Kepala sekolah', s.kepala_sekolah.nama, v => set({ kepala_sekolah: { ...s.kepala_sekolah, nama: v } }))}
         {field('NIP kepala sekolah', s.kepala_sekolah.nip || '', v => set({ kepala_sekolah: { ...s.kepala_sekolah, nip: v } }))}
-      </div></section>
-      <section className={card}><h2 className="mb-3 font-extrabold text-slate-900">Rapor semester ini</h2><div className="grid gap-3 sm:grid-cols-2">
+      </div></div></details>
+      <details className={`${card} group`} open={!tgl}><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-extrabold text-slate-900 [&::-webkit-details-marker]:hidden">Rapor semester ini<ChevronDown size={18} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary><div className="mt-3 space-y-2"><div className="grid gap-3 sm:grid-cols-2">
         {field('Tempat (kota) penandatanganan', s.tempat_rapor || '', v => set({ tempat_rapor: v }))}
         {field('Tanggal rapor', tgl, v => set({ tanggal_rapor: { ...s.tanggal_rapor, [data.periode]: v } }), 'date')}
         <label className={label}>Rumus nilai rapor<select value={s.rumus} onChange={e => set({ rumus: e.target.value as RaporSetting['rumus'] })} className="field mt-1.5"><option value="rata_semua">Rata-rata semua nilai TP, ASTS, ASAS</option><option value="bobot">Bobot harian/UTS/UAS dari Penilaian</option></select></label>
@@ -119,33 +129,24 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
         <fieldset className="mt-4"><legend className={label}>Kriteria ketercapaian TP (nilai minimal)</legend><div className="mt-1.5 grid grid-cols-3 gap-2">
           {([['sangat_baik', 'Sangat baik'], ['baik', 'Baik'], ['cukup', 'Cukup']] as const).map(([k, l]) => <label key={k} className="text-xs font-semibold text-slate-600">{l}<input type="number" min={0} max={100} value={s.kktp[k]} onChange={e => set({ kktp: { ...s.kktp, [k]: Number(e.target.value) } })} className="field mt-1"/></label>)}
         </div><p className="mt-1 text-xs text-slate-500">Di bawah nilai Cukup = Perlu bimbingan.</p></fieldset>
-      </section>
-      <section className={card}><h2 className="mb-3 font-extrabold text-slate-900">Pengaturan cetak</h2><div className="grid gap-3 sm:grid-cols-3">
-        <label className={label}>Margin (mm)<input type="number" min={5} max={30} value={s.margin_mm ?? 12} onChange={e => set({ margin_mm: Number(e.target.value) })} className="field mt-1.5"/></label>
-        <label className={label}>Tanda tangan kepala sekolah<select value={s.posisi_ttd_ks || 'bawah'} onChange={e => set({ posisi_ttd_ks: e.target.value as 'bawah' | 'sejajar' })} className="field mt-1.5"><option value="bawah">Di bawah wali kelas</option><option value="sejajar">Sejajar wali kelas</option></select></label>
-        <label className="flex min-h-11 items-end gap-2 pb-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={s.tampil_nama_wali !== false} onChange={e => set({ tampil_nama_wali: e.target.checked })} className="size-5 accent-teal-700"/>Tampilkan nama wali kelas</label>
-      </div></section>
-      {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
-      <button type="button" onClick={() => void save()} className={primary}><Save size={16}/>Simpan pengaturan</button>
-    </div>
-    <aside className="space-y-4">
-      <section className={card}><div className="flex items-center justify-between gap-3"><div><h2 className="font-extrabold text-slate-900">Kelengkapan</h2><p className="text-xs text-slate-500">Ketuk langkah untuk mengisinya.</p></div><ProgressRing value={persen(items)} label="Kelengkapan rapor"/></div>
-        <ol className="mt-3 space-y-2">{items.map(i => <li key={i.label}><button type="button" onClick={() => go(i.tab)} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm hover:bg-slate-50">{i.selesai >= i.total && i.total > 0 ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600"/> : <Circle size={18} className="mt-0.5 shrink-0 text-slate-300"/>}<span className="text-slate-700">{i.label} <span className="text-slate-400">({i.selesai}/{i.total})</span></span></button></li>)}</ol>
-      </section>
-      <section className={`${card} space-y-2`}><h2 className="font-extrabold text-slate-900">Kop, logo & tanda tangan</h2>
+      </div></details>
+      <details className={`${card} group`} open={false}><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-extrabold text-slate-900 [&::-webkit-details-marker]:hidden">Kop, logo & tanda tangan<ChevronDown size={18} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary><div className="mt-3 space-y-2">
         <label className={label}>Baris pemerintah daerah (kop)<input value={s.pemda || ''} placeholder="PEMERINTAH KABUPATEN …" onChange={e => set({ pemda: e.target.value })} className="field mt-1.5"/></label>
         <ImagePick label="Logo sekolah" value={s.logo_sekolah} onChange={v => set({ logo_sekolah: v })} hint="Tampil di kop dan sampul."/>
         <ImagePick label="Logo pemda" value={s.logo_pemda} onChange={v => set({ logo_pemda: v })} hint="Opsional, di sisi kiri kop."/>
         <ImagePick label="Tanda tangan + stempel kepala sekolah" value={s.ttd_kepsek} onChange={v => set({ ttd_kepsek: v })} hint="PNG latar transparan paling rapi. Tampil bila opsi tanda tangan aktif."/>
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={s.tampil_ttd} onChange={e => set({ tampil_ttd: e.target.checked })} className="size-5 accent-teal-700"/>Cetak gambar tanda tangan kepala sekolah</label>
-        <p className="text-xs text-slate-500">Jangan lupa tekan Simpan pengaturan.</p>
-      </section>
-      <section className={card}><h2 className="font-extrabold text-slate-900">Identitas siswa</h2>
+      </div></details>
+      <details className={`${card} group`} open={false}><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-extrabold text-slate-900 [&::-webkit-details-marker]:hidden">Pengaturan cetak<ChevronDown size={18} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary><div className="mt-3 space-y-2"><div className="grid gap-3 sm:grid-cols-3">
+        <label className={label}>Margin (mm)<input type="number" min={5} max={30} value={s.margin_mm ?? 12} onChange={e => set({ margin_mm: Number(e.target.value) })} className="field mt-1.5"/></label>
+        <label className={label}>Tanda tangan kepala sekolah<select value={s.posisi_ttd_ks || 'bawah'} onChange={e => set({ posisi_ttd_ks: e.target.value as 'bawah' | 'sejajar' })} className="field mt-1.5"><option value="bawah">Di bawah wali kelas</option><option value="sejajar">Sejajar wali kelas</option></select></label>
+        <label className="flex min-h-11 items-end gap-2 pb-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={s.tampil_nama_wali !== false} onChange={e => set({ tampil_nama_wali: e.target.checked })} className="size-5 accent-teal-700"/>Tampilkan nama wali kelas</label>
+      </div></div></details>
+      <details className={`${card} group`} open={missingId.length > 0}><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-extrabold text-slate-900 [&::-webkit-details-marker]:hidden">Identitas siswa<ChevronDown size={18} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary><div className="mt-3 space-y-2">
         <p className="mt-1 text-sm text-slate-500">NISN, tempat/tanggal lahir, agama, dan orang tua diisi di Data Siswa. Agama dipakai untuk memilih mapel agama yang dicetak.</p>
         {missingId.length ? <button type="button" onClick={async () => { const n = await ensureIdentitasFields(kelasId); done(`${n} kolom identitas ditambahkan ke Data Siswa.`) }} className={`${secondary} mt-3`}><Plus size={16}/>Tambah {missingId.length} kolom identitas</button>
           : <Link to="/siswa/data-siswa" className={`${secondary} mt-3`}>Buka Data Siswa</Link>}
-      </section>
-    </aside>
+      </div></details>
   </div>
 }
 
@@ -329,7 +330,11 @@ function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: nu
   const [ekskulId, setEkskulId] = useState<number | null>(data.ekskul[0]?.id ?? null)
   useEffect(() => { if (!data.ekskul.some(e => e.id === ekskulId)) setEkskulId(data.ekskul[0]?.id ?? null) }, [data.ekskul, ekskulId])
   const add = async () => { if (!nama.trim()) return; const id = await db.ekskul.add({ kelas_id: kelasId, nama: nama.trim(), urutan: data.ekskul.length + 1, created_at: now() }); setNama(''); setEkskulId(id); done('Ekstrakurikuler ditambahkan.') }
-  const remove = async (id: number) => { if (!confirm('Hapus ekstrakurikuler ini beserta nilainya?')) return; await db.ekskul.delete(id); await db.ekskul_nilai.where('[kelas_id+periode]').equals([kelasId, data.periode]).filter(n => n.ekskul_id === id).delete(); done('Dihapus.') }
+  const remove = async (id: number) => {
+    const e = await db.ekskul.get(id); const nilai = await db.ekskul_nilai.where('[kelas_id+periode]').equals([kelasId, data.periode]).filter(n => n.ekskul_id === id).toArray()
+    await db.ekskul.delete(id); await db.ekskul_nilai.bulkDelete(nilai.map(n => n.id!)); done('')
+    if (e) showUndo(`Ekstrakurikuler ${e.nama} dihapus`, async () => { await db.ekskul.put(e); await db.ekskul_nilai.bulkPut(nilai); done('Dikembalikan.') })
+  }
   const setNilai = async (siswaId: number, patch: any) => {
     const ex = await db.ekskul_nilai.get({ siswa_id: siswaId, ekskul_id: ekskulId!, periode: data.periode } as any)
     if (ex) await db.ekskul_nilai.update(ex.id!, { ...patch, updated_at: now() })
@@ -366,7 +371,11 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
     const id = await db.kokurikuler_kegiatan.add({ kelas_id: kelasId, periode: data.periode, tema: form.tema.trim(), nama: form.nama.trim(), tujuan: form.tujuan.trim(), dimensi: form.dimensi, created_at: now(), updated_at: now() })
     setForm(empty); setKegId(id); done('Kegiatan kokurikuler ditambahkan.')
   }
-  const remove = async (id: number) => { if (!confirm('Hapus kegiatan ini beserta nilainya?')) return; await db.kokurikuler_kegiatan.delete(id); await db.kokurikuler_nilai.where('kegiatan_id').equals(id).delete(); setKegId(null); done('Dihapus.') }
+  const remove = async (id: number) => {
+    const k = await db.kokurikuler_kegiatan.get(id); const nilai = await db.kokurikuler_nilai.where('kegiatan_id').equals(id).toArray()
+    await db.kokurikuler_kegiatan.delete(id); await db.kokurikuler_nilai.bulkDelete(nilai.map(n => n.id!)); setKegId(null); done('')
+    if (k) showUndo(`Kegiatan ${k.nama} dihapus`, async () => { await db.kokurikuler_kegiatan.put(k); await db.kokurikuler_nilai.bulkPut(nilai); setKegId(id); done('Dikembalikan.') })
+  }
   const setCapaian = async (siswaId: number, kode: string, sub: string, capaian: string) => {
     const ex = await db.kokurikuler_nilai.get({ siswa_id: siswaId, kegiatan_id: kegId!, dimensi: kode, subdimensi: sub } as any)
     if (!capaian) { if (ex) await db.kokurikuler_nilai.delete(ex.id!) }

@@ -13,6 +13,13 @@ export default function QuickStartGuide({ studentCount, scheduleCount, attendanc
   ]
   const completed = steps.filter(step => step.complete).length
   if (hidden || completed === steps.length) return null
+  // Sudah 2 langkah selesai: cukup satu baris berisi langkah berikutnya.
+  const next = steps.find(step => !step.complete)
+  if (completed >= 2 && next) return <section aria-label="Panduan mulai cepat" className="flex items-center gap-2 rounded-2xl border border-teal-200 bg-teal-50/60 py-1 pl-3 pr-1">
+    <Rocket size={17} aria-hidden="true" className="shrink-0 text-teal-700"/>
+    <Link to={next.to} className="flex min-h-11 min-w-0 flex-1 items-center gap-1 text-sm text-slate-700"><span className="tabular font-bold text-teal-800">{completed}/{steps.length}</span><span className="truncate">· Berikutnya: <strong>{next.label}</strong></span><ChevronRight size={15} aria-hidden="true" className="shrink-0 text-teal-700"/></Link>
+    <button type="button" aria-label="Sembunyikan panduan" onClick={() => { try { localStorage.setItem('bgy-quick-start-hidden-v1', '1') } catch { /* abaikan */ } setHidden(true) }} className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-white"><X size={16}/></button>
+  </section>
   return <section className="rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-white p-4 shadow-sm sm:p-5" aria-label="Panduan mulai cepat">
     <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-600 text-white"><Rocket size={19}/></span><div className="min-w-0 flex-1"><h2 className="font-extrabold text-slate-800">Mulai dalam 3 langkah</h2><p className="mt-1 text-sm text-slate-600">{completed} dari 3 langkah selesai.</p></div><button type="button" title="Sembunyikan panduan" aria-label="Sembunyikan panduan mulai cepat" onClick={() => { localStorage.setItem('bgy-quick-start-hidden-v1','1'); setHidden(true) }} className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-white"><X size={18}/></button></div>
     <div className="mt-4 grid gap-2 lg:grid-cols-3">{steps.map((step, index) => <Link key={step.label} to={step.to} className="flex min-h-16 items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-teal-300">

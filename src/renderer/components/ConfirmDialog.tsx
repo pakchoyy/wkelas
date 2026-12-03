@@ -1,4 +1,7 @@
+import { useEffect, useRef } from 'react'
 import Modal from './Modal'
+import { db } from '../../lib/db'
+import { showUndo } from './UndoToast'
 import { AlertTriangle } from 'lucide-react'
 
 interface Props {
@@ -10,10 +13,22 @@ interface Props {
   danger?: boolean
   onConfirm: () => void
   onCancel: () => void
+  // Hapus satu baris tanpa dialog: langsung dihapus, lalu bisa dibatalkan 10 detik.
+  undo?: { table: string; id: number | undefined; label: string; onRestored: () => void }
 }
 
-export default function ConfirmDialog({ open, title, message, confirmText = 'Hapus', cancelText = 'Batal', danger = true, onConfirm, onCancel }: Props) {
-  if (!open) return null
+export default function ConfirmDialog({ open, title, message, confirmText = 'Hapus', cancelText = 'Batal', danger = true, onConfirm, onCancel, undo }: Props) {
+  const ran = useRef(false)
+  useEffect(() => {
+    if (!open || !undo || ran.current) { if (!open) ran.current = false; return }
+    ran.current = true
+    void (async () => {
+      const row = undo.id != null ? await db.table(undo.table).get(undo.id) : undefined
+      await onConfirm()
+      if (row) showUndo(`${undo.label} dihapus`, async () => { await db.table(undo.table).put(row); undo.onRestored() })
+    })()
+  }, [open, undo, onConfirm])
+  if (!open || undo) return null
   return <Modal title={title} onClose={onCancel} maxWidth="max-w-sm" footer={<>
     <button autoFocus type="button" onClick={onCancel} className="min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold">{cancelText}</button>
     <button type="button" onClick={onConfirm} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-semibold text-white transition active:scale-[0.98] ${danger ? 'bg-red-600' : 'bg-teal-700'}`}>{confirmText}</button>

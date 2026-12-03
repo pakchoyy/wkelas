@@ -10,6 +10,7 @@ import { schoolDayStatus } from '../../../shared/school-day'
 import QuickStartGuide from '../../components/QuickStartGuide'
 import BackupReminderBanner from '../../components/BackupReminderBanner'
 import PromoCard from '../../components/PromoCard'
+import ProgressRing from '../../components/ProgressRing'
 
 export default function Dashboard() {
   const [retry, setRetry] = useState(0)
@@ -39,6 +40,8 @@ export default function Dashboard() {
   const lengkap = data.siswa.length > 0 && data.presensi.length >= data.siswa.length
   const schoolDay = schoolDayStatus(today, schoolDays, data.kalender)
   const holiday = !schoolDay.active ? { judul: schoolDay.reason } : null
+  // Jam berurutan dengan mapel sama digabung: "Bahasa Indonesia · Jam 2–4 · 07.30–09.00".
+  const blocks = useMemo(() => { const out: any[] = []; for (const x of data.jadwal) { const nama = x.nama_mapel_custom || data.mapel.find((m: any) => m.id === x.mata_pelajaran_id)?.nama || 'Mata pelajaran'; const prev = out[out.length - 1]; if (prev && prev.nama === nama && prev.jamTo + 1 === x.jam_ke) { prev.jamTo = x.jam_ke; prev.selesai = x.jam_selesai } else out.push({ id: x.id, nama, jamFrom: x.jam_ke, jamTo: x.jam_ke, mulai: x.jam_mulai, selesai: x.jam_selesai, ruang: x.ruang }) } return out }, [data.jadwal, data.mapel])
   const subjectName=(slot:any)=>slot.nama_mapel_custom||data.mapel.find((item:any)=>item.id===slot.mata_pelajaran_id)?.nama||'Mata pelajaran'
 
   const unavailable = loading || !!error
@@ -62,6 +65,24 @@ export default function Dashboard() {
         {!unavailable && <Link to={holiday ? '/aktivitas/kalender' : '/siswa/presensi'} className="dashboard-primary flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-xl px-5 py-3 text-sm font-semibold"><ClipboardCheck size={20} aria-hidden="true" className="shrink-0"/><span>{holiday ? 'Lihat kalender akademik' : lengkap ? 'Lihat presensi hari ini' : 'Isi presensi hari ini'}</span><ArrowRight size={17} aria-hidden="true" className="shrink-0"/></Link>}
       </div>
     </section>
+    {!unavailable && !holiday && data.siswa.length > 0 && (() => {
+      // Pekerjaan hari ini: presensi lengkap dan jurnal terisi. Ditampilkan sebagai satu kartu dengan langkah berikutnya.
+      const jadwalAda = blocks.length > 0
+      const steps = [
+        { label: 'Presensi hari ini', done: lengkap, to: '/siswa/presensi', todo: `${Math.max(data.siswa.length - data.presensi.length, 0)} siswa belum dicatat` },
+        ...(jadwalAda ? [{ label: 'Jurnal mengajar hari ini', done: counts.journalMissing === 0, to: '/aktivitas/jurnal', todo: `${counts.journalMissing} jam belum ditulis` }] : []),
+      ]
+      const selesai = steps.filter(x => x.done).length
+      const next = steps.find(x => !x.done)
+      return <section aria-label="Lanjutkan pekerjaan" className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <ProgressRing value={Math.round(selesai / steps.length * 100)} label="Pekerjaan hari ini"/>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold text-slate-900">{next ? 'Lanjutkan pekerjaan' : 'Pekerjaan hari ini beres'}</h2>
+          {next ? <Link to={next.to} className="mt-0.5 inline-flex min-h-11 items-center gap-1 text-sm text-slate-700 hover:text-teal-800"><span><strong>{next.label}</strong> · {next.todo}</span><ArrowRight size={15} aria-hidden="true" className="shrink-0 text-teal-700"/></Link>
+            : <p className="mt-0.5 text-sm text-slate-600">Presensi{jadwalAda ? ' dan jurnal' : ''} sudah lengkap.</p>}
+        </div>
+      </section>
+    })()}
     <section aria-label="Ringkasan kelas" aria-busy={loading} className="dashboard-stats">
       <Stat label="Total siswa" value={shown(data.siswa.length)} icon={Users}/>
       <Stat label="Hadir" detail={belumPresensi ? undefined : "Termasuk terlambat"} value={belumPresensi ? '—' : shown(counts.hadir)} icon={CheckCircle2} cta={belumPresensi ? { label: 'Belum diisi · Isi presensi', to: '/siswa/presensi' } : undefined}/>
@@ -70,8 +91,8 @@ export default function Dashboard() {
       <Stat label="Tugas tertunda" value={shown(counts.todo)} icon={ListTodo}/>
     </section>
     <section className="dashboard-columns">
-      <Panel title="Jadwal hari ini" subtitle={unavailable ? 'Ringkasan jadwal mengajar' : `${data.jadwal.length} kegiatan terjadwal`} icon={CalendarDays} action="Buka jadwal" to="/aktivitas/jadwal">
-        {unavailable ? <Empty text={loading ? 'Memuat jadwal…' : 'Jadwal belum bisa dimuat.'}/> : holiday ? <Empty text={`Hari libur: ${holiday.judul}`}/> : data.jadwal.length === 0 ? <Empty text="Belum ada jadwal hari ini. Buka jadwal untuk menambahkan kegiatan mengajar."/> : <><div className="divide-y divide-slate-100">{data.jadwal.slice(0, 5).map((x: any) => <div key={x.id} className="flex items-center gap-3 py-3"><div className="w-14 shrink-0 text-center tabular-nums"><div className="text-xs text-slate-500">Jam {x.jam_ke}</div><div className="mt-1 text-sm font-semibold">{x.jam_mulai || '--:--'}</div></div><div aria-hidden="true" className="h-10 w-1 shrink-0 rounded-full bg-teal-600"/><div className="min-w-0 break-words"><div className="text-sm font-semibold">{subjectName(x)}</div><div className="mt-1 text-xs text-slate-500">Selesai {x.jam_selesai || '--:--'}{x.ruang ? ` · ${x.ruang}` : ''}</div></div></div>)}</div>{data.jadwal.length > 5 && <Link to="/aktivitas/jadwal" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] underline underline-offset-4">Lihat {data.jadwal.length - 5} kegiatan lainnya</Link>}</>}
+      <Panel title="Jadwal hari ini" subtitle={unavailable ? 'Ringkasan jadwal mengajar' : `${blocks.length} kegiatan terjadwal`} icon={CalendarDays} action="Buka jadwal" to="/aktivitas/jadwal">
+        {unavailable ? <Empty text={loading ? 'Memuat jadwal…' : 'Jadwal belum bisa dimuat.'}/> : holiday ? <Empty text={`Hari libur: ${holiday.judul}`}/> : data.jadwal.length === 0 ? <Empty text="Belum ada jadwal hari ini. Buka jadwal untuk menambahkan kegiatan mengajar."/> : <><div className="divide-y divide-slate-100">{blocks.slice(0, 5).map((x: any) => <div key={x.id} className="flex items-center gap-3 py-3"><div className="w-16 shrink-0 text-center tabular-nums"><div className="text-xs text-slate-500">Jam {x.jamFrom === x.jamTo ? x.jamFrom : `${x.jamFrom}–${x.jamTo}`}</div><div className="mt-1 text-sm font-semibold">{x.mulai || '--:--'}</div></div><div aria-hidden="true" className="w-1 shrink-0 self-stretch rounded-full bg-teal-600"/><div className="min-w-0 break-words"><div className="text-sm font-semibold">{x.nama}</div><div className="mt-1 text-xs text-slate-500">{x.mulai || '--:--'}–{x.selesai || '--:--'}{x.ruang ? ` · ${x.ruang}` : ''}</div></div></div>)}</div>{blocks.length > 5 && <Link to="/aktivitas/jadwal" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] underline underline-offset-4">Lihat {blocks.length - 5} kegiatan lainnya</Link>}</>}
       </Panel>
       <Panel title="Ringkasan presensi" subtitle={unavailable ? 'Pencatatan kehadiran hari ini' : holiday ? 'Tidak perlu mengisi presensi hari ini' : lengkap ? 'Presensi hari ini sudah lengkap' : `${Math.max(data.siswa.length - data.presensi.length, 0)} siswa belum dicatat`} icon={ClipboardCheck} action={holiday ? 'Buka kalender' : 'Buka presensi'} to={holiday ? '/aktivitas/kalender' : '/siswa/presensi'}>
         {unavailable ? <Empty text={loading ? 'Memuat presensi…' : 'Presensi belum bisa dimuat.'}/> : holiday ? <Empty text={holiday.judul}/> : data.siswa.length === 0 ? <Empty text="Tambahkan siswa terlebih dahulu untuk mulai mencatat kehadiran."/> : <div className="grid grid-cols-2 gap-3"><Attendance label="Hadir" detail="Termasuk terlambat" value={counts.hadir} tone="emerald"/><Attendance label="Sakit" value={counts.sakit} tone="blue"/><Attendance label="Izin" value={counts.izin} tone="amber"/><Attendance label="Alpa" value={counts.alpa} tone="rose"/></div>}
