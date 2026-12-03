@@ -7,6 +7,22 @@ const APP = `${SITE}/`
 
 const FITUR = [
   {
+    slug: 'e-rapor', nav: 'e-Rapor', icon: '★',
+    title: 'e-Rapor Kurikulum Merdeka untuk Wali Kelas',
+    desc: 'Rapor tersusun dari nilai, TP, dan presensi yang sudah dicatat. Deskripsi capaian otomatis, kokurikuler, ekskul, cetak PDF A4/F4, dan leger Excel.',
+    h1: 'e-Rapor Kurikulum Merdeka yang terisi dari data harian Anda',
+    lead: 'Nilai dari Penilaian, TP dari bank Tujuan Pembelajaran, dan kehadiran dari Presensi langsung masuk ke rapor. Tinggal periksa, lengkapi catatan, lalu cetak.',
+    points: [
+      ['Deskripsi capaian otomatis', 'Kalimat "Sangat baik dalam ..." dan "Perlu bimbingan dalam ..." disusun dari TP bernilai tertinggi dan terendah. Bisa disunting dan dikunci.'],
+      ['Nilai tanpa input ulang', 'Nilai rapor dihitung dari nilai TP, ASTS, dan ASAS di <a href="/fitur/penilaian-dan-katrol-nilai/">Penilaian</a>. Untuk SMP dan SMA, nilai dari guru mapel bisa diimpor lewat template Excel.'],
+      ['Kehadiran ikut terisi', 'Sakit, izin, dan alpa direkap dari <a href="/fitur/presensi-siswa/">presensi harian</a> semester itu.'],
+      ['Kokurikuler dan ekstrakurikuler', 'Capaian per dimensi profil lulusan dengan kalimat deskripsi otomatis, plus predikat dan keterangan ekskul.'],
+      ['Status penilaian', 'Satu tabel menunjukkan mapel mana yang nilainya belum lengkap, rata-rata kelas, dan jumlah siswa tuntas.'],
+      ['Siap cetak', 'Sampul, identitas peserta didik, dan laporan hasil belajar. Kop dengan logo, tanda tangan kepala sekolah, kertas A4 atau F4, plus leger Excel.'],
+    ],
+    steps: ['Isi data sekolah dan tanggal rapor di tab Persiapan.', 'Ambil TP dari bank untuk tiap mapel, lalu isi nilai seperti biasa.', 'Lengkapi catatan wali kelas, ekskul, dan kokurikuler, lalu cetak atau simpan PDF.'],
+  },
+  {
     slug: 'presensi-siswa', nav: 'Presensi', icon: '✓',
     title: 'Presensi Siswa di HP untuk Wali Kelas',
     desc: 'Isi presensi kelas dari HP: hadir, sakit, izin, alpa, dan terlambat. Rekap per siswa dan persentase kehadiran tersusun otomatis untuk laporan.',
