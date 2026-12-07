@@ -44,7 +44,7 @@ export default function AdminLicensePanel({ client }: { client: SupabaseClient }
       setForm({ email: '', months: 6 })
       return row.activated
         ? { text: `Pro ${row.email} diperpanjang sampai ${date(row.active_until)}.` }
-        : { text: `Kode untuk ${row.email}: ${row.code}. Kirim ke pembeli; aktif ${form.months} bulan sejak dipakai.`, copy: row.code }
+        : { text: `Kode untuk ${row.email}: ${row.code}. Kirim ke pembeli; aktif ${String(form.months).replace('.', ',')} bulan sejak dipakai.`, copy: row.code }
     })
   }
   const doRevoke = () => {
@@ -66,7 +66,7 @@ export default function AdminLicensePanel({ client }: { client: SupabaseClient }
       <p className="mt-1 text-sm text-slate-500">Untuk pembayaran manual. Email belum aktif → dapat kode baru. Email sudah aktif → masa Pro ditambah.</p>
       <form onSubmit={issue} className="mt-3 grid gap-2 sm:grid-cols-[1fr_140px_auto]"><fieldset disabled={busy} className="contents">
         <input type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="email pembeli" className="field" aria-label="Email pembeli"/>
-        <select value={form.months} onChange={e => setForm({ ...form, months: Number(e.target.value) })} className="field" aria-label="Lama Pro">{[6, 12].map(m => <option key={m} value={m}>{m} bulan</option>)}</select>
+        <select value={form.months} onChange={e => setForm({ ...form, months: Number(e.target.value) })} className="field" aria-label="Lama Pro">{[1.5, 3, 4.5, 6, 12].map(m => <option key={m} value={m}>{String(m).replace('.', ',')} bulan</option>)}</select>
         <button className="action-primary min-h-11 rounded-xl px-4 text-sm font-bold">Terbitkan</button>
       </fieldset></form>
     </section>
