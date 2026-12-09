@@ -98,8 +98,7 @@ export async function loadRapor(kelasId: number) {
     return { siswa: s, identitas, baris, data, hadir, presensiTercatat }
   })
   // KKTP untuk saran catatan: ikut pengaturan Katrol bila ada, bawaan 75.
-  let kktpKatrol = 75
-  try { const k = await db.pengaturan.get(`katrol_${kelasId}_${periode}`); if (k?.value) kktpKatrol = Number(JSON.parse(k.value).cfg?.kktp) || 75 } catch { /* bawaan */ }
+  const kktpKatrol = setting.kktp_tuntas
   return { kktpKatrol, kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: ekskul.sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
 }
 export type RaporData = Awaited<ReturnType<typeof loadRapor>>

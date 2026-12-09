@@ -3,7 +3,7 @@ import { ensureGradePeriods } from './grade-periods'
 import { gradePeriod, nextDailyLabel } from '../shared/grades'
 import { rentangSemester } from '../shared/rapor'
 import { DEFAULT_CFG, type KatrolCfg } from '../shared/katrol-rapor'
-import { saveRaporNilai } from './rapor-storage'
+import { saveRaporNilai, loadRaporSetting, saveRaporSetting } from './rapor-storage'
 
 // Pengaturan wizard + sikap & keaktifan disimpan di tabel pengaturan (ikut cadangan dan sinkron Pro).
 export type KatrolState = { step: number; cfg: KatrolCfg; sikap: Record<string, string>; aktif: Record<string, string>; mapelAktif?: number; savedAt?: string }
@@ -55,6 +55,9 @@ export async function loadKatrol(kelasId: number) {
       if (!state.cfg.pertemuan) state.cfg.pertemuan = hari
     } catch { /* pakai bawaan */ }
   }
+  // KKTP dan batas predikat satu sumber dengan e-Rapor (Persiapan).
+  const setting = await loadRaporSetting(kelasId)
+  state.cfg = { ...state.cfg, kktp: setting.kktp_tuntas, predikat: { A: setting.kktp.sangat_baik, B: setting.kktp.baik, C: setting.kktp.cukup } }
   return { kelas, periode, siswa, mapel, values, hadir, hari, state }
 }
 export type KatrolData = Awaited<ReturnType<typeof loadKatrol>>
@@ -78,4 +81,12 @@ export async function pastikanUjian(mapelId: number, label: 'UTS' | 'UAS') {
 export async function pakaiSebagaiNilaiRapor(kelasId: number, periode: string, rows: { siswaId: number; mapelId: number; nilai: number }[]) {
   for (const r of rows) await saveRaporNilai(kelasId, periode, r.siswaId, r.mapelId, { nilai: Math.round(r.nilai) })
   return rows.length
+}
+
+// Simpan KKTP & predikat dari Katrol ke pengaturan e-Rapor (satu sumber).
+export async function simpanPredikat(kelasId: number, kktp: number, p: { A: number; B: number; C: number }) {
+  if (!(p.A > p.B && p.B > p.C && p.C >= 0 && p.A <= 100 && kktp > 0 && kktp <= 100)) return false
+  const s = await loadRaporSetting(kelasId)
+  await saveRaporSetting(kelasId, { ...s, kktp_tuntas: kktp, kktp: { sangat_baik: p.A, baik: p.B, cukup: p.C } })
+  return true
 }

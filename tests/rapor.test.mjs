@@ -11,11 +11,11 @@ test('nilai rapor = rata semua nilai terisi, dibulatkan (seperti Excel KMPM)', (
   assert.equal(nilaiRapor({ tp: tp([10]), asts: 10, asas: 10, bobotAkhir: 77.6 }, 'bobot'), 78)
 })
 
-test('predikat mengikuti KKTP 91/76/61', () => {
-  assert.equal(predikat(91), 'Sangat baik')
-  assert.equal(predikat(90), 'Baik')
-  assert.equal(predikat(61), 'Cukup')
-  assert.equal(predikat(60), 'Perlu bimbingan')
+test('predikat bawaan 90/80/70', () => {
+  assert.equal(predikat(90), 'Sangat baik')
+  assert.equal(predikat(89), 'Baik')
+  assert.equal(predikat(70), 'Cukup')
+  assert.equal(predikat(69), 'Perlu bimbingan')
 })
 
 test('deskripsi dari TP tertinggi dan terendah', () => {
@@ -38,7 +38,7 @@ test('kokurikuler, mapel agama, pengaturan, persen', () => {
   assert.deepEqual(mapelUntukSiswa(mapel, 'islam').map(m => m.n), ['PAI', 'MTK'])
   assert.equal(mapelUntukSiswa(mapel, null).length, 3, 'agama kosong: tampil semua agar guru sadar')
   assert.equal(readRaporSetting('{bad').rumus, 'rata_semua')
-  assert.equal(readRaporSetting(JSON.stringify({ kktp: { sangat_baik: 50, baik: 60, cukup: 70 } })).kktp.sangat_baik, 91, 'KKTP tidak valid diabaikan')
+  assert.equal(readRaporSetting(JSON.stringify({ kktp: { sangat_baik: 50, baik: 60, cukup: 70 } })).kktp.sangat_baik, 90, 'KKTP tidak valid diabaikan')
   assert.equal(persen([{ label: 'a', selesai: 1, total: 2 }, { label: 'b', selesai: 2, total: 2 }]), 75)
 })
 

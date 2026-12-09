@@ -99,7 +99,7 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
   const first = useRef(true)
   useEffect(() => {
     if (first.current) { first.current = false; return }
-    if (!validKktp(s.kktp)) { setErr('Batas KKTP harus urut: Sangat baik > Baik > Cukup, antara 0 dan 100.'); return }
+    if (!validKktp(s.kktp)) { setErr('Batas predikat harus urut: A (Sangat baik) > B (Baik) > C (Cukup), antara 0 dan 100.'); return }
     setErr(''); setSaving('saving')
     const t = setTimeout(async () => { await saveRaporSetting(kelasId, s); setSaving('saved'); done('') }, 600)
     return () => clearTimeout(t)
@@ -128,9 +128,11 @@ function Persiapan({ data, kelasId, done, go }: { data: RaporData; kelasId: numb
         <label className={label}>Rumus nilai rapor<select value={s.rumus} onChange={e => set({ rumus: e.target.value as RaporSetting['rumus'] })} className="field mt-1.5"><option value="rata_semua">Rata-rata semua nilai TP, ASTS, ASAS</option><option value="bobot">Bobot harian/UTS/UAS dari Penilaian</option></select></label>
         <label className={label}>Ukuran kertas<select value={s.kertas} onChange={e => set({ kertas: e.target.value as 'A4' | 'F4' })} className="field mt-1.5"><option value="A4">A4</option><option value="F4">F4 (Folio)</option></select></label>
       </div>
-        <fieldset className="mt-4"><legend className={label}>Kriteria ketercapaian TP (nilai minimal)</legend><div className="mt-1.5 grid grid-cols-3 gap-2">
-          {([['sangat_baik', 'Sangat baik'], ['baik', 'Baik'], ['cukup', 'Cukup']] as const).map(([k, l]) => <label key={k} className="text-xs font-semibold text-slate-600">{l}<input type="number" min={0} max={100} value={s.kktp[k]} onChange={e => set({ kktp: { ...s.kktp, [k]: Number(e.target.value) } })} className="field mt-1"/></label>)}
-        </div><p className="mt-1 text-xs text-slate-500">Di bawah nilai Cukup = Perlu bimbingan.</p></fieldset>
+        <fieldset className="mt-4"><legend className={label}>Predikat (nilai minimal)</legend><div className="mt-1.5 grid grid-cols-3 gap-2">
+          {([['sangat_baik', 'A · Sangat baik'], ['baik', 'B · Baik'], ['cukup', 'C · Cukup']] as const).map(([k, l]) => <label key={k} className="text-xs font-semibold text-slate-600">{l}<input type="number" min={0} max={100} value={s.kktp[k]} onChange={e => set({ kktp: { ...s.kktp, [k]: Number(e.target.value) } })} className="field tabular mt-1"/></label>)}
+        </div><p className="mt-1 text-xs text-slate-500">Di bawah C = D · Perlu bimbingan. Huruf dipakai di leger Katrol, kata dipakai di deskripsi rapor.</p></fieldset>
+        <div className="mt-3 max-w-[12rem]"><label className={label}>Batas tuntas (KKTP)<input type="number" min={0} max={100} value={s.kktp_tuntas} onChange={e => set({ kktp_tuntas: Number(e.target.value) })} className="field tabular mt-1.5"/></label></div>
+        <p className="mt-1 text-xs text-slate-500">Pengaturan ini sama dengan langkah 1 di Katrol nilai.</p>
       </div></details>
       <details className={`${card} group`} open={false}><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-extrabold text-slate-900 [&::-webkit-details-marker]:hidden">Kop, logo & tanda tangan<ChevronDown size={18} aria-hidden="true" className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary><div className="mt-3 space-y-2">
         <label className={label}>Baris pemerintah daerah (kop)<input value={s.pemda || ''} placeholder="PEMERINTAH KABUPATEN …" onChange={e => set({ pemda: e.target.value })} className="field mt-1.5"/></label>
@@ -233,7 +235,7 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
   const [mapelId, setMapelId] = useState<number | null>(data.mapel[0]?.mapel.id ?? null)
   if (!data.mapel.length) return <p className={card}>Belum ada mata pelajaran.</p>
   const rows = data.rows.map(r => ({ r, b: r.baris.find(b => b.mapel.id === mapelId) })).filter(x => x.b)
-  const stat = data.mapel.map(m => { const bs = data.rows.map(r => r.baris.find(b => b.mapel.id === m.mapel.id)).filter(Boolean) as RaporData['rows'][number]['baris']; return { m: m.mapel, st: statistikMapel(bs.map(b => b.nilai), bs.map(b => !!(b.tertinggi || b.terendah)), data.setting.kktp) } })
+  const stat = data.mapel.map(m => { const bs = data.rows.map(r => r.baris.find(b => b.mapel.id === m.mapel.id)).filter(Boolean) as RaporData['rows'][number]['baris']; return { m: m.mapel, st: statistikMapel(bs.map(b => b.nilai), bs.map(b => !!(b.tertinggi || b.terendah)), data.setting.kktp_tuntas) } })
   const template = async () => {
     const XLSX = await import('xlsx')
     const head = ['No', 'NIS', 'Nama', ...data.mapel.map(m => m.mapel.nama_rapor || m.mapel.nama)]
@@ -265,7 +267,7 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
           <label className={`${secondary} cursor-pointer`}>Impor nilai Excel<input type="file" accept=".xlsx,.xls" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void impor(f) }}/></label></div></div>
       <table className="tabular w-full min-w-[560px] text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-600"><tr><th className="px-3 py-2">Mapel</th><th className="px-2 py-2 text-center">Nilai</th><th className="px-2 py-2 text-center">Deskripsi</th><th className="px-2 py-2 text-center">Rata-rata</th><th className="px-2 py-2 text-center">Min-Maks</th><th className="px-2 py-2 text-center">Tuntas</th></tr></thead>
         <tbody>{stat.map(({ m, st }) => <tr key={m.id} onClick={() => setMapelId(m.id!)} className={`cursor-pointer border-t border-slate-100 ${m.id === mapelId ? 'bg-teal-50' : 'hover:bg-slate-50'}`}><td className="px-3 py-1"><button type="button" onClick={() => setMapelId(m.id!)} aria-pressed={m.id === mapelId} className="min-h-10 text-left font-semibold text-slate-800 hover:text-teal-700">{m.nama_rapor || m.nama}</button></td><td className={`px-2 py-2 text-center font-bold ${st.terisi === st.siswa ? 'text-emerald-700' : 'text-amber-700'}`}>{st.terisi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.deskripsi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.rata ?? '-'}</td><td className="px-2 py-2 text-center">{st.min ?? '-'}{st.max !== null ? `-${st.max}` : ''}</td><td className="px-2 py-2 text-center">{st.terisi ? `${st.tuntas}/${st.terisi}` : '-'}</td></tr>)}</tbody></table>
-      <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Tuntas = nilai minimal {data.setting.kktp.cukup}. Impor cocok untuk SMP/SMA: guru mapel mengisi template, wali kelas mengunggahnya. Nilai impor bisa dikembalikan ke hitungan per siswa.</p>
+      <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Tuntas = nilai minimal {data.setting.kktp_tuntas} (KKTP). Impor cocok untuk SMP/SMA: guru mapel mengisi template, wali kelas mengunggahnya. Nilai impor bisa dikembalikan ke hitungan per siswa.</p>
     </section>
     <div className="flex flex-wrap items-end gap-2"><label className={`${label} block min-w-0 flex-1 max-w-sm`}>Mata pelajaran<select value={mapelId ?? ''} onChange={e => setMapelId(Number(e.target.value))} className="field mt-1.5">{data.mapel.map(m => <option key={m.mapel.id} value={m.mapel.id}>{m.mapel.nama_rapor || m.mapel.nama}</option>)}</select></label><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(data.rows.map(r => { const b = r.baris.find(x => x.mapel.id === mapelId); return b?.nilai == null ? '' : String(b.nilai) }).join('\n')); done('Nilai mapel ini disalin, satu baris per siswa. Tempel di kolom nilai e-Rapor.') } catch { done('Gagal menyalin.') } }} className={secondary}>Salin nilai untuk e-Rapor</button></div>
     <p className="text-sm text-slate-500">Nilai dan deskripsi dihitung otomatis. Ubah bila perlu; yang diubah ditandai dan bisa dikembalikan ke hitungan.</p>

@@ -2,7 +2,9 @@
 // rekap kehadiran, kalimat kokurikuler, dan kelengkapan. Lihat docs/SPEC-erapor.md.
 
 export type Kktp = { sangat_baik: number; baik: number; cukup: number }
-export const DEFAULT_KKTP: Kktp = { sangat_baik: 91, baik: 76, cukup: 61 }
+// Satu pengaturan predikat untuk e-Rapor dan Katrol: A = Sangat baik, B = Baik, C = Cukup, D = Perlu bimbingan.
+export const DEFAULT_KKTP: Kktp = { sangat_baik: 90, baik: 80, cukup: 70 }
+export const DEFAULT_TUNTAS = 75
 export type RumusRapor = 'rata_semua' | 'bobot'
 
 export type RaporSetting = {
@@ -11,6 +13,7 @@ export type RaporSetting = {
   tanggal_rapor: Record<string, string>
   tempat_rapor?: string
   kktp: Kktp
+  kktp_tuntas: number         // batas tuntas (KKTP), dipakai juga oleh Katrol
   rumus: RumusRapor
   kertas: 'A4' | 'F4'
   tampil_ttd: boolean
@@ -29,7 +32,7 @@ export type RaporSetting = {
 export const raporSettingKey = (kelasId: number) => `rapor_${kelasId}`
 
 export function defaultRaporSetting(namaSekolah = ''): RaporSetting {
-  return { sekolah: { nama: namaSekolah }, kepala_sekolah: { nama: '' }, tanggal_rapor: {}, kktp: { ...DEFAULT_KKTP }, rumus: 'rata_semua', kertas: 'A4', tampil_ttd: true, cetak: { sampul: false, identitas: false, nilai: true }, margin_mm: 12, posisi_ttd_ks: 'bawah', tampil_nama_wali: true }
+  return { sekolah: { nama: namaSekolah }, kepala_sekolah: { nama: '' }, tanggal_rapor: {}, kktp: { ...DEFAULT_KKTP }, kktp_tuntas: DEFAULT_TUNTAS, rumus: 'rata_semua', kertas: 'A4', tampil_ttd: true, cetak: { sampul: false, identitas: false, nilai: true }, margin_mm: 12, posisi_ttd_ks: 'bawah', tampil_nama_wali: true }
 }
 
 export function readRaporSetting(stored?: string | null, namaSekolah = ''): RaporSetting {
@@ -37,7 +40,7 @@ export function readRaporSetting(stored?: string | null, namaSekolah = ''): Rapo
   if (!stored) return base
   try {
     const v = JSON.parse(stored)
-    return { ...base, ...v, sekolah: { ...base.sekolah, ...v.sekolah }, kepala_sekolah: { ...base.kepala_sekolah, ...v.kepala_sekolah }, kktp: validKktp(v.kktp) ? v.kktp : base.kktp, tanggal_rapor: v.tanggal_rapor || {}, cetak: { ...base.cetak!, ...v.cetak } }
+    return { ...base, ...v, sekolah: { ...base.sekolah, ...v.sekolah }, kepala_sekolah: { ...base.kepala_sekolah, ...v.kepala_sekolah }, kktp: validKktp(v.kktp) ? v.kktp : base.kktp, kktp_tuntas: Number.isFinite(Number(v.kktp_tuntas)) && Number(v.kktp_tuntas) > 0 && Number(v.kktp_tuntas) <= 100 ? Number(v.kktp_tuntas) : base.kktp_tuntas, tanggal_rapor: v.tanggal_rapor || {}, cetak: { ...base.cetak!, ...v.cetak } }
   } catch { return base }
 }
 
@@ -126,14 +129,14 @@ export function persen(items: Kelengkapan[]) {
 }
 
 // Statistik nilai per mapel untuk "Status Penilaian".
-export function statistikMapel(nilai: (number | null)[], deskripsi: boolean[], kktp: Kktp = DEFAULT_KKTP) {
+export function statistikMapel(nilai: (number | null)[], deskripsi: boolean[], tuntas: number = DEFAULT_TUNTAS) {
   const isi = nilai.filter(filled)
   const n = isi.length
   return {
     siswa: nilai.length, terisi: n, deskripsi: deskripsi.filter(Boolean).length,
     rata: n ? Math.round(isi.reduce((a, b) => a + b, 0) / n * 10) / 10 : null,
     min: n ? Math.min(...isi) : null, max: n ? Math.max(...isi) : null,
-    tuntas: isi.filter(v => v >= kktp.cukup).length,
+    tuntas: isi.filter(v => v >= tuntas).length,
   }
 }
 

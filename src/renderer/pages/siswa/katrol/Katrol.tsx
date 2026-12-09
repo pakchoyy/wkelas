@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import Modal from '../../../components/Modal'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardCopy, Download, FileSpreadsheet, Plus, Sparkles, TrendingUp, Upload } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
-import { loadKatrol, saveKatrolState, saveNilai, tambahKolomHarian, pastikanUjian, pakaiSebagaiNilaiRapor, type KatrolData, type KatrolState } from '../../../../lib/katrol-storage'
+import { loadKatrol, saveKatrolState, simpanPredikat, saveNilai, tambahKolomHarian, pastikanUjian, pakaiSebagaiNilaiRapor, type KatrolData, type KatrolState } from '../../../../lib/katrol-storage'
 import { KOMPONEN, analisis, bulatkanBobot, hitungMapel, totalBobot, angka, type KatrolCfg, type Komponen, type Metode, type ModeKatrol, type SiswaInput } from '../../../../shared/katrol-rapor'
 
 const LANGKAH = [
@@ -46,7 +46,7 @@ function KatrolKelas({ kelasId }: { kelasId: number }) {
   useEffect(() => {
     if (!st || !data) return
     if (first.current) { first.current = false; return }
-    const t = setTimeout(() => { void saveKatrolState(kelasId, data.periode, st).then(at => setSavedAt(at)) }, 500)
+    const t = setTimeout(() => { void saveKatrolState(kelasId, data.periode, st).then(at => setSavedAt(at)); void simpanPredikat(kelasId, st.cfg.kktp, st.cfg.predikat) }, 500)
     return () => clearTimeout(t)
   }, [st])
   useEffect(() => { if (!info) return; const t = setTimeout(() => setInfo(''), 4000); return () => clearTimeout(t) }, [info])
@@ -124,8 +124,8 @@ function Langkah1({ cfg, setCfg }: { cfg: KatrolCfg; setCfg: (p: Partial<KatrolC
   return <section className={`${card} space-y-4`}>
     <div className="max-w-xs"><Num label="Batas tuntas (KKTP)" value={cfg.kktp} onChange={kktp => setCfg({ kktp })}/><p className="mt-1 text-xs text-slate-500">Nilai di bawah ini ditandai "Perlu bimbingan".</p></div>
     <fieldset><legend className={lbl}>Batas predikat (nilai minimal)</legend><div className="mt-1.5 grid grid-cols-3 gap-2">
-      {(['A', 'B', 'C'] as const).map(k => <Num key={k} label={`Predikat ${k}`} value={cfg.predikat[k]} onChange={n => setCfg({ predikat: { ...cfg.predikat, [k]: n } })}/>)}
-    </div><p className="mt-1 text-xs text-slate-500">Di bawah batas C = predikat D.</p></fieldset>
+      {(['A', 'B', 'C'] as const).map(k => <Num key={k} label={`${k} · ${({ A: 'Sangat baik', B: 'Baik', C: 'Cukup' } as const)[k]}`} value={cfg.predikat[k]} onChange={n => setCfg({ predikat: { ...cfg.predikat, [k]: n } })}/>)}
+    </div><p className="mt-1 text-xs text-slate-500">Di bawah C = D · Perlu bimbingan. Sama dengan pengaturan di e-Rapor → Persiapan.</p>{!(cfg.predikat.A > cfg.predikat.B && cfg.predikat.B > cfg.predikat.C) && <p role="alert" className="mt-1 text-xs font-bold text-red-700">Batas harus urut: A lebih besar dari B, B lebih besar dari C.</p>}</fieldset>
   </section>
 }
 
