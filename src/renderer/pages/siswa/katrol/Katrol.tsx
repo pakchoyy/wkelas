@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
+import Modal from '../../../components/Modal'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardCopy, Download, FileSpreadsheet, Plus, Sparkles, TrendingUp, Upload } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
 import { loadKatrol, saveKatrolState, saveNilai, tambahKolomHarian, pastikanUjian, pakaiSebagaiNilaiRapor, type KatrolData, type KatrolState } from '../../../../lib/katrol-storage'
@@ -346,6 +347,12 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
       info(`${n} nilai dipakai sebagai nilai rapor di e-Rapor.`)
     } finally { setBusy(false) }
   }
+  // Satu kolom nilai rapor urut daftar siswa, siap ditempel ke kolom nilai e-Rapor resmi.
+  const salinMapel = async (mid: number, nama: string) => {
+    const rows = hasil.get(mid)?.rows || []
+    try { await navigator.clipboard.writeText(data.siswa.map((_, i) => rows[i]?.final == null ? '' : String(rows[i].final).replace('.', ',')).join('\n')); info(`Nilai ${nama} (${data.siswa.length} siswa) disalin. Tempel di kolom nilai e-Rapor.`) } catch { info('Gagal menyalin. Coba unduh Excel.') }
+  }
+  const [kartu, setKartu] = useState<number | null>(null)
   const tsv = () => [['No', 'Nama', ...data.mapel.map(m => m.mapel.nama), 'Jumlah', 'Rata-rata', 'Peringkat'], ...lg.map((r, i) => [i + 1, r.siswa.nama, ...r.nilai.map(v => v ?? ''), r.jumlah || '', r.rata === null ? '' : fmt(r.rata), r.rank ?? ''])]
   const max = Math.max(100, ...per.map(p => p.a.rataRapor || 0))
   const predColor: Record<string, string> = { A: 'bg-emerald-600', B: 'bg-teal-500', C: 'bg-amber-500', D: 'bg-red-500' }
@@ -360,7 +367,7 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><h3 className="border-b border-slate-100 p-3 font-extrabold text-slate-900">Leger</h3>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leger nilai"><table className="tabular w-max min-w-full text-sm"><thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="sticky left-0 bg-slate-50 px-2 py-2 text-left">Nama</th>{data.mapel.map(m => <th key={m.mapel.id} className="px-2 py-2">{m.mapel.nama}</th>)}<th className="px-2">Jumlah</th><th className="px-2">Rata</th><th className="px-2">Peringkat</th></tr></thead>
-        <tbody>{lg.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 max-w-40 truncate bg-white px-2 py-1.5 font-semibold">{r.siswa.nama}</td>{r.nilai.map((v, j) => <td key={j} className={`px-2 text-center ${v !== null && v < cfg.kktp ? 'bg-rose-100 font-bold text-rose-800' : ''}`}>{fmt(v)}</td>)}<td className="px-2 text-center">{r.jumlah ? fmt(r.jumlah) : '-'}</td><td className="px-2 text-center font-bold">{fmt(r.rata)}</td><td className="px-2 text-center">{r.rank ?? '-'}</td></tr>)}</tbody></table></div>
+        <tbody>{lg.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 max-w-44 bg-white px-1 py-0.5"><button type="button" onClick={() => setKartu(lg.indexOf(r))} className="min-h-10 w-full truncate rounded-lg px-1 text-left font-semibold text-teal-800 underline-offset-2 hover:underline">{r.siswa.nama}</button></td>{r.nilai.map((v, j) => <td key={j} className={`px-2 text-center ${v !== null && v < cfg.kktp ? 'bg-rose-100 font-bold text-rose-800' : ''}`}>{fmt(v)}</td>)}<td className="px-2 text-center">{r.jumlah ? fmt(r.jumlah) : '-'}</td><td className="px-2 text-center font-bold">{fmt(r.rata)}</td><td className="px-2 text-center">{r.rank ?? '-'}</td></tr>)}</tbody></table></div>
       <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Kotak merah muda: di bawah KKTP {cfg.kktp}.</p></section>
 
     <div className="grid gap-3 lg:grid-cols-2">
@@ -372,13 +379,19 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
     </div>
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><h3 className="border-b border-slate-100 p-3 font-extrabold text-slate-900">Analisis per mapel</h3>
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Analisis per mapel"><table className="tabular w-full min-w-[620px] text-sm"><thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="px-3 py-2 text-left">Mapel</th><th>Rata asli</th><th>Rata rapor</th><th>Tertinggi</th><th>Terendah</th><th>Tuntas</th><th>Belum</th><th>% tuntas</th></tr></thead>
-        <tbody>{per.map(({ m, a }) => <tr key={m.id} className="border-t border-slate-100 text-center"><td className="px-3 py-1.5 text-left font-semibold">{m.nama}</td><td>{fmt(a.rataAsli)}</td><td className="font-bold">{fmt(a.rataRapor)}</td><td>{fmt(a.tertinggi)}</td><td>{fmt(a.terendah)}</td><td>{a.tuntas}</td><td>{a.belum}</td><td>{a.persen === null ? '-' : `${a.persen}%`}</td></tr>)}</tbody></table></div>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Analisis per mapel"><table className="tabular w-full min-w-[620px] text-sm"><thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="px-3 py-2 text-left">Mapel (salin untuk e-Rapor)</th><th>Rata asli</th><th>Rata rapor</th><th>Tertinggi</th><th>Terendah</th><th>Tuntas</th><th>Belum</th><th>% tuntas</th></tr></thead>
+        <tbody>{per.map(({ m, a }) => <tr key={m.id} className="border-t border-slate-100 text-center"><td className="px-3 py-1.5 text-left font-semibold">{m.nama}<button type="button" onClick={() => void salinMapel(m.id!, m.nama)} className="ml-2 inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-bold text-teal-800 hover:bg-teal-50"><ClipboardCopy size={13}/>Salin</button></td><td>{fmt(a.rataAsli)}</td><td className="font-bold">{fmt(a.rataRapor)}</td><td>{fmt(a.tertinggi)}</td><td>{fmt(a.terendah)}</td><td>{a.tuntas}</td><td>{a.belum}</td><td>{a.persen === null ? '-' : `${a.persen}%`}</td></tr>)}</tbody></table></div>
       <div className="space-y-2 border-t border-slate-100 p-3" role="img" aria-label="Grafik rata-rata asli dan rapor per mapel">
         {per.map(({ m, a }) => <div key={m.id} className="grid grid-cols-[minmax(0,7rem)_1fr] items-center gap-2 text-xs"><span className="truncate font-semibold text-slate-700">{m.nama}</span><div className="space-y-0.5"><div className="h-2.5 rounded bg-slate-400" style={{ width: `${(a.rataAsli || 0) / max * 100}%` }}/><div className="h-2.5 rounded bg-teal-600" style={{ width: `${(a.rataRapor || 0) / max * 100}%` }}/></div></div>)}
         <p className="flex gap-4 pt-1 text-xs text-slate-600"><span className="inline-flex items-center gap-1"><span className="size-2.5 rounded bg-slate-400"/>Rata asli</span><span className="inline-flex items-center gap-1"><span className="size-2.5 rounded bg-teal-600"/>Rata rapor</span></p>
       </div></section>
 
+    {kartu !== null && lg[kartu] && <Modal title={lg[kartu].siswa.nama} onClose={() => setKartu(null)} maxWidth="max-w-md" footer={<button type="button" onClick={() => setKartu(null)} className="min-h-11 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white">Tutup</button>}>
+      <div className="grid grid-cols-3 gap-2 text-center">{[['Rata-rata', fmt(lg[kartu].rata)], ['Peringkat', String(lg[kartu].rank ?? '-')], ['Di bawah KKTP', String(lg[kartu].nilai.filter(v => v !== null && v < cfg.kktp).length)]].map(([k, v]) => <div key={k} className="rounded-xl bg-slate-50 p-2"><p className="tabular text-lg font-extrabold text-slate-900">{v}</p><p className="text-xs text-slate-500">{k}</p></div>)}</div>
+      {data.hadir[lg[kartu].siswa.id!] && <p className="mt-2 text-sm text-slate-600">Absen: sakit {data.hadir[lg[kartu].siswa.id!]!.s}, izin {data.hadir[lg[kartu].siswa.id!]!.i}, alpa {data.hadir[lg[kartu].siswa.id!]!.a}</p>}
+      <table className="tabular mt-3 w-full text-sm"><thead className="text-xs text-slate-500"><tr><th className="py-1 text-left">Mapel</th><th>Nilai</th><th>Predikat</th><th>Ket</th></tr></thead>
+        <tbody>{data.mapel.map((m, j) => { const row = hasil.get(m.mapel.id!)?.rows[kartu]; return <tr key={m.mapel.id} className="border-t border-slate-100 text-center"><td className="py-1.5 text-left">{m.mapel.nama}</td><td className="font-bold">{fmt(lg[kartu].nilai[j])}</td><td>{row?.predikat || '-'}</td><td className={`text-xs font-bold ${row?.tuntas === false ? 'text-red-700' : 'text-emerald-700'}`}>{row?.tuntas == null ? '-' : row.tuntas ? 'Tuntas' : 'Perlu bimbingan'}</td></tr> })}</tbody></table>
+    </Modal>}
     <section className={card}><h3 className="mb-2 font-extrabold text-slate-900">Siswa perlu pendampingan</h3>
       {pendamping.length ? <ul className="divide-y divide-slate-100">{pendamping.map(x => <li key={x.s.id} className="py-2 text-sm"><strong>{x.s.nama}</strong><span className="block text-slate-600">{x.mapel.join(', ')}</span></li>)}</ul> : <p className="text-sm text-slate-600">Semua siswa sudah mencapai KKTP {cfg.kktp}.</p>}</section>
   </div>

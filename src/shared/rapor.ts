@@ -22,6 +22,8 @@ export type RaporSetting = {
   margin_mm?: number               // margin semua sisi, bawaan 12
   posisi_ttd_ks?: 'bawah' | 'sejajar'  // kepala sekolah di bawah wali kelas atau sejajar
   tampil_nama_wali?: boolean
+  catatan_gaya?: 'rendah' | 'tinggi' | 'smp' | 'sma'
+  catatan_panjang?: 'lengkap' | 'ringkas'
 }
 
 export const raporSettingKey = (kelasId: number) => `rapor_${kelasId}`

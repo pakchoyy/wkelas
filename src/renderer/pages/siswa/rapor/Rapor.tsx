@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BookMarked, CheckCircle2, ChevronDown, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
+import { BookMarked, Check, CheckCircle2, ChevronDown, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
 import { ensureIdentitasFields, linkTpColumns, loadRapor, resetRaporNilai, saveMapelRapor, saveRaporNilai, saveRaporSetting, saveRaporSiswa, saveTpList, IDENTITAS_FIELDS, type RaporData } from '../../../../lib/rapor-storage'
@@ -10,6 +10,7 @@ import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import RaporCetak from './RaporCetak'
 import ProgressRing from '../../../components/ProgressRing'
 import { showUndo } from '../../../components/UndoToast'
+import { POS, NEG, chipUntuk, susunCatatan, cariMirip, gayaDariTingkat, metaBaru, adaPilihan, type CatatanMeta, type Gaya } from '../../../../shared/catatan-wali'
 import { shrinkImage } from '../../../lib/image'
 import SegmentPill from '../../../components/SegmentPill'
 
@@ -266,7 +267,7 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
         <tbody>{stat.map(({ m, st }) => <tr key={m.id} onClick={() => setMapelId(m.id!)} className={`cursor-pointer border-t border-slate-100 ${m.id === mapelId ? 'bg-teal-50' : 'hover:bg-slate-50'}`}><td className="px-3 py-1"><button type="button" onClick={() => setMapelId(m.id!)} aria-pressed={m.id === mapelId} className="min-h-10 text-left font-semibold text-slate-800 hover:text-teal-700">{m.nama_rapor || m.nama}</button></td><td className={`px-2 py-2 text-center font-bold ${st.terisi === st.siswa ? 'text-emerald-700' : 'text-amber-700'}`}>{st.terisi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.deskripsi}/{st.siswa}</td><td className="px-2 py-2 text-center">{st.rata ?? '-'}</td><td className="px-2 py-2 text-center">{st.min ?? '-'}{st.max !== null ? `-${st.max}` : ''}</td><td className="px-2 py-2 text-center">{st.terisi ? `${st.tuntas}/${st.terisi}` : '-'}</td></tr>)}</tbody></table>
       <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Tuntas = nilai minimal {data.setting.kktp.cukup}. Impor cocok untuk SMP/SMA: guru mapel mengisi template, wali kelas mengunggahnya. Nilai impor bisa dikembalikan ke hitungan per siswa.</p>
     </section>
-    <label className={`${label} block max-w-sm`}>Mata pelajaran<select value={mapelId ?? ''} onChange={e => setMapelId(Number(e.target.value))} className="field mt-1.5">{data.mapel.map(m => <option key={m.mapel.id} value={m.mapel.id}>{m.mapel.nama_rapor || m.mapel.nama}</option>)}</select></label>
+    <div className="flex flex-wrap items-end gap-2"><label className={`${label} block min-w-0 flex-1 max-w-sm`}>Mata pelajaran<select value={mapelId ?? ''} onChange={e => setMapelId(Number(e.target.value))} className="field mt-1.5">{data.mapel.map(m => <option key={m.mapel.id} value={m.mapel.id}>{m.mapel.nama_rapor || m.mapel.nama}</option>)}</select></label><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(data.rows.map(r => { const b = r.baris.find(x => x.mapel.id === mapelId); return b?.nilai == null ? '' : String(b.nilai) }).join('\n')); done('Nilai mapel ini disalin, satu baris per siswa. Tempel di kolom nilai e-Rapor.') } catch { done('Gagal menyalin.') } }} className={secondary}>Salin nilai untuk e-Rapor</button></div>
     <p className="text-sm text-slate-500">Nilai dan deskripsi dihitung otomatis. Ubah bila perlu; yang diubah ditandai dan bisa dikembalikan ke hitungan.</p>
     {!rows.length ? <p className={card}>Belum ada siswa.</p> : <ul className="space-y-2">{rows.map(({ r, b }) => <NilaiRow key={`${r.siswa.id}-${mapelId}`} nama={r.siswa.nama} b={b!} onSave={async (patch) => { await saveRaporNilai(kelasId, data.periode, r.siswa.id!, mapelId!, patch); done('Tersimpan.') }} onReset={async () => { await resetRaporNilai(r.siswa.id!, mapelId!, data.periode); done('Dikembalikan ke hitungan.') }}/>)}</ul>}
   </div>
@@ -289,28 +290,107 @@ function NilaiRow({ nama, b, onSave, onReset }: { nama: string; b: RaporData['ro
 
 function Kehadiran({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
   const sem2 = data.periode.endsWith(':2')
+  const gaya: Gaya = data.setting.catatan_gaya || gayaDariTingkat(data.kelas.tingkat)
+  const panjang = data.setting.catatan_panjang || 'lengkap'
+  const opt = { kelas: data.kelas.nama_kelas, gaya, panjang }
+  const setOpt = async (patch: Partial<RaporSetting>) => { await saveRaporSetting(kelasId, { ...data.setting, ...patch }); done('') }
+  const save = (siswaId: number, p: any) => saveRaporSiswa(kelasId, data.periode, siswaId, p)
+  const mirip = cariMirip(data.rows.map(r => ({ nama: r.siswa.nama, teks: r.data?.catatan_wali || '' })))
+  const nMirip = Object.keys(mirip).length
+  const jadi = data.rows.filter(r => r.data?.catatan_wali?.trim()).length
+  // Saran dari nilai rapor dan kehadiran, hanya untuk siswa yang belum punya catatan/pilihan.
+  const saran = async () => {
+    const rata = data.rows.map(r => { const n = r.baris.map(b => b.nilai).filter((x): x is number => x !== null); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null })
+    const urut = rata.filter((x): x is number => x !== null).sort((a, b) => b - a)
+    const batas3 = urut.length >= 6 ? urut[2] : Infinity
+    let top = 0, bim = 0, absen = 0, dibuat = 0
+    for (const [i, r] of data.rows.entries()) {
+      const m0 = r.data?.catatan_meta
+      if (r.data?.catatan_wali?.trim() || (m0 && adaPilihan(m0 as CatatanMeta))) continue
+      const m: CatatanMeta = { ...metaBaru() }
+      if (r.hadir.alpa >= 3) { m.neg.push(12); absen++ }
+      if (rata[i] !== null && rata[i]! >= batas3) { m.lv = 'sb'; m.pos.push(24); top++ }
+      else if (rata[i] !== null && rata[i]! < data.kktpKatrol) { m.lv = 'pb'; bim++ }
+      if (!adaPilihan(m)) { await save(r.siswa.id!, { catatan_meta: m }); continue }
+      await save(r.siswa.id!, { catatan_meta: m, catatan_wali: susunCatatan(r.siswa.nama, m, i, opt) }); dibuat++
+    }
+    done(dibuat ? `${dibuat} draf catatan dibuat: ${top} nilai tertinggi, ${bim} di bawah KKTP ${data.kktpKatrol}, ${absen} alpa 3 kali atau lebih. Siswa lain tinggal dipilih sikapnya.` : 'Tidak ada saran baru. Pilih sikap tiap siswa dengan tombol Bantu susun.')
+  }
+  const susunSemua = async () => {
+    let n = 0
+    for (const [i, r] of data.rows.entries()) { const m = r.data?.catatan_meta as CatatanMeta | undefined; if (!m || !adaPilihan(m) || m.edit) continue; await save(r.siswa.id!, { catatan_wali: susunCatatan(r.siswa.nama, m, i, opt) }); n++ }
+    done(n ? `${n} catatan disusun ulang.` : 'Belum ada siswa yang dipilih sikapnya.')
+  }
+  const salinSemua = async () => { try { await navigator.clipboard.writeText(data.rows.map(r => (r.data?.catatan_wali || '').replace(/\s*\n\s*/g, ' ')).join('\n')); done(`${jadi} catatan disalin, satu baris per siswa. Tempel di e-Rapor.`) } catch { done('Gagal menyalin.') } }
   if (!data.rows.length) return <p className={card}>Belum ada siswa.</p>
-  return <div className="space-y-2">
+  const seg = (on: boolean) => `relative z-10 min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${on ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`
+  return <div className="space-y-3">
+    <section className={`${card} space-y-3`}>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-extrabold text-slate-900">Catatan wali kelas</h2><span className="tabular text-sm font-bold text-teal-800">{jadi} dari {data.rows.length} selesai</span></div>
+      <p className="text-sm text-slate-600">Ketuk <strong>Bantu susun</strong> pada siswa, pilih sikapnya, kalimat catatan langsung jadi dan tetap bisa diubah.</p>
+      <div className="flex flex-wrap gap-2">
+        <div className="relative flex gap-1 rounded-xl bg-slate-200/70 p-1" aria-label="Gaya bahasa"><SegmentPill/>{([['rendah', 'SD 1–3'], ['tinggi', 'SD 4–6'], ['smp', 'SMP'], ['sma', 'SMA']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={gaya === k} onClick={() => void setOpt({ catatan_gaya: k })} className={seg(gaya === k)}>{l}</button>)}</div>
+        <div className="relative flex gap-1 rounded-xl bg-slate-200/70 p-1" aria-label="Panjang catatan"><SegmentPill/>{([['lengkap', 'Lengkap'], ['ringkas', 'Ringkas']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={panjang === k} onClick={() => void setOpt({ catatan_panjang: k })} className={seg(panjang === k)}>{l}</button>)}</div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => void saran()} className={primary}><Sparkles size={16}/>Saran dari nilai & kehadiran</button>
+        <button type="button" onClick={() => void susunSemua()} className={secondary}>Susun ulang semua</button>
+        <button type="button" disabled={!jadi} onClick={() => void salinSemua()} className={secondary}>Salin semua</button>
+      </div>
+      {nMirip > 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{nMirip} catatan hampir sama dengan siswa lain (tanda oranye). Buka <strong>Bantu susun</strong> lalu ketuk <strong>Kalimat lain</strong>, atau ubah pilihan sikapnya.</p>}
+    </section>
     <p className="text-sm text-slate-500">Sakit, izin, dan alpa terisi dari Presensi semester ini. Ketik angka untuk mengganti; kosongkan untuk kembali ke rekap otomatis.</p>
-    <ul className="space-y-2">{data.rows.map(r => <HadirRow key={r.siswa.id} r={r} sem2={sem2} onSave={async p => { await saveRaporSiswa(kelasId, data.periode, r.siswa.id!, p); done('Tersimpan.') }}/>)}</ul>
+    <ul className="space-y-2">{data.rows.map((r, i) => <HadirRow key={r.siswa.id} r={r} idx={i} opt={opt} mirip={mirip[i]} sem2={sem2} onSave={async p => { await save(r.siswa.id!, p); done('Tersimpan.') }}/>)}</ul>
   </div>
 }
-function HadirRow({ r, sem2, onSave }: { r: RaporData['rows'][number]; sem2: boolean; onSave: (p: any) => Promise<void> }) {
+function HadirRow({ r, idx, opt, mirip, sem2, onSave }: { r: RaporData['rows'][number]; idx: number; opt: { kelas: string; gaya: Gaya; panjang: 'lengkap' | 'ringkas' }; mirip?: number[]; sem2: boolean; onSave: (p: any) => Promise<void> }) {
   const d = r.data
   const [v, setV] = useState({ sakit: d?.sakit?.toString() ?? '', izin: d?.izin?.toString() ?? '', alpa: d?.alpa?.toString() ?? '', catatan: d?.catatan_wali ?? '', tinggi: d?.tinggi_cm?.toString() ?? '', berat: d?.berat_kg?.toString() ?? '' })
+  useEffect(() => { setV(x => ({ ...x, catatan: d?.catatan_wali ?? '' })) }, [d?.catatan_wali])
+  const [open, setOpen] = useState(false)
+  const meta: CatatanMeta = (d?.catatan_meta as CatatanMeta) || metaBaru()
   const blurNum = (k: 'sakit' | 'izin' | 'alpa', key: string) => () => { if ((d?.[k]?.toString() ?? '') !== (v as any)[key]) void onSave({ [k]: num((v as any)[key]) }) }
-  return <li className={`${card} grid gap-3 md:grid-cols-[200px_1fr]`}>
-    <p className="font-bold text-slate-900">{r.siswa.nama}</p>
+  const ubahMeta = (patch: Partial<CatatanMeta>) => { const m = { ...meta, ...patch, edit: false }; void onSave({ catatan_meta: m, catatan_wali: adaPilihan(m) ? susunCatatan(r.siswa.nama, m, idx, opt) : d?.catatan_wali ?? null }) }
+  return <li className={`${card} grid gap-3 md:grid-cols-[200px_1fr] ${mirip ? 'ring-2 ring-amber-300' : ''}`}>
+    <div><p className="font-bold text-slate-900">{r.siswa.nama}</p>{mirip && <p className="mt-1 text-xs font-bold text-amber-800">Mirip no. {mirip.join(', ')}</p>}</div>
     <div className="space-y-2">
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {(['sakit', 'izin', 'alpa'] as const).map(k => <label key={k} className="text-xs font-bold capitalize text-slate-600">{k}<input type="number" min={0} value={v[k]} placeholder={String(r.hadir[k])} onChange={e => setV({ ...v, [k]: e.target.value })} onBlur={blurNum(k, k)} className="field mt-1 text-center"/></label>)}
         <label className="text-xs font-bold text-slate-600">Tinggi (cm)<input type="number" value={v.tinggi} onChange={e => setV({ ...v, tinggi: e.target.value })} onBlur={() => { if ((d?.tinggi_cm?.toString() ?? '') !== v.tinggi) void onSave({ tinggi_cm: num(v.tinggi) }) }} className="field mt-1 text-center"/></label>
         <label className="text-xs font-bold text-slate-600">Berat (kg)<input type="number" value={v.berat} onChange={e => setV({ ...v, berat: e.target.value })} onBlur={() => { if ((d?.berat_kg?.toString() ?? '') !== v.berat) void onSave({ berat_kg: num(v.berat) }) }} className="field mt-1 text-center"/></label>
       </div>
-      <textarea rows={2} value={v.catatan} placeholder="Catatan wali kelas…" aria-label={`Catatan wali kelas ${r.siswa.nama}`} onChange={e => setV({ ...v, catatan: e.target.value })} onBlur={() => { if ((d?.catatan_wali ?? '') !== v.catatan) void onSave({ catatan_wali: v.catatan.trim() || null }) }} className="field text-sm"/>
+      <textarea rows={3} value={v.catatan} placeholder="Catatan wali kelas…" aria-label={`Catatan wali kelas ${r.siswa.nama}`} onChange={e => setV({ ...v, catatan: e.target.value })} onBlur={() => { if ((d?.catatan_wali ?? '') !== v.catatan) void onSave({ catatan_wali: v.catatan.trim() || null, catatan_meta: { ...meta, edit: true } }) }} className="field text-sm"/>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className={secondary}><Sparkles size={15}/>{open ? 'Tutup bantuan' : 'Bantu susun'}</button>
+        {adaPilihan(meta) && <button type="button" onClick={() => ubahMeta({ seed: (meta.seed || 0) + 1 })} className={secondary}><RotateCcw size={15}/>Kalimat lain</button>}
+        <span className="text-xs text-slate-500">{v.catatan.length} karakter{meta.edit ? ' · diubah manual' : ''}</span>
+      </div>
+      {open && <CatatanBantu meta={meta} gaya={opt.gaya} onChange={ubahMeta}/>}
       {sem2 && <label className="text-xs font-bold text-slate-600">Keputusan<select value={d?.keputusan || ''} onChange={e => void onSave({ keputusan: e.target.value || null })} className="field mt-1 max-w-xs"><option value="">Belum diisi</option><option value="naik">Naik kelas</option><option value="tinggal">Tinggal di kelas</option><option value="lulus">Lulus</option></select></label>}
     </div>
   </li>
+}
+
+function CatatanBantu({ meta, gaya, onChange }: { meta: CatatanMeta; gaya: Gaya; onChange: (p: Partial<CatatanMeta>) => void }) {
+  const [semua, setSemua] = useState({ pos: false, neg: false })
+  const [manual, setManual] = useState({ mp: meta.mp, mn: meta.mn })
+  const chips = (jenis: 'pos' | 'neg') => {
+    const list = jenis === 'pos' ? POS : NEG, sel = meta[jenis]
+    const { urut, sembunyi: hid } = chipUntuk(jenis, gaya), ur = urut.filter(i => !hid.includes(i) || sel.includes(i))
+    const tampil = ur.filter((i, p) => semua[jenis] || p < 10 || sel.includes(i)), sisa = ur.length - tampil.length
+    return <div className="flex flex-wrap gap-1.5">{tampil.map(i => { const on = sel.includes(i); return <button key={i} type="button" aria-pressed={on} onClick={() => onChange({ [jenis]: on ? sel.filter(x => x !== i) : [...sel, i] } as Partial<CatatanMeta>)} className={`inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-sm font-semibold ${on ? (jenis === 'pos' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-amber-600 bg-amber-50 text-amber-900') : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}>{on && <Check size={14} aria-hidden="true"/>}{list[i][0]}</button> })}
+      {(sisa > 0 || semua[jenis]) && <button type="button" onClick={() => setSemua(x => ({ ...x, [jenis]: !x[jenis] }))} className="min-h-10 rounded-full px-3 text-sm font-bold text-teal-800 underline underline-offset-2">{semua[jenis] ? 'Sembunyikan' : `Lihat ${sisa} pilihan lain`}</button>}</div>
+  }
+  const seg = (on: boolean) => `relative z-10 min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${on ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`
+  return <div className="space-y-3 rounded-xl border border-teal-200 bg-[var(--accent-soft)] p-3">
+    <div><p className="mb-1 text-xs font-bold text-slate-700">Secara umum</p><div className="relative inline-flex gap-1 rounded-xl bg-slate-200/70 p-1"><SegmentPill/>{([['sb', 'Sangat baik'], ['b', 'Baik'], ['pb', 'Perlu bimbingan']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={meta.lv === k} onClick={() => onChange({ lv: k })} className={seg(meta.lv === k)}>{l}</button>)}</div></div>
+    <div><p className="mb-1 text-xs font-bold text-emerald-800">Yang sudah baik</p>{chips('pos')}</div>
+    <div><p className="mb-1 text-xs font-bold text-amber-900">Yang perlu ditingkatkan</p>{chips('neg')}</div>
+    <div className="grid gap-2 sm:grid-cols-2">
+      <label className="text-xs font-bold text-slate-700">Kelebihan lain (pisahkan koma)<input value={manual.mp} onChange={e => setManual({ ...manual, mp: e.target.value })} onBlur={() => manual.mp !== meta.mp && onChange({ mp: manual.mp })} placeholder="mis. juara lomba mewarnai…" className="field mt-1"/></label>
+      <label className="text-xs font-bold text-slate-700">Perlu ditingkatkan lainnya<input value={manual.mn} onChange={e => setManual({ ...manual, mn: e.target.value })} onBlur={() => manual.mn !== meta.mn && onChange({ mn: manual.mn })} placeholder="mis. hafalan perkalian…" className="field mt-1"/></label>
+    </div>
+  </div>
 }
 
 function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {

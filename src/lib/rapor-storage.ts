@@ -97,7 +97,10 @@ export async function loadRapor(kelasId: number) {
     const presensiTercatat = presensi.some(p => p.siswa_id === s.id && p.tanggal >= mulai && p.tanggal <= selesai) || [data?.sakit, data?.izin, data?.alpa].some(v => v != null)
     return { siswa: s, identitas, baris, data, hadir, presensiTercatat }
   })
-  return { kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: ekskul.sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
+  // KKTP untuk saran catatan: ikut pengaturan Katrol bila ada, bawaan 75.
+  let kktpKatrol = 75
+  try { const k = await db.pengaturan.get(`katrol_${kelasId}_${periode}`); if (k?.value) kktpKatrol = Number(JSON.parse(k.value).cfg?.kktp) || 75 } catch { /* bawaan */ }
+  return { kktpKatrol, kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: ekskul.sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
 }
 export type RaporData = Awaited<ReturnType<typeof loadRapor>>
 
