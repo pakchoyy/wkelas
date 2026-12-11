@@ -1,3 +1,4 @@
+import DateInput from '../../../components/DateInput'
 import { safeDropdownOptions } from '../../../../shared/dropdown'
 import { useState, useEffect } from 'react'
 import type { Siswa, SiswaFieldDefinition } from '../../../../shared/types'
@@ -158,8 +159,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
                 ))}
               </select>
             ) : f.tipe === 'tanggal' ? (
-              <input
-                type="date" lang="id"
+              <DateInput
                 aria-label={f.nama_field}
                 value={custom[f.id] || ''}
                 onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
