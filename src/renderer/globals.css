@@ -281,3 +281,6 @@ button:has(> svg.lucide-x):hover { background: #e2e8f0; color: #0f172a; }
 /* <h1> yang menerima fokus saat pindah halaman tidak perlu cincin fokus. */
 h1[tabindex="-1"]:focus { outline: none; }
 /* Tombol Kembali/Lanjut wizard: tepat di atas navigasi bawah HP. */
+
+/* Teks kecil minimal 13px agar mudah dibaca di HP. */
+.text-xs { font-size: 0.8125rem; line-height: 1.25rem; }

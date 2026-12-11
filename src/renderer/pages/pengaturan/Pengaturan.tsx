@@ -4,7 +4,7 @@ import { saveClassPeriod } from '../../../lib/grade-periods'
 import { BACKUP_HISTORY_KEY, readBackupHistory, type BackupHistory } from '../../../lib/backup-history'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AlertCircle, BookOpen, CheckCircle, CheckCircle2, Database, Download, Image as ImageIcon, Save, School, Upload, X } from 'lucide-react'
+import { Settings, AlertCircle, BookOpen, CheckCircle, CheckCircle2, Database, Download, Image as ImageIcon, Save, School, Upload, X } from 'lucide-react'
 import { db } from '../../../lib/db'
 import { documentClient } from '../../../lib/document-client'
 import { useAppStore } from '../../stores/appStore'
@@ -19,6 +19,7 @@ import { readQuickNav, saveQuickNav } from '../../../lib/quick-nav'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import SegmentPill from '../../components/SegmentPill'
 import { shrinkImage } from '../../lib/image'
+import { ListSkeleton } from '../../components/PageSkeleton'
 
 type Tab = 'profil' | 'kelas' | 'personalisasi' | 'backup'
 
@@ -108,9 +109,9 @@ function PengaturanKelas({kelasId}:{kelasId:number}) {
 
   const tabs=[{id:'profil' as Tab,label:'Sekolah & Guru',icon:School},{id:'kelas' as Tab,label:'Kelas & Semester',icon:BookOpen},{id:'personalisasi' as Tab,label:'Personalisasi',icon:ImageIcon},{id:'backup' as Tab,label:'Data & Cadangan',icon:Database}]
   return <div className="mx-auto max-w-4xl space-y-4">
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}{loading && <p role="status">Memuat pengaturan...</p>}
+    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}{loading && <ListSkeleton label="Memuat pengaturan…"/>}
     {toast&&<div className="fixed left-1/2 top-20 w-[calc(100%_-_2rem)] max-w-md z-[100] -translate-x-1/2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-xl">{toast}</div>}
-    <div><h1 className="text-xl font-extrabold">Pengaturan</h1><p className="mt-1 text-sm text-slate-500">Data di sini digunakan pada dashboard, jurnal, dan laporan.</p></div>
+    <div><div className="flex items-center gap-2"><Settings size={21} className="text-emerald-600"/><h1 className="text-xl font-extrabold text-slate-900">Pengaturan</h1></div><p className="mt-1 text-sm text-slate-500">Data di sini digunakan pada dashboard, jurnal, dan laporan.</p></div>
     {(classDirty || teacherDirty) && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Belum disimpan: {[teacherDirty && 'Sekolah & Guru', classDirty && 'Kelas & Semester'].filter(Boolean).join(', ')}. Isian tetap ada saat berpindah tab. Simpan pada masing-masing tab sebelum meninggalkan halaman.</p>}
     <div className="grid grid-cols-2 gap-1 rounded-xl relative bg-slate-200/70 p-1 sm:flex sm:w-fit sm:max-w-full"><SegmentPill/>{tabs.map((item)=><button disabled={busy} aria-pressed={tab===item.id} key={item.id} onClick={()=>setTab(item.id)} className={`relative z-10 flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-center text-sm sm:justify-start sm:whitespace-nowrap sm:px-4 font-bold transition-colors ${tab===item.id?'text-emerald-700':'text-slate-500 hover:text-slate-800'}`}><item.icon size={16}/>{item.label}</button>)}</div>
     {tab==='profil'&&account&&<div className="rounded-2xl border border-teal-100 bg-teal-50 p-4 text-sm text-teal-900"><strong>Akun masuk</strong><p className="mt-1">{account.name||'Pengguna'} · {account.email}</p><p className="mt-1 text-xs text-teal-700">Profil akun tersimpan otomatis saat tersambung ke cloud.</p></div>}

@@ -22,3 +22,11 @@ export function AppShellSkeleton() {
     <span className="sr-only">Menyiapkan aplikasi…</span>
   </div>
 }
+
+// Kerangka kecil untuk daftar/tabel yang sedang dimuat (pengganti tulisan "Memuat …").
+export function ListSkeleton({ label = 'Memuat…', rows = 4 }: { label?: string; rows?: number }) {
+  return <div role="status" aria-label={label} className="space-y-2 py-2">
+    {Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton h-12 rounded-xl" style={{ opacity: 1 - i * 0.15 }}/>)}
+    <span className="sr-only">{label}</span>
+  </div>
+}

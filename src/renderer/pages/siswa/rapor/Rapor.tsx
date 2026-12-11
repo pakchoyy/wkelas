@@ -13,8 +13,11 @@ import { showUndo } from '../../../components/UndoToast'
 import { POS, NEG, chipUntuk, susunCatatan, cariMirip, gayaDariTingkat, metaBaru, adaPilihan, type CatatanMeta, type Gaya } from '../../../../shared/catatan-wali'
 import { shrinkImage } from '../../../lib/image'
 import SegmentPill from '../../../components/SegmentPill'
+import ScrollHint from '../../../components/ScrollHint'
+import ConfirmDialog from '../../../components/ConfirmDialog'
+import { ListSkeleton } from '../../../components/PageSkeleton'
 
-const TABS = [['siap', 'Persiapan'], ['tp', 'TP per mapel'], ['nilai', 'Nilai rapor'], ['hadir', 'Kehadiran & catatan'], ['ekskul', 'Ekstrakurikuler'], ['kok', 'Kokurikuler'], ['cetak', 'Cetak']] as const
+const TABS = [['siap', 'Persiapan', 'Persiapan'], ['tp', 'TP per mapel', 'TP'], ['nilai', 'Nilai rapor', 'Nilai'], ['hadir', 'Kehadiran & catatan', 'Kehadiran'], ['ekskul', 'Ekstrakurikuler', 'Ekskul'], ['kok', 'Kokurikuler', 'Kokurikuler'], ['cetak', 'Cetak', 'Cetak']] as const
 type Tab = typeof TABS[number][0]
 const now = () => new Date().toISOString()
 const num = (v: string) => v.trim() === '' ? null : Number(v)
@@ -46,7 +49,7 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
   const done = (text: string) => { setMsg(text); setStamp(n => n + 1); void reload() }
 
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>
-  if (!data) return <p role="status" className="text-sm text-slate-500">Memuat rapor…</p>
+  if (!data) return <ListSkeleton label="Memuat rapor…"/>
   const [ta, sem] = data.periode.split(':')
   return <div className="mx-auto max-w-6xl space-y-4 pb-16">
     <div className="flex flex-wrap items-end justify-between gap-2">
@@ -54,10 +57,10 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
         <p className="mt-1 text-sm text-slate-500">{/^kelas\b/i.test(data.kelas.nama_kelas) ? data.kelas.nama_kelas : `Kelas ${data.kelas.nama_kelas}`} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
       {msg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><CheckCircle2 key={msg + stamp} size={17} aria-hidden="true" className="pop-in shrink-0 text-emerald-600"/>{msg}</p>}
     </div>
-    <div className="tab-scroll -mx-1 snap-x snap-mandatory overflow-x-auto px-1"><div ref={tabsRef} role="tablist" className="relative flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
+    <ScrollHint className="-mx-1 snap-x snap-mandatory px-1 [scrollbar-width:none]"><div ref={tabsRef} role="tablist" className="relative flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
       <span aria-hidden="true" className="tab-indicator absolute left-0 top-1 bottom-1 rounded-lg bg-white shadow-sm" style={{ width: pill.w, transform: `translateX(${pill.x}px)`, opacity: pill.w ? 1 : 0 }}/>
-      {TABS.map(([k, l], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`relative z-10 min-h-11 snap-start scroll-mx-2 whitespace-nowrap rounded-lg px-3 text-sm font-bold transition-colors ${tab === k ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}>{l}</button>)}
-    </div></div>
+      {TABS.map(([k, l, short], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`relative z-10 min-h-11 snap-start scroll-mx-2 whitespace-nowrap rounded-lg px-3 text-sm font-bold transition-colors ${tab === k ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{l}</span></button>)}
+    </div></ScrollHint>
     <div id="rapor-panel" role="tabpanel" aria-labelledby={`rapor-tab-${tab}`}>
     {tab === 'siap' && <Persiapan data={data} kelasId={kelasId} done={done} go={setTab}/>}
     {tab === 'tp' && <TpMapel data={data} kelasId={kelasId} done={done}/>}
@@ -215,7 +218,7 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
         <button type="button" onClick={() => void fromBank()} className={secondary}><Sparkles size={16}/>Ambil dari bank TP</button>
         <button type="button" onClick={() => setList(l => [...l, { kode: '', deskripsi: '', sumber: 'manual' }])} className={secondary}><Plus size={16}/>Tambah TP</button>
       </div>
-      {info && <p role="status" aria-live="polite" className="rounded-lg bg-sky-50 p-2.5 text-sm text-sky-900">{info}</p>}
+      {info && <p role="status" aria-live="polite" className="rounded-lg bg-teal-50 p-2.5 text-sm text-teal-900">{info}</p>}
       {!list.length ? <p className="py-6 text-center text-sm text-slate-500">Belum ada TP. Ambil dari bank atau tambah sendiri.</p>
         : <ol className="space-y-2">{list.map((t, i) => { const long = t.deskripsi.trim().length > ERAPOR_MAX; return <li key={i} className="flex gap-2">
           <span className="mt-2.5 w-10 shrink-0 text-sm font-extrabold text-slate-500">TP{i + 1}</span>
@@ -398,6 +401,7 @@ function CatatanBantu({ meta, gaya, onChange }: { meta: CatatanMeta; gaya: Gaya;
 function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
   const [nama, setNama] = useState('')
   const [ekskulId, setEkskulId] = useState<number | null>(data.ekskul[0]?.id ?? null)
+  const [hapus, setHapus] = useState<RaporData['ekskul'][number] | null>(null)
   useEffect(() => { if (!data.ekskul.some(e => e.id === ekskulId)) setEkskulId(data.ekskul[0]?.id ?? null) }, [data.ekskul, ekskulId])
   const add = async () => { if (!nama.trim()) return; const id = await db.ekskul.add({ kelas_id: kelasId, nama: nama.trim(), urutan: data.ekskul.length + 1, created_at: now() }); setNama(''); setEkskulId(id); done('Ekstrakurikuler ditambahkan.') }
   const remove = async (id: number) => {
@@ -416,7 +420,8 @@ function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: nu
       <label className={`${label} min-w-0 flex-1`}>Tambah ekstrakurikuler<input value={nama} placeholder="Pramuka" onChange={e => setNama(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void add() }} className="field mt-1.5"/></label>
       <button type="button" onClick={() => void add()} className={primary}><Plus size={16}/>Tambah</button>
     </section>
-    {!!data.ekskul.length && <div className="flex flex-wrap gap-2">{data.ekskul.map(e => <span key={e.id} className={`inline-flex items-center rounded-xl border ${e.id === ekskulId ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white'}`}><button type="button" onClick={() => setEkskulId(e.id!)} className="min-h-11 px-3 text-sm font-bold text-slate-700">{e.nama}</button><button type="button" aria-label={`Hapus ${e.nama}`} onClick={() => void remove(e.id!)} className="grid size-11 place-items-center text-slate-400 hover:text-red-600"><Trash2 size={15}/></button></span>)}</div>}
+    {!!data.ekskul.length && <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-slate-700">Ekstrakurikuler:</span>{data.ekskul.map(e => <span key={e.id} className="inline-flex items-center gap-1"><button type="button" aria-pressed={e.id === ekskulId} onClick={() => setEkskulId(e.id!)} className={`min-h-11 rounded-xl border px-3 text-left text-sm font-bold ${e.id === ekskulId ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-slate-700'}`}>{e.nama}</button><button type="button" aria-label={`Hapus ${e.nama}`} onClick={() => setHapus(e)} className="grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={16}/></button></span>)}</div>}
+    <ConfirmDialog open={!!hapus} title="Hapus ekstrakurikuler?" message={hapus ? `Ekstrakurikuler "${hapus.nama}" beserta nilai ${data.ekskulNilai.filter(n => n.ekskul_id === hapus.id).length} siswa akan dihapus.` : ''} onCancel={() => setHapus(null)} onConfirm={() => { const h = hapus!; setHapus(null); void remove(h.id!) }}/>
     {ekskulId && <ul className="space-y-2">{data.rows.map(r => { const n = data.ekskulNilai.find(x => x.siswa_id === r.siswa.id && x.ekskul_id === ekskulId); return <li key={`${r.siswa.id}-${ekskulId}`} className={`${card} grid gap-2 md:grid-cols-[200px_120px_1fr]`}>
       <p className="font-bold text-slate-900">{r.siswa.nama}</p>
       <select aria-label={`Predikat ${r.siswa.nama}`} value={n?.predikat || ''} onChange={e => void setNilai(r.siswa.id!, { predikat: e.target.value || null })} className="field"><option value="">Tidak ikut</option>{['A', 'B', 'C', 'D'].map(p => <option key={p}>{p}</option>)}</select>
@@ -454,6 +459,8 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
   const empty = { tema: '', nama: '', tujuan: '', dimensi: [] as { kode: string; subdimensi: string[] }[] }
   const [form, setForm] = useState(empty)
   const [kegId, setKegId] = useState<number | null>(data.kegiatan[0]?.id ?? null)
+  const [hapus, setHapus] = useState<RaporData['kegiatan'][number] | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
   const keg = data.kegiatan.find(k => k.id === kegId)
   const toggleSub = (kode: string, sub: string) => setForm(f => {
     const d = f.dimensi.find(x => x.kode === kode)
@@ -464,7 +471,7 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
   const add = async () => {
     if (!form.nama.trim() || !form.dimensi.length) return
     const id = await db.kokurikuler_kegiatan.add({ kelas_id: kelasId, periode: data.periode, tema: form.tema.trim(), nama: form.nama.trim(), tujuan: form.tujuan.trim(), dimensi: form.dimensi, created_at: now(), updated_at: now() })
-    setForm(empty); setKegId(id); done('Kegiatan kokurikuler ditambahkan.')
+    setForm(empty); setKegId(id); setFormOpen(false); done('Kegiatan kokurikuler ditambahkan.')
   }
   const remove = async (id: number) => {
     const k = await db.kokurikuler_kegiatan.get(id); const nilai = await db.kokurikuler_nilai.where('kegiatan_id').equals(id).toArray()
@@ -480,7 +487,7 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
   }
   const pairs = keg ? keg.dimensi.flatMap(d => d.subdimensi.map(s => ({ kode: d.kode, sub: s }))) : []
   return <div className="space-y-3">
-    <details className={card} open={!data.kegiatan.length}><summary className="cursor-pointer font-extrabold text-slate-900">Tambah kegiatan kokurikuler</summary>
+    {!formOpen && data.kegiatan.length > 0 ? <button type="button" onClick={() => setFormOpen(true)} className={secondary}><Plus size={16}/>Tambah kegiatan</button> : <section className={card}><h3 className="font-extrabold text-slate-900">Tambah kegiatan</h3>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className={label}>Tema<input value={form.tema} placeholder="Hidup Sehat" onChange={e => setForm({ ...form, tema: e.target.value })} className="field mt-1.5"/></label>
         <label className={label}>Nama kegiatan<input value={form.nama} placeholder="Gerakan 7 Kebiasaan Anak Indonesia Hebat" onChange={e => setForm({ ...form, nama: e.target.value })} className="field mt-1.5"/></label>
@@ -488,14 +495,19 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
       </div>
       <fieldset className="mt-3"><legend className={label}>Dimensi profil lulusan yang dinilai</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{DPL.map(d => <div key={d.kode} className="rounded-xl border border-slate-200 p-2.5"><p className="text-sm font-bold capitalize text-slate-800">{d.nama}</p>{d.sub.map(s => <label key={s} className="mt-1 flex min-h-9 items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={!!form.dimensi.find(x => x.kode === d.kode)?.subdimensi.includes(s)} onChange={() => toggleSub(d.kode, s)} className="size-5 accent-teal-700"/>{s}</label>)}</div>)}</div></fieldset>
       <button type="button" disabled={!form.nama.trim() || !form.dimensi.length} onClick={() => void add()} className={`${primary} mt-3`}><Plus size={16}/>Tambah kegiatan</button>
-    </details>
-    {!!data.kegiatan.length && <div className="flex flex-wrap gap-2">{data.kegiatan.map(k => <span key={k.id} className={`inline-flex items-center rounded-xl border ${k.id === kegId ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white'}`}><button type="button" onClick={() => setKegId(k.id!)} className="min-h-11 px-3 text-left text-sm font-bold text-slate-700">{k.nama}</button><button type="button" aria-label={`Hapus ${k.nama}`} onClick={() => void remove(k.id!)} className="grid size-11 place-items-center text-slate-400 hover:text-red-600"><Trash2 size={15}/></button></span>)}</div>}
+    </section>}
+    {!!data.kegiatan.length && <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-slate-700">Kegiatan:</span>{data.kegiatan.map(k => <span key={k.id} className="inline-flex items-center gap-1"><button type="button" aria-pressed={k.id === kegId} onClick={() => setKegId(k.id!)} className={`min-h-11 rounded-xl border px-3 text-left text-sm font-bold ${k.id === kegId ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-slate-700'}`}>{k.nama}</button><button type="button" aria-label={`Hapus ${k.nama}`} onClick={() => setHapus(k)} className="grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={16}/></button></span>)}</div>}
+    <ConfirmDialog open={!!hapus} title="Hapus kegiatan kokurikuler?" message={hapus ? `Kegiatan "${hapus.nama}" beserta nilai ${data.kokNilai.filter(n => n.kegiatan_id === hapus.id).length} isian siswa akan dihapus.` : ''} onCancel={() => setHapus(null)} onConfirm={() => { const h = hapus!; setHapus(null); void remove(h.id!) }}/>
     {keg && <section className={`${card} space-y-2`}><h3 className="font-extrabold text-slate-900">Deskripsi tiap aspek</h3>
       <p className="text-sm text-slate-600">Tulis sekali untuk kegiatan ini. Kalimat rapor tiap siswa jadi: "{data.setting.kok_subjek || 'Siswa'} <em>baik</em> dalam [deskripsi aspek], …".</p>
       {pairs.map(p => <AspekInput key={p.kode + p.sub} label={p.sub} value={keg.aspek_deskripsi?.[aspekKey(p.kode, p.sub)] || ''} placeholder={deskripsiAspek(p.sub, keg.tujuan)} onSave={async v => { await db.kokurikuler_kegiatan.update(keg.id!, { aspek_deskripsi: { ...(keg.aspek_deskripsi || {}), [aspekKey(p.kode, p.sub)]: v.trim() }, updated_at: now() }); done('Tersimpan.') }}/>)}
     </section>}
-    {keg && <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white" tabIndex={0} role="region" aria-label="Penilaian kokurikuler"><table className="w-full min-w-[640px] text-sm"><thead className="bg-slate-50 text-left"><tr><th className="sticky left-0 bg-slate-50 px-3 py-2">Siswa</th>{pairs.map(p => <th key={p.kode + p.sub} className="px-2 py-2 align-top text-xs font-bold text-slate-600"><span className="block">{p.sub}</span><select aria-label={`Isi semua ${p.sub}`} value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await setCapaian(r.siswa.id!, p.kode, p.sub, v, true); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-10 py-1 text-xs"><option value="">Isi semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></th>)}</tr></thead>
-      <tbody>{data.rows.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 bg-white px-3 py-1.5 font-semibold">{r.siswa.nama}</td>{pairs.map(p => { const n = data.kokNilai.find(x => x.siswa_id === r.siswa.id && x.kegiatan_id === kegId && x.dimensi === p.kode && x.subdimensi === p.sub); return <td key={p.kode + p.sub} className="px-2 py-1.5"><select aria-label={`${p.sub} ${r.siswa.nama}`} value={n?.capaian || ''} onChange={e => void setCapaian(r.siswa.id!, p.kode, p.sub, e.target.value)} className="field min-h-10 py-1 text-sm"><option value="">-</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></td> })}</tr>)}</tbody></table></div>}
+    {keg && <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white sm:block" tabIndex={0} role="region" aria-label="Penilaian kokurikuler"><table className="w-full min-w-[640px] text-sm"><thead className="bg-slate-50 text-left"><tr><th className="sticky left-0 bg-slate-50 px-3 py-2">Siswa</th>{pairs.map(p => <th key={p.kode + p.sub} className="px-2 py-2 align-top text-xs font-bold text-slate-600"><span className="block">{p.sub}</span><select aria-label={`Isi semua ${p.sub}`} value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await setCapaian(r.siswa.id!, p.kode, p.sub, v, true); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-10 py-1 text-xs"><option value="">Isi semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></th>)}</tr></thead>
+      <tbody>{data.rows.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 bg-white px-3 py-1.5 font-semibold">{r.siswa.nama}</td>{pairs.map(p => { const n = data.kokNilai.find(x => x.siswa_id === r.siswa.id && x.kegiatan_id === kegId && x.dimensi === p.kode && x.subdimensi === p.sub); return <td key={p.kode + p.sub} className="px-2 py-1.5"><select aria-label={`${p.sub} ${r.siswa.nama}`} value={n?.capaian || ''} onChange={e => void setCapaian(r.siswa.id!, p.kode, p.sub, e.target.value)} className="field min-h-11 py-1 text-sm"><option value="">Pilih nilai</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></td> })}</tr>)}</tbody></table></div>}
+    {keg && <div className="space-y-2 sm:hidden">
+      <section className={`${card} space-y-2`}><h3 className="text-sm font-extrabold text-slate-900">Isi semua siswa sekaligus</h3>{pairs.map(p => <label key={p.kode + p.sub} className="block text-xs font-bold text-slate-600">{p.sub}<select value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await setCapaian(r.siswa.id!, p.kode, p.sub, v, true); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-11 text-sm"><option value="">Pilih nilai untuk semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></label>)}</section>
+      {data.rows.map(r => <section key={r.siswa.id} className={`${card} space-y-2`}><h4 className="font-bold text-slate-900">{r.siswa.nama}</h4>{pairs.map(p => { const n = data.kokNilai.find(x => x.siswa_id === r.siswa.id && x.kegiatan_id === kegId && x.dimensi === p.kode && x.subdimensi === p.sub); return <label key={p.kode + p.sub} className="block text-xs font-bold text-slate-600">{p.sub}<select value={n?.capaian || ''} onChange={e => void setCapaian(r.siswa.id!, p.kode, p.sub, e.target.value)} className="field mt-1 min-h-11 text-sm"><option value="">Pilih nilai</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></label> })}</section>)}
+    </div>}
     {!!data.kegiatan.length && <KokParagraf data={data} kelasId={kelasId} done={done}/>}
   </div>
 }

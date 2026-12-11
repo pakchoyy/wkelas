@@ -16,6 +16,6 @@ export default function MulaiDiSini() {
       <h2 className="mt-4 text-lg font-extrabold text-slate-800">{step.title}</h2><p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{step.description}</p>
       <Link to={step.to} state={step.state} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-700">{step.action}</Link>
     </article>)}</section>
-    <aside className="flex gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900"><FileSpreadsheet className="mt-0.5 shrink-0" size={19}/><p>Format Excel siswa dapat diunduh dari jendela impor. Periksa hasil impor sebelum melanjutkan ke presensi.</p></aside>
+    <aside className="flex gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm leading-6 text-teal-900"><FileSpreadsheet className="mt-0.5 shrink-0" size={19}/><p>Format Excel siswa dapat diunduh dari jendela impor. Periksa hasil impor sebelum melanjutkan ke presensi.</p></aside>
   </div>
 }

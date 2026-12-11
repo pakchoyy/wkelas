@@ -6,6 +6,7 @@ import GradeOptions from '../../components/GradeOptions'
 import { ERAPOR_MAX, TP_SOURCES, lengthStatus, mapelOptions, matchMapel, tpList, type TpBank } from '../../../shared/tp-bank'
 import { loadTpBank as loadBank } from '../../../lib/tp-bank-loader'
 import SegmentPill from '../../components/SegmentPill'
+import { ListSkeleton } from '../../components/PageSkeleton'
 
 // Bank TP (tanpa AI) dari alat Draft TP BGY. Data diunduh hanya saat halaman ini dibuka.
 export default function TujuanPembelajaran() {
@@ -65,7 +66,7 @@ function TpKelas({ kelasId }: { kelasId: number }) {
     <div><div className="flex items-center gap-2"><Target size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Tujuan pembelajaran</h1></div>
       <p className="mt-1 text-sm text-slate-500">TP siap pakai dari Capaian Pembelajaran, maksimal {ERAPOR_MAX} karakter agar muat di e-Rapor. Pilih, sunting bila perlu, lalu salin atau unduh.</p></div>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {!bank && !error && <p role="status" className="text-sm text-slate-500">Memuat bank TP…</p>}
+    {!bank && !error && <ListSkeleton label="Memuat bank TP…"/>}
     {bank && <>
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap gap-2">

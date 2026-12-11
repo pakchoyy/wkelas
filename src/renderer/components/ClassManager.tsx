@@ -72,7 +72,7 @@ export default function ClassManager() {
       footer={<button type="submit" form="class-form" disabled={busy} className="min-h-11 w-full rounded-xl bg-teal-700 px-4 font-bold text-white disabled:opacity-50">{busy ? 'Menyimpan…' : mode === 'naik' ? 'Buat kelas baru & salin siswa' : 'Buat kelas'}</button>}>
       <form id="class-form" onSubmit={submit}><fieldset disabled={busy} className="space-y-3">
         {error && <p role="alert" className="rounded-lg bg-red-50 p-2.5 text-sm text-red-700">{error}</p>}
-        {mode === 'naik' && <p className="rounded-lg bg-sky-50 p-2.5 text-sm text-sky-900">Siswa aktif dan kolom tambahannya disalin. Presensi, nilai, jadwal, dan jurnal dimulai kosong di kelas baru.</p>}
+        {mode === 'naik' && <p className="rounded-lg bg-teal-50 p-2.5 text-sm text-teal-900">Siswa aktif dan kolom tambahannya disalin. Presensi, nilai, jadwal, dan jurnal dimulai kosong di kelas baru.</p>}
         <label className="block text-sm font-bold">Nama kelas<input required value={form.nama_kelas} onChange={e => setForm({ ...form, nama_kelas: e.target.value })} className="field mt-1.5" placeholder="Contoh: 5A"/></label>
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm font-bold">Tingkat<select value={form.tingkat} onChange={e => setForm({ ...form, tingkat: e.target.value })} className="field mt-1.5"><GradeOptions/></select></label>

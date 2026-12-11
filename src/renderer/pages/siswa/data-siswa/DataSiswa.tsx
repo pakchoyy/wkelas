@@ -9,6 +9,11 @@ import SiswaForm from './SiswaForm'
 import KelolaField from './KelolaField'
 import ImportData from './ImportData'
 import ConfirmDialog from '../../../components/ConfirmDialog'
+import MoreMenu from '../../../components/MoreMenu'
+import { ListSkeleton } from '../../../components/PageSkeleton'
+
+// Judul kolom tabel dibuat pendek agar tidak turun 3 baris (judul lengkap di tooltip).
+const singkatKolom = (n: string) => n.replace(/nama orang tua\s*\/?\s*wali|nama orang ?tua/i, 'Ortu').replace(/(no\.?|nomor) (hp|telepon|telp|wa)\s*(orang ?tua|ortu)/i, 'HP Ortu').replace(/(no\.?|nomor) (hp|telepon|telp)/i, 'No. HP').replace(/tanggal lahir/i, 'Tgl lahir').replace(/tempat lahir/i, 'Tmp lahir')
 
 export default function DataSiswa() {
   const location = useLocation()
@@ -106,7 +111,7 @@ export default function DataSiswa() {
         <div>
           <div className="flex items-center gap-2 mb-1"><Users size={20} className="text-emerald-600"/><h1 className="text-xl font-extrabold text-slate-900">Data siswa</h1></div>
           <p className="text-sm text-slate-500">{kelasLabel}</p>
-          <div className="flex flex-wrap gap-1.5 mt-2 text-xs font-semibold"><span className="rounded-md bg-teal-100 px-2 py-1 text-teal-800">{siswa.length} siswa</span><span className="rounded-md bg-blue-100 px-2 py-1 text-blue-800">{laki} laki-laki</span><span className="rounded-md bg-violet-100 px-2 py-1 text-violet-800">{perempuan} perempuan</span></div>
+          <div className="flex flex-wrap gap-1.5 mt-2 text-xs font-semibold"><span className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">{siswa.length} siswa</span><span className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">{laki} laki-laki</span><span className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">{perempuan} perempuan</span></div>
         </div>
         <div className="flex w-full flex-wrap gap-2 lg:w-auto [&>button]:px-2 [&>button]:text-xs sm:[&>button]:px-4 sm:[&>button]:text-sm">
           <button
@@ -127,14 +132,7 @@ export default function DataSiswa() {
           >
             <Plus size={16} /><span className="sm:hidden">Tambah</span><span className="hidden sm:inline">Tambah siswa</span>
           </button>
-          {siswa.length > 0 && (
-            <button
-              onClick={() => setHapusSemuaOpen(true)}
-              className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40"
-            >
-              <Trash2 size={16} />Hapus semua
-            </button>
-          )}
+          {siswa.length > 0 && <MoreMenu items={[{ label: `Hapus semua siswa (${siswa.length})`, danger: true, icon: <Trash2 size={16}/>, onClick: () => setHapusSemuaOpen(true) }]}/>}
         </div>
       </div>
 
@@ -164,11 +162,11 @@ export default function DataSiswa() {
       </div>
 
       <section className="lg:hidden overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100" aria-label="Daftar siswa">
-        {loading ? <p role="status" className="p-6 text-center">Memuat data siswa...</p> : filtered.map((student,index) => <article key={student.id} className="flex items-start gap-1 px-3 py-2">
+        {loading ? <ListSkeleton label="Memuat data siswa…"/> : filtered.map((student,index) => <article key={student.id} className="flex items-start gap-1 px-3 py-2">
           <details className="min-w-0 flex-1 group">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
               <span className="w-5 shrink-0 text-xs text-slate-500">{student.no_absen || index + 1}</span>
-              <span className="min-w-0 flex-1"><span className="flex min-h-11 items-center break-words text-sm font-semibold text-slate-900">{student.nama}</span><span className="block text-xs text-slate-500">NIS {student.nis || '—'} · {student.jenis_kelamin || 'JK —'}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex min-h-11 items-center break-words text-sm font-semibold text-slate-900">{student.nama}</span><span className="block text-xs text-slate-500">{student.nis ? `NIS ${student.nis}` : <em className="text-slate-500">NIS belum diisi</em>}{student.jenis_kelamin ? ` · ${student.jenis_kelamin === 'L' ? 'Laki-laki' : student.jenis_kelamin === 'P' ? 'Perempuan' : student.jenis_kelamin}` : ''}</span></span>
               <ChevronDown size={15} className="shrink-0 text-slate-500 group-open:rotate-180"/>
             </summary>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-slate-100 py-3 text-xs">
@@ -190,11 +188,11 @@ export default function DataSiswa() {
           <thead>
             <tr className="text-xs uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200">
               <th className="px-5 py-3.5 text-left font-bold whitespace-nowrap">No.</th>
-              <th className="px-6 py-3.5 text-left font-bold">Nama</th>
-              <th className="px-6 py-3.5 text-left font-bold">NIS</th>
-              <th className="px-6 py-3.5 text-left font-bold">JK</th>
+              <th className="min-w-[220px] whitespace-nowrap px-6 py-3.5 text-left font-bold">Nama</th>
+              <th className="whitespace-nowrap px-4 py-3.5 text-left font-bold">NIS</th>
+              <th className="whitespace-nowrap px-4 py-3.5 text-left font-bold">JK</th>
               {fields.map((f) => (
-                <th key={f.id} className="px-6 py-3.5 text-left font-bold">{f.nama_field}</th>
+                <th key={f.id} title={f.nama_field} className="max-w-[10rem] truncate whitespace-nowrap px-4 py-3.5 text-left font-bold">{singkatKolom(f.nama_field)}</th>
               ))}
               <th className="px-6 py-3.5 text-right font-bold">Aksi</th>
             </tr>

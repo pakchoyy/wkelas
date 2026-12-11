@@ -6,6 +6,10 @@ import { classWeightKey } from '../../../../lib/grade-periods'
 import { calculateGrade, readGradeWeights } from '../../../../shared/grades'
 import { profileAlerts, readThresholds, summarizeAttendance, thresholdKey, type ProfileThresholds } from '../../../../shared/student-profile'
 import { useAppStore } from '../../../stores/appStore'
+import DateInput from '../../../components/DateInput'
+import { angkaID } from '../../../../shared/format'
+import { ListSkeleton } from '../../../components/PageSkeleton'
+import ScrollHint from '../../../components/ScrollHint'
 
 type Grade = { mapel: string; harian: number | null; uts: number | null; uas: number | null; akhir: number | null; lengkap: boolean }
 type Profile = {
@@ -20,7 +24,7 @@ type Profile = {
 
 const STATUS_LABEL: Record<string, string> = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa', T: 'Terlambat' }
 const fmtDate = (value: string) => { const d = new Date(`${value}T00:00:00`); return Number.isNaN(d.getTime()) ? value : new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(d) }
-const num = (value: number | null, digits = 1) => value === null ? '—' : Number.isInteger(value) ? String(value) : value.toFixed(digits)
+const num = (value: number | null, digits = 1) => value === null ? '—' : Number.isInteger(value) ? String(value) : angkaID(value, digits)
 
 async function loadProfile(id: number, kelasId: number): Promise<Profile | null> {
   const siswa = await db.siswa.get(id)
@@ -60,7 +64,7 @@ export default function ProfilSiswa() {
 
   const back = <Link to="/siswa/data-siswa" className="no-print inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-slate-600 hover:bg-slate-100"><ArrowLeft size={17}/>Data Siswa</Link>
   if (error) return <div className="space-y-3">{back}<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p></div>
-  if (data === undefined) return <p role="status" className="p-4 text-sm text-slate-500">Memuat profil…</p>
+  if (data === undefined) return <ListSkeleton label="Memuat profil…"/>
   if (!data) return <div className="space-y-3">{back}<p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Siswa tidak ditemukan di kelas aktif.</p></div>
 
   const { siswa } = data
@@ -89,8 +93,8 @@ export default function ProfilSiswa() {
     </section>
 
     <div className="no-print flex flex-wrap items-end gap-3 text-sm">
-      <label className="font-semibold text-slate-700">Dari tanggal<input type="date" value={start} onChange={e => setStart(e.target.value)} className="field mt-1"/></label>
-      <label className="font-semibold text-slate-700">Sampai<input type="date" value={end} onChange={e => setEnd(e.target.value)} className="field mt-1"/></label>
+      <label className="font-semibold text-slate-700">Dari tanggal<DateInput value={start} onChange={e => setStart(e.target.value)} className="field mt-1"/></label>
+      <label className="font-semibold text-slate-700">Sampai<DateInput value={end} onChange={e => setEnd(e.target.value)} className="field mt-1"/></label>
       {(start || end) && <button onClick={() => { setStart(''); setEnd('') }} className="min-h-11 rounded-xl px-3 font-bold text-teal-700 hover:bg-teal-50">Semua tanggal</button>}
       <p className="w-full text-xs text-slate-500">Rentang tanggal berlaku untuk presensi dan perilaku. Nilai mengikuti periode aktif ({data.periode}).</p>
     </div>
@@ -108,9 +112,9 @@ export default function ProfilSiswa() {
     <section className="rounded-2xl border border-slate-200 bg-white">
       <h2 className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 font-bold text-slate-900"><ScrollText size={18} className="text-teal-700"/>Nilai {data.periode}</h2>
       {data.grades.length === 0 ? <p className="p-4 text-sm text-slate-500">Belum ada mata pelajaran aktif.</p> :
-      <div className="overflow-x-auto"><table className="report w-full text-sm"><thead><tr className="bg-slate-50 text-left text-xs uppercase text-slate-500"><th className="px-4 py-2.5">Mata pelajaran</th><th className="px-3 py-2.5 text-right">Harian</th><th className="px-3 py-2.5 text-right">UTS</th><th className="px-3 py-2.5 text-right">UAS</th><th className="px-4 py-2.5 text-right">Akhir</th></tr></thead>
+      <ScrollHint region label="Geser tabel"><table className="report w-full text-sm"><thead><tr className="bg-slate-50 text-left text-xs uppercase text-slate-500"><th className="px-4 py-2.5">Mata pelajaran</th><th className="px-3 py-2.5 text-right">Harian</th><th className="px-3 py-2.5 text-right">UTS</th><th className="px-3 py-2.5 text-right">UAS</th><th className="px-4 py-2.5 text-right">Akhir</th></tr></thead>
         <tbody>{data.grades.map(g => <tr key={g.mapel} className="border-t border-slate-100"><td className="px-4 py-2.5 font-semibold text-slate-800">{g.mapel}</td><td className="px-3 py-2.5 text-right tabular-nums">{num(g.harian)}</td><td className="px-3 py-2.5 text-right tabular-nums">{num(g.uts)}</td><td className="px-3 py-2.5 text-right tabular-nums">{num(g.uas)}</td><td className={`px-4 py-2.5 text-right font-bold tabular-nums ${g.akhir !== null && g.akhir < PASSING_GRADE ? 'text-red-700' : 'text-slate-900'}`}>{g.akhir === null ? '—' : `${num(g.akhir)}${g.lengkap ? '' : ' *'}`}</td></tr>)}</tbody></table>
-        <p className="px-4 py-2 text-xs text-slate-500">* Sementara: komponen nilai belum lengkap. Merah: di bawah {PASSING_GRADE}.</p></div>}
+        <p className="px-4 py-2 text-xs text-slate-500">* Sementara: komponen nilai belum lengkap. Merah: di bawah {PASSING_GRADE}.</p></ScrollHint>}
     </section>
 
     <div className="grid gap-4 lg:grid-cols-2">

@@ -69,7 +69,7 @@ export default function Dashboard() {
       // Pekerjaan hari ini: presensi lengkap dan jurnal terisi. Ditampilkan sebagai satu kartu dengan langkah berikutnya.
       const jadwalAda = blocks.length > 0
       const steps = [
-        { label: 'Presensi hari ini', done: lengkap, to: '/siswa/presensi', todo: `${Math.max(data.siswa.length - data.presensi.length, 0)} siswa belum dicatat` },
+        { label: 'Presensi hari ini', done: lengkap, to: '/siswa/presensi', todo: data.presensi.length === 0 ? 'belum diisi → Isi sekarang' : `${Math.max(data.siswa.length - data.presensi.length, 0)} siswa belum dicatat` },
         ...(jadwalAda ? [{ label: 'Jurnal mengajar hari ini', done: counts.journalMissing === 0, to: '/aktivitas/jurnal', todo: `${counts.journalMissing} jam belum ditulis` }] : []),
       ]
       const selesai = steps.filter(x => x.done).length
@@ -85,8 +85,8 @@ export default function Dashboard() {
     })()}
     <section aria-label="Ringkasan kelas" aria-busy={loading} className="dashboard-stats">
       <Stat label="Total siswa" value={shown(data.siswa.length)} icon={Users}/>
-      <Stat label="Hadir" detail={belumPresensi ? undefined : "Termasuk terlambat"} value={belumPresensi ? '—' : shown(counts.hadir)} icon={CheckCircle2} cta={belumPresensi ? { label: 'Belum diisi · Isi presensi', to: '/siswa/presensi' } : undefined}/>
-      <Stat label="Tidak hadir" detail={belumPresensi ? undefined : "Sakit, izin, dan alpa"} value={belumPresensi ? '—' : shown(counts.sakit + counts.izin + counts.alpa)} icon={ClipboardCheck} cta={belumPresensi ? { label: 'Belum diisi · Isi presensi', to: '/siswa/presensi' } : undefined}/>
+      <Stat label="Hadir" detail={belumPresensi ? undefined : "Termasuk terlambat"} value={belumPresensi ? '—' : shown(counts.hadir)} icon={CheckCircle2}/>
+      <Stat label="Tidak hadir" detail={belumPresensi ? undefined : "Sakit, izin, dan alpa"} value={belumPresensi ? '—' : shown(counts.sakit + counts.izin + counts.alpa)} icon={ClipboardCheck}/>
       <Stat label="Jurnal belum diisi" value={shown(holiday ? 0 : counts.journalMissing)} icon={BookOpen}/>
       <Stat label="Tugas tertunda" value={shown(counts.todo)} icon={ListTodo}/>
     </section>

@@ -11,6 +11,7 @@ import { teachingSlots, planJournalDraft } from '../../../shared/teaching-flow'
 import { cleanWrongMaulid } from '../../../lib/holiday-storage'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges'
 import { useAppStore } from '../../stores/appStore'
+import DateInput from '../../components/DateInput'
 
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
@@ -190,8 +191,8 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
           const holiday = holidays.find((item) => ['libur_nasional','libur_sekolah'].includes(item.jenis) && dateISO >= item.tanggal_mulai && dateISO <= (item.tanggal_selesai || item.tanggal_mulai))
           const special = !holiday && holidays.find((item) => ['kts','kpp','pengganti'].includes(item.jenis) && dateISO >= item.tanggal_mulai && dateISO <= (item.tanggal_selesai || item.tanggal_mulai))
           return (
-            <section key={dateISO} className={`${dayIndex === Math.min(selectedDay,hariSekolah-1) ? 'block' : 'hidden md:block'} md:min-h-[330px] overflow-hidden rounded-2xl border ${holiday ? 'border-rose-200' : isToday ? 'border-emerald-400' : 'border-slate-200'} ${holiday ? 'bg-rose-50' : ['bg-blue-50/50','bg-emerald-50/50','bg-violet-50/50','bg-amber-50/50','bg-cyan-50/50','bg-rose-50/50'][dayIndex]}`}>
-              <header className={`border-b px-4 py-3 ${holiday ? 'bg-rose-100 text-rose-900' : isToday ? 'bg-teal-700 text-white' : ['bg-blue-100/70 text-blue-900','bg-emerald-100/70 text-emerald-900','bg-violet-100/70 text-violet-900','bg-amber-100/70 text-amber-900','bg-cyan-100/70 text-cyan-900','bg-rose-100/70 text-rose-900'][dayIndex]}`}>
+            <section key={dateISO} className={`${dayIndex === Math.min(selectedDay,hariSekolah-1) ? 'block' : 'hidden md:block'} md:min-h-[330px] overflow-hidden rounded-2xl border ${holiday ? 'border-rose-200' : isToday ? 'border-emerald-400' : 'border-slate-200'} ${holiday ? 'bg-rose-50' : ['bg-white','bg-white','bg-white','bg-white','bg-white','bg-white'][dayIndex]}`}>
+              <header className={`border-b px-4 py-3 ${holiday ? 'bg-rose-100 text-rose-900' : isToday ? 'bg-teal-700 text-white' : ['bg-slate-100 text-slate-900','bg-slate-100 text-slate-900','bg-slate-100 text-slate-900','bg-slate-100 text-slate-900','bg-slate-100 text-slate-900','bg-slate-100 text-slate-900'][dayIndex]}`}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold">{HARI[dayIndex]}</span>
                   {isToday && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-teal-800">HARI INI</span>}
@@ -233,7 +234,7 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
       </>}>
         <form id="rencana-form" onSubmit={savePlan}><p className="mb-3 text-xs text-slate-500">Draft jurnal menyalin tanggal, jam, materi, dan kegiatan dari rencana tersimpan. Simpan perubahan terlebih dahulu; jurnal yang sudah ada tidak ditimpa.</p>{formError && <p role="alert" className="mb-3 text-sm text-red-700">{formError}</p>}<fieldset disabled={busy} className="min-w-0 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="text-xs font-bold text-slate-600">Tanggal<input type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} className="field mt-1.5" required /></label>
+            <label className="text-xs font-bold text-slate-600">Tanggal<DateInput value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} className="field mt-1.5" required /></label>
             <label className="text-xs font-bold text-slate-600 sm:col-span-2">Mata pelajaran<select value={form.mata_pelajaran_id} onChange={(e) => setForm({ ...form, mata_pelajaran_id: e.target.value })} className="field mt-1.5"><option value="">Tanpa mata pelajaran</option>{mapel.filter(item => item.is_aktif !== 0 || String(item.id) === form.mata_pelajaran_id).map((item) => <option key={item.id} value={item.id}>{item.nama}</option>)}</select></label>
           </div>
           <label className="block text-xs font-bold text-slate-600">Topik / materi <span className="text-red-500">*</span><input value={form.topik} onChange={(e) => setForm({ ...form, topik: e.target.value })} className="field mt-1.5" placeholder="Contoh: Penjumlahan dua angka" required /></label>

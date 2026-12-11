@@ -8,6 +8,12 @@ import { attendancePercent } from '../../../shared/attendance'
 import { db } from '../../../lib/db'
 import { compareJournalRows } from '../../../shared/journal-report'
 import { matchesReportPeriod, reportTable } from '../../../shared/report-data'
+import ScrollHint from '../../components/ScrollHint'
+import DateInput from '../../components/DateInput'
+import { angkaID } from '../../../shared/format'
+import { ListSkeleton } from '../../components/PageSkeleton'
+const angkaIDopt = (n: number | null | undefined) => n == null ? undefined : angkaID(n)
+const tglIndo = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) }
 
 type TabLaporan = 'presensi' | 'nilai' | 'perilaku' | 'jurnal' | 'kalender'
 
@@ -40,7 +46,7 @@ export default function Laporan() {
         row[key] += 1
         row.total_hari += 1
       }
-      return Array.from(rows.values()).map((row) => ({ ...row, persentase_kehadiran: row.total_hari ? `${attendancePercent(row.hadir, row.terlambat, row.total_hari)}%` : '—' }))
+      return Array.from(rows.values()).map((row) => ({ ...row, persentase_kehadiran: row.total_hari ? `${String(attendancePercent(row.hadir, row.terlambat, row.total_hari)).replace('.', ',')}%` : '—' }))
     }
     if (tab === 'perilaku') {
       const rows = new Map<number, any>()
@@ -112,7 +118,7 @@ export default function Laporan() {
           const values = await window.electronAPI.nilai.getAll(subject.id,siswa.map(item => item.id))
           for (const student of siswa) {
             const grade = calculateGrade(columns,values,student.id,weights)
-            result.push({siswa_nama:student.nama,mata_pelajaran:subject.nama,rata_harian:grade.harian?.toFixed(1) ?? '—',uts:grade.uts ?? '—',uas:grade.uas ?? '—',nilai_akhir:grade.akhir === null ? '—' : `${grade.akhir.toFixed(1)}${grade.lengkap ? '' : ' *'}`})
+            result.push({siswa_nama:student.nama,mata_pelajaran:subject.nama,rata_harian:angkaIDopt(grade.harian) ?? '—',uts:grade.uts ?? '—',uas:grade.uas ?? '—',nilai_akhir:grade.akhir === null ? '—' : `${angkaIDopt(grade.akhir)}${grade.lengkap ? '' : ' *'}`})
           }
         }
         update(result)
@@ -124,32 +130,32 @@ export default function Laporan() {
   return (
     <div><style>{`@media print{aside,header,button,.no-print{display:none!important}main{overflow:visible!important;padding:0!important}.report{box-shadow:none!important;border:1px solid #999!important}.report .overflow-x-auto{overflow:visible!important}.report table{min-width:0!important;font-size:9px!important}.report th,.report td{padding:5px!important}body{background:white!important}}`}</style>
       <div className="mb-4 no-print flex items-center gap-2"><BarChart3 size={21} className="text-emerald-600"/><div><h2 className="text-xl font-bold">Pusat laporan</h2><p className="mt-1 text-sm text-slate-500">Pilih jenis laporan, tentukan periode, lalu ekspor atau cetak.</p></div></div>
-      <div className="report mb-4 rounded-xl border border-slate-200 bg-white p-4"><div className="flex items-center gap-4">{identity.logo&&<img src={identity.logo} alt="" className="size-20 shrink-0 rounded-xl object-contain ring-1 ring-slate-200"/>}<div className={`min-w-0 flex-1 text-center ${identity.logo ? 'pr-0 sm:pr-20' : ''}`}><h1 className="font-extrabold uppercase">Laporan {tabs.find(item=>item.id===tab)?.label}</h1><p className="mt-1 text-sm font-semibold">{identity.sekolah}</p><p className="mt-1 text-xs text-slate-500">{identity.kelas} · Semester {identity.semester} · {identity.tahun} · Wali Kelas: {identity.guru}</p></div></div></div>
-      <p className="mb-4 text-center text-sm text-slate-600">Periode: {tab === 'nilai' ? identity.tahun + ' · Semester ' + identity.semester : (periodeMulai || 'Semua tanggal') + ' s/d ' + (periodeSelesai || 'Semua tanggal')}</p>
+      <div className="report mb-4 rounded-xl border border-slate-200 bg-white p-4"><div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4">{identity.logo&&<img src={identity.logo} alt="" width={80} height={80} className="size-14 shrink-0 rounded-xl object-contain ring-1 ring-slate-200 sm:size-20"/>}<div className={`min-w-0 flex-1 text-center ${identity.logo ? 'pr-0 sm:pr-20' : ''}`}><h1 className="break-words font-extrabold uppercase">Laporan {tabs.find(item=>item.id===tab)?.label}</h1><p className="mt-1 text-sm font-semibold">{identity.sekolah}</p><p className="mt-1 text-xs text-slate-600">{identity.kelas} · Semester {identity.semester} · {identity.tahun}<br className="sm:hidden"/><span className="hidden sm:inline"> · </span>Wali Kelas: {identity.guru}</p></div></div></div>
+      <p className="mb-4 text-center text-sm text-slate-600">Periode: {tab === 'nilai' ? identity.tahun + ' · Semester ' + identity.semester : (!periodeMulai && !periodeSelesai ? 'semua tanggal' : `${periodeMulai ? tglIndo(periodeMulai) : 'awal'} s/d ${periodeSelesai ? tglIndo(periodeSelesai) : 'sekarang'}`)}</p>
       {tab === 'nilai' && <p className="mb-3 text-xs text-slate-600">* Nilai sementara: komponen penilaian belum lengkap.</p>}
       {exportMessage && <p role={exportMessage.ok ? 'status' : 'alert'} className={`no-print mb-3 rounded-xl border p-3 text-sm font-semibold ${exportMessage.ok?'border-emerald-200 bg-emerald-50 text-emerald-800':'border-red-200 bg-red-50 text-red-700'}`}>{exportMessage.text}</p>}
 
-      <div className="flex gap-1 overflow-x-auto mb-4 rounded-xl p-1 no-print" style={{ background: '#f1f5f9' }}>
+      <div className="no-print mb-4"><ScrollHint className="[scrollbar-width:none]"><div className="flex w-max min-w-full gap-1 rounded-xl p-1" style={{ background: 'var(--color-slate-100)' }}>
         {tabs.map((t) => (
           <button aria-pressed={tab === t.id} key={t.id} onClick={() => setTab(t.id)} className={`min-h-11 shrink-0 flex-1 px-3 py-2 text-sm font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${tab === t.id ? 'bg-white shadow-sm' : 'text-gray-500'}`}>
             {t.label}
           </button>
         ))}
-      </div>
+      </div></ScrollHint></div>
 
       <div className="flex flex-wrap items-end gap-3 mb-4 no-print">
         {tab !== 'nilai' && <div className="grid w-full sm:w-auto grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="min-w-0 text-sm text-slate-600">Tanggal mulai<input type="date" value={periodeMulai} onChange={e => setPeriodeMulai(e.target.value)} className="field mt-1 min-w-0"/></label>
-          <label className="min-w-0 text-sm text-slate-600">Tanggal selesai<input type="date" min={periodeMulai || undefined} value={periodeSelesai} onChange={e => setPeriodeSelesai(e.target.value)} className="field mt-1 min-w-0"/></label>
+          <label className="min-w-0 text-sm text-slate-600">Tanggal mulai<DateInput value={periodeMulai} onChange={e => setPeriodeMulai(e.target.value)} className="field mt-1 min-w-0"/></label>
+          <label className="min-w-0 text-sm text-slate-600">Tanggal selesai<DateInput min={periodeMulai || undefined} value={periodeSelesai} onChange={e => setPeriodeSelesai(e.target.value)} className="field mt-1 min-w-0"/></label>
         </div>}
         {tab === 'nilai' && <p className="text-sm text-slate-500">Nilai periode aktif: {identity.tahun}, semester {identity.semester}. Pilih periode lain di Pengaturan. * Nilai sementara.</p>}
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           <button onClick={exportExcel} disabled={exporting || loading || !!loadError || invalidPeriod || !reportRows.length} className="min-h-11 flex items-center gap-2 rounded-xl border border-emerald-600 bg-teal-700 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-teal-800 disabled:opacity-40"><FileDown size={16} /> {exporting ? 'Menyiapkan…' : 'Excel'}</button>
-          <button disabled={exporting || loading || !!loadError || invalidPeriod} onClick={()=>window.print()} className="min-h-11 flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-40"><Printer size={16} /> Cetak / PDF</button>
+          <button disabled={exporting || loading || !!loadError || invalidPeriod} onClick={()=>window.print()} className="min-h-11 flex items-center gap-2 rounded-xl border border-teal-600 bg-white px-4 py-2 text-sm font-bold text-teal-800 hover:bg-teal-50 disabled:opacity-40"><Printer size={16} /> Cetak / PDF</button>
         </div>
       </div>
 
-      {loading && <p role="status" className="p-4">Memuat laporan...</p>}
+      {loading && <ListSkeleton label="Memuat laporan…"/>}
       {loadError && <p role="alert" className="p-4 text-red-700">{loadError}</p>}
       {invalidPeriod && <p role="alert" className="p-4 text-red-700">Tanggal selesai harus sama atau setelah tanggal mulai.</p>}
       {!loading && !loadError && !invalidPeriod && <div className="report rounded-xl overflow-hidden" style={{ background: 'var(--card-bg)', boxShadow: 'var(--shadow)' }}><div className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">{tab === 'presensi' ? `${reportRows.length} siswa dalam rekap` : `${reportRows.length} data ditemukan`}</div>
@@ -201,7 +207,7 @@ export default function Laporan() {
               </tr>
             ))}
             {tab === 'nilai' && filtered.map((r:any,index:number)=><tr key={`${r.mata_pelajaran}-${r.siswa_nama}-${index}`} className="border-t border-slate-100"><td className="px-4 py-2 font-semibold">{r.mata_pelajaran}</td><td className="px-4 py-2">{r.siswa_nama}</td><td className="px-4 py-2 text-center">{r.rata_harian}</td><td className="px-4 py-2 text-center">{r.uts}</td><td className="px-4 py-2 text-center">{r.uas}</td><td className="px-4 py-2 text-center font-extrabold text-emerald-700">{r.nilai_akhir}</td></tr>)}
-            {tab==='kalender'&&reportRows.map((r:any,index:number)=><tr key={r.id} className={`border-t border-slate-100 ${index%2?'bg-slate-50/60':''}`}><td className="whitespace-nowrap px-4 py-2.5">{r.tanggal_mulai}</td><td className="whitespace-nowrap px-4 py-2.5">{r.tanggal_selesai||r.tanggal_mulai}</td><td className="px-3 py-2.5 text-center font-bold">{r.jumlah_hari}</td><td className="px-4 py-2.5 font-semibold text-slate-700">{r.judul}</td><td className="px-4 py-2.5"><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">{r.jenis_label}</span></td><td className="px-4 py-2.5 text-xs text-slate-600">{r.deskripsi||'—'}</td></tr>)}
+            {tab==='kalender'&&reportRows.map((r:any,index:number)=><tr key={r.id} className={`border-t border-slate-100 ${index%2?'bg-slate-50/60':''}`}><td className="whitespace-nowrap px-4 py-2.5">{r.tanggal_mulai}</td><td className="whitespace-nowrap px-4 py-2.5">{r.tanggal_selesai||r.tanggal_mulai}</td><td className="px-3 py-2.5 text-center font-bold">{r.jumlah_hari}</td><td className="px-4 py-2.5 font-semibold text-slate-700">{r.judul}</td><td className="px-4 py-2.5"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{r.jenis_label}</span></td><td className="px-4 py-2.5 text-xs text-slate-600">{r.deskripsi||'—'}</td></tr>)}
             {reportRows.length === 0 && (
               <tr><td className="px-4 py-8 text-center text-sm text-gray-400" colSpan={8}>Belum ada data</td></tr>
             )}

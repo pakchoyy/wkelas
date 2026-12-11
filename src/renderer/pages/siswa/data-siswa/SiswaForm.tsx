@@ -159,7 +159,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
               </select>
             ) : f.tipe === 'tanggal' ? (
               <input
-                type="date"
+                type="date" lang="id"
                 aria-label={f.nama_field}
                 value={custom[f.id] || ''}
                 onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
