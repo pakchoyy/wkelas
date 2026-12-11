@@ -2,6 +2,7 @@ export const APP_VERSION = '1.3.0'
 export const APP_UPDATED_AT = '3 Desember 2026'
 
 export const APP_UPDATES = [
+  'Kokurikuler di e-Rapor: deskripsi per aspek ditulis sekali, nilai Sangat baik/Baik/Cukup baik/Perlu bimbingan (bisa isi semua sekaligus), paragraf rapor tersusun otomatis dan bisa disalin.',
   'Catatan wali kelas di e-Rapor: pilih sikap, kalimat catatan tersusun otomatis, saran dari nilai dan kehadiran, tanda catatan yang mirip, salin semua.',
   'Salin nilai per mapel untuk ditempel ke e-Rapor resmi, dan kartu nilai per siswa di hasil Katrol.',
   'Rapor: TP per mapel dari bank TP, nilai dan deskripsi capaian otomatis dari Penilaian, kehadiran dari Presensi, kokurikuler, ekstrakurikuler, catatan wali kelas, cetak PDF A4/F4, dan leger Excel.',

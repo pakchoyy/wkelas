@@ -27,6 +27,7 @@ export type RaporSetting = {
   tampil_nama_wali?: boolean
   catatan_gaya?: 'rendah' | 'tinggi' | 'smp' | 'sma'
   catatan_panjang?: 'lengkap' | 'ringkas'
+  kok_subjek?: 'Siswa' | 'Ananda'
 }
 
 export const raporSettingKey = (kelasId: number) => `rapor_${kelasId}`
@@ -164,4 +165,18 @@ export function cocokkanImpor(
     }
   }
   return { hasil, tidakCocok, mapelDikenali: kolom.map(k => k.m.id) }
+}
+
+// Deskripsi kokurikuler gaya rapor: "Siswa baik dalam A, sangat baik dalam B dan cukup baik dalam C."
+export const PREDIKAT_KOK: Record<CapaianKokurikuler, string> = { mahir: 'sangat baik', cakap: 'baik', berkembang: 'cukup baik', mulai: 'perlu bimbingan' }
+export const LABEL_KOK: Record<CapaianKokurikuler, string> = { mahir: 'Sangat baik', cakap: 'Baik', berkembang: 'Cukup baik', mulai: 'Perlu bimbingan' }
+export const aspekKey = (kode: string, sub: string) => `${kode}|${sub}`
+export function deskripsiAspek(sub: string, tujuan: string) {
+  return tujuan.trim() ? `${sub} melalui kegiatan ${lower(tujuan)}` : sub
+}
+export function paragrafKokurikuler(items: { capaian: CapaianKokurikuler; deskripsi: string }[], subjek = 'Siswa') {
+  const parts = items.filter(i => i.deskripsi.trim()).map(i => `${PREDIKAT_KOK[i.capaian]} dalam ${i.deskripsi.trim().replace(/\.$/, '')}`)
+  if (!parts.length) return ''
+  const joined = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} dan ${parts[parts.length - 1]}`
+  return `${subjek} ${joined}.`
 }

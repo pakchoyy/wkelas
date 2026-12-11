@@ -1,7 +1,7 @@
 import { db, type MataPelajaran, type PenilaianKolom, type RaporNilai, type RaporSiswa, type RaporTp, type Siswa } from './db'
 import { ensureGradePeriods } from './grade-periods'
 import { calculateGrade, gradePeriod, readGradeWeights, gradeWeightKey } from '../shared/grades'
-import { deskripsiCapaian, mapelUntukSiswa, nilaiRapor, predikat, readRaporSetting, rekapKehadiran, rentangSemester, raporSettingKey, type RaporSetting, type TpScore } from '../shared/rapor'
+import { aspekKey, deskripsiAspek, paragrafKokurikuler, type CapaianKokurikuler, deskripsiCapaian, mapelUntukSiswa, nilaiRapor, predikat, readRaporSetting, rekapKehadiran, rentangSemester, raporSettingKey, type RaporSetting, type TpScore } from '../shared/rapor'
 import { encodeDropdown } from '../shared/dropdown'
 
 const now = () => new Date().toISOString()
@@ -157,4 +157,13 @@ export async function linkTpColumns(mapelId: number, periode: string) {
 
 export async function saveMapelRapor(mapelId: number, patch: { kelompok?: MataPelajaran['kelompok']; agama?: string | null; urutan_rapor?: number | null; nama_rapor?: string | null }) {
   await db.mata_pelajaran.update(mapelId, patch)
+}
+
+// Paragraf kokurikuler otomatis untuk satu siswa, dari semua kegiatan semester ini.
+export function kokurikulerOtomatis(data: Pick<RaporData, 'kegiatan' | 'kokNilai' | 'setting'>, siswaId: number) {
+  const items = data.kegiatan.flatMap(k => k.dimensi.flatMap(d => d.subdimensi.map(sub => {
+    const n = data.kokNilai.find(x => x.siswa_id === siswaId && x.kegiatan_id === k.id && x.dimensi === d.kode && x.subdimensi === sub)
+    return n ? { capaian: n.capaian as CapaianKokurikuler, deskripsi: k.aspek_deskripsi?.[aspekKey(d.kode, sub)] || deskripsiAspek(sub, k.tujuan) } : null
+  }))).filter((x): x is { capaian: CapaianKokurikuler; deskripsi: string } => !!x)
+  return paragrafKokurikuler(items, data.setting.kok_subjek || 'Siswa')
 }

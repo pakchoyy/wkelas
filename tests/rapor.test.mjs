@@ -52,3 +52,12 @@ test('statistik mapel dan impor nilai rapor dari Excel', async () => {
   assert.deepEqual(r.tidakCocok, ['Tidak Ada'])
   assert.deepEqual(r.mapelDikenali, [10, 11])
 })
+
+test('paragraf kokurikuler gaya rapor', async () => {
+  const { paragrafKokurikuler, deskripsiAspek } = await import('../src/shared/rapor.ts')
+  assert.equal(paragrafKokurikuler([{ capaian: 'cakap', deskripsi: 'Menunjukkan rasa syukur.' }, { capaian: 'cakap', deskripsi: 'Menunjukkan kepedulian' }, { capaian: 'berkembang', deskripsi: 'Menunjukkan kemandirian' }]),
+    'Siswa baik dalam Menunjukkan rasa syukur, baik dalam Menunjukkan kepedulian dan cukup baik dalam Menunjukkan kemandirian.')
+  assert.equal(paragrafKokurikuler([{ capaian: 'mahir', deskripsi: 'menjaga kebersihan' }], 'Ananda'), 'Ananda sangat baik dalam menjaga kebersihan.')
+  assert.equal(paragrafKokurikuler([]), '')
+  assert.equal(deskripsiAspek('hidup bersih dan sehat', 'Memahami manfaat olahraga'), 'hidup bersih dan sehat melalui kegiatan memahami manfaat olahraga')
+})

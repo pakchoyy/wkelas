@@ -1,8 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { FileSpreadsheet, Printer } from 'lucide-react'
-import type { RaporData } from '../../../../lib/rapor-storage'
-import { kalimatKokurikuler, type CapaianKokurikuler } from '../../../../shared/rapor'
+import { kokurikulerOtomatis, type RaporData } from '../../../../lib/rapor-storage'
 import { getPhaseForGrade } from '../../../../shared/mapelRecommendations'
 
 const tanggalIndo = (iso?: string) => {
@@ -39,7 +38,7 @@ export default function RaporCetak({ data }: { data: RaporData }) {
 
 function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][number] }) {
   const s = data.setting, [ta, sem] = data.periode.split(':')
-  const kok = data.kegiatan.flatMap(k => data.kokNilai.filter(n => n.siswa_id === r.siswa.id && n.kegiatan_id === k.id).map(n => n.deskripsi_manual || kalimatKokurikuler(n.dimensi, n.subdimensi, n.capaian as CapaianKokurikuler, k.tujuan)))
+  const kokTeks = r.data?.kokurikuler_teks?.trim() || kokurikulerOtomatis(data, r.siswa.id!)
   const eks = data.ekskul.map(e => ({ e, n: data.ekskulNilai.find(x => x.siswa_id === r.siswa.id && x.ekskul_id === e.id) })).filter(x => x.n?.predikat)
   const td = 'border border-black px-1.5 py-1 align-top'
   const id: [string, string][] = [['Nama Peserta Didik', r.siswa.nama], ['NISN / NIS', `${r.identitas.nisn || '-'} / ${r.siswa.nis || '-'}`], ['Nama Sekolah', s.sekolah.nama || '-'], ['Alamat', s.sekolah.alamat || '-']]
@@ -49,7 +48,7 @@ function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][numbe
     <div className="mb-3 grid grid-cols-2 gap-x-6 text-[10pt]">{[id, id2].map((col, i) => <table key={i}><tbody>{col.map(([k, v]) => <tr key={k}><td className="w-36 py-0.5">{k}</td><td className="px-1">:</td><td>{v}</td></tr>)}</tbody></table>)}</div>
     <table className="w-full border-collapse text-[10pt]"><thead><tr className="bg-gray-100"><th className={`${td} w-8`}>No</th><th className={`${td} w-44`}>Mata pelajaran</th><th className={`${td} w-16`}>Nilai akhir</th><th className={td}>Capaian kompetensi</th></tr></thead>
       <tbody>{r.baris.map((b, i) => <tr key={b.mapel.id}><td className={`${td} text-center`}>{i + 1}</td><td className={td}>{b.mapel.nama_rapor || b.mapel.nama}</td><td className={`${td} text-center`}>{b.nilai ?? ''}</td><td className={td}>{b.tertinggi}{b.terendah && <><br/>{b.terendah}</>}</td></tr>)}</tbody></table>
-    {kok.length > 0 && <><h3 className="mb-1 mt-3 font-bold">Kokurikuler</h3><p className="border border-black p-1.5 text-[10pt]">{kok.join(' ')}</p></>}
+    {kokTeks && <><h3 className="mb-1 mt-3 font-bold">Kokurikuler</h3><p className="border border-black p-1.5 text-[10pt]">{kokTeks}</p></>}
     <h3 className="mb-1 mt-3 font-bold">Ekstrakurikuler</h3>
     <table className="w-full border-collapse text-[10pt]"><thead><tr className="bg-gray-100"><th className={`${td} w-8`}>No</th><th className={`${td} w-44`}>Ekstrakurikuler</th><th className={`${td} w-16`}>Predikat</th><th className={td}>Keterangan</th></tr></thead>
       <tbody>{eks.length ? eks.map(({ e, n }, i) => <tr key={e.id}><td className={`${td} text-center`}>{i + 1}</td><td className={td}>{e.nama}</td><td className={`${td} text-center`}>{n!.predikat}</td><td className={td}>{n!.deskripsi || ''}</td></tr>) : <tr><td className={`${td} text-center`}>-</td><td className={td}>-</td><td className={td}></td><td className={td}></td></tr>}</tbody></table>

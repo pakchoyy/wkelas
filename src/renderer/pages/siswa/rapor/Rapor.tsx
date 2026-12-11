@@ -3,8 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, Check, CheckCircle2, ChevronDown, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
-import { ensureIdentitasFields, linkTpColumns, loadRapor, resetRaporNilai, saveMapelRapor, saveRaporNilai, saveRaporSetting, saveRaporSiswa, saveTpList, IDENTITAS_FIELDS, type RaporData } from '../../../../lib/rapor-storage'
-import { CAPAIAN_KOKURIKULER, DPL, cocokkanImpor, kalimatKokurikuler, persen, statistikMapel, validKktp, type RaporSetting } from '../../../../shared/rapor'
+import { ensureIdentitasFields, kokurikulerOtomatis, linkTpColumns, loadRapor, resetRaporNilai, saveMapelRapor, saveRaporNilai, saveRaporSetting, saveRaporSiswa, saveTpList, IDENTITAS_FIELDS, type RaporData } from '../../../../lib/rapor-storage'
+import { DPL, LABEL_KOK, aspekKey, deskripsiAspek, cocokkanImpor, persen, type CapaianKokurikuler, statistikMapel, validKktp, type RaporSetting } from '../../../../shared/rapor'
 import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../../../shared/tp-bank'
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import RaporCetak from './RaporCetak'
@@ -425,6 +425,31 @@ function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: nu
   </div>
 }
 
+const CAPAIAN_URUT: CapaianKokurikuler[] = ['mahir', 'cakap', 'berkembang', 'mulai']
+function AspekInput({ label: lb, value, placeholder, onSave }: { label: string; value: string; placeholder: string; onSave: (v: string) => Promise<void> }) {
+  const [v, setV] = useState(value)
+  useEffect(() => setV(value), [value])
+  return <label className="block text-xs font-bold text-slate-600">{lb}<textarea rows={2} value={v} placeholder={placeholder} onChange={e => setV(e.target.value)} onBlur={() => { if (v !== value) void onSave(v) }} className="field mt-1 text-sm font-normal"/></label>
+}
+function KokParagraf({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
+  const subjek = data.setting.kok_subjek || 'Siswa'
+  const teks = (r: RaporData['rows'][number]) => r.data?.kokurikuler_teks?.trim() || kokurikulerOtomatis(data, r.siswa.id!)
+  const salin = async () => { try { await navigator.clipboard.writeText(data.rows.map(teks).join('\n')); done('Deskripsi kokurikuler disalin, satu baris per siswa. Tempel di e-Rapor.') } catch { done('Gagal menyalin.') } }
+  const seg = (on: boolean) => `relative z-10 min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${on ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`
+  return <section className={`${card} space-y-3`}>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-extrabold text-slate-900">Deskripsi kokurikuler di rapor</h3>
+      <div className="flex flex-wrap gap-2"><div className="relative flex gap-1 rounded-xl bg-slate-200/70 p-1" aria-label="Kata pembuka"><SegmentPill/>{(['Siswa', 'Ananda'] as const).map(k => <button key={k} type="button" aria-pressed={subjek === k} onClick={async () => { await saveRaporSetting(kelasId, { ...data.setting, kok_subjek: k }); done('') }} className={seg(subjek === k)}>{k}</button>)}</div>
+        <button type="button" onClick={() => void salin()} className={secondary}>Salin semua</button></div></div>
+    <p className="text-sm text-slate-600">Tersusun otomatis dari semua kegiatan kokurikuler semester ini. Ubah bila perlu; kosongkan untuk kembali ke otomatis.</p>
+    <ul className="space-y-2">{data.rows.map(r => <KokRow key={r.siswa.id} nama={r.siswa.nama} auto={kokurikulerOtomatis(data, r.siswa.id!)} manual={r.data?.kokurikuler_teks || ''} onSave={async v => { await saveRaporSiswa(kelasId, data.periode, r.siswa.id!, { kokurikuler_teks: v.trim() || null }); done('Tersimpan.') }}/>)}</ul>
+  </section>
+}
+function KokRow({ nama, auto, manual, onSave }: { nama: string; auto: string; manual: string; onSave: (v: string) => Promise<void> }) {
+  const [v, setV] = useState(manual)
+  useEffect(() => setV(manual), [manual])
+  return <li><label className="block text-sm font-bold text-slate-800">{nama}{manual && <span className="ml-2 text-xs font-semibold text-amber-800">diubah manual</span>}<textarea rows={3} value={v || ''} placeholder={auto || 'Belum ada nilai kokurikuler.'} onChange={e => setV(e.target.value)} onBlur={() => { if (v !== manual) void onSave(v) }} className="field mt-1 text-sm font-normal"/></label></li>
+}
+
 function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
   const empty = { tema: '', nama: '', tujuan: '', dimensi: [] as { kode: string; subdimensi: string[] }[] }
   const [form, setForm] = useState(empty)
@@ -446,12 +471,12 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
     await db.kokurikuler_kegiatan.delete(id); await db.kokurikuler_nilai.bulkDelete(nilai.map(n => n.id!)); setKegId(null); done('')
     if (k) showUndo(`Kegiatan ${k.nama} dihapus`, async () => { await db.kokurikuler_kegiatan.put(k); await db.kokurikuler_nilai.bulkPut(nilai); setKegId(id); done('Dikembalikan.') })
   }
-  const setCapaian = async (siswaId: number, kode: string, sub: string, capaian: string) => {
+  const setCapaian = async (siswaId: number, kode: string, sub: string, capaian: string, diam = false) => {
     const ex = await db.kokurikuler_nilai.get({ siswa_id: siswaId, kegiatan_id: kegId!, dimensi: kode, subdimensi: sub } as any)
     if (!capaian) { if (ex) await db.kokurikuler_nilai.delete(ex.id!) }
     else if (ex) await db.kokurikuler_nilai.update(ex.id!, { capaian: capaian as any, updated_at: now() })
     else await db.kokurikuler_nilai.add({ kelas_id: kelasId, siswa_id: siswaId, kegiatan_id: kegId!, periode: data.periode, dimensi: kode, subdimensi: sub, capaian: capaian as any, updated_at: now() })
-    done('Tersimpan.')
+    if (!diam) done('Tersimpan.')
   }
   const pairs = keg ? keg.dimensi.flatMap(d => d.subdimensi.map(s => ({ kode: d.kode, sub: s }))) : []
   return <div className="space-y-3">
@@ -465,9 +490,13 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
       <button type="button" disabled={!form.nama.trim() || !form.dimensi.length} onClick={() => void add()} className={`${primary} mt-3`}><Plus size={16}/>Tambah kegiatan</button>
     </details>
     {!!data.kegiatan.length && <div className="flex flex-wrap gap-2">{data.kegiatan.map(k => <span key={k.id} className={`inline-flex items-center rounded-xl border ${k.id === kegId ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white'}`}><button type="button" onClick={() => setKegId(k.id!)} className="min-h-11 px-3 text-left text-sm font-bold text-slate-700">{k.nama}</button><button type="button" aria-label={`Hapus ${k.nama}`} onClick={() => void remove(k.id!)} className="grid size-11 place-items-center text-slate-400 hover:text-red-600"><Trash2 size={15}/></button></span>)}</div>}
-    {keg && <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white"><table className="w-full min-w-[640px] text-sm"><thead className="bg-slate-50 text-left"><tr><th className="sticky left-0 bg-slate-50 px-3 py-2">Siswa</th>{pairs.map(p => <th key={p.kode + p.sub} className="px-2 py-2 text-xs font-bold text-slate-600">{p.sub}</th>)}</tr></thead>
-      <tbody>{data.rows.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 bg-white px-3 py-1.5 font-semibold">{r.siswa.nama}</td>{pairs.map(p => { const n = data.kokNilai.find(x => x.siswa_id === r.siswa.id && x.kegiatan_id === kegId && x.dimensi === p.kode && x.subdimensi === p.sub); return <td key={p.kode + p.sub} className="px-2 py-1.5"><select aria-label={`${p.sub} ${r.siswa.nama}`} value={n?.capaian || ''} onChange={e => void setCapaian(r.siswa.id!, p.kode, p.sub, e.target.value)} className="field min-h-10 py-1 text-sm"><option value="">-</option>{CAPAIAN_KOKURIKULER.map(c => <option key={c} value={c}>{c}</option>)}</select></td> })}</tr>)}</tbody></table>
-      <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Contoh deskripsi: {pairs[0] ? kalimatKokurikuler(pairs[0].kode, pairs[0].sub, 'cakap', keg.tujuan) : ''}</p></div>}
+    {keg && <section className={`${card} space-y-2`}><h3 className="font-extrabold text-slate-900">Deskripsi tiap aspek</h3>
+      <p className="text-sm text-slate-600">Tulis sekali untuk kegiatan ini. Kalimat rapor tiap siswa jadi: "{data.setting.kok_subjek || 'Siswa'} <em>baik</em> dalam [deskripsi aspek], …".</p>
+      {pairs.map(p => <AspekInput key={p.kode + p.sub} label={p.sub} value={keg.aspek_deskripsi?.[aspekKey(p.kode, p.sub)] || ''} placeholder={deskripsiAspek(p.sub, keg.tujuan)} onSave={async v => { await db.kokurikuler_kegiatan.update(keg.id!, { aspek_deskripsi: { ...(keg.aspek_deskripsi || {}), [aspekKey(p.kode, p.sub)]: v.trim() }, updated_at: now() }); done('Tersimpan.') }}/>)}
+    </section>}
+    {keg && <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white" tabIndex={0} role="region" aria-label="Penilaian kokurikuler"><table className="w-full min-w-[640px] text-sm"><thead className="bg-slate-50 text-left"><tr><th className="sticky left-0 bg-slate-50 px-3 py-2">Siswa</th>{pairs.map(p => <th key={p.kode + p.sub} className="px-2 py-2 align-top text-xs font-bold text-slate-600"><span className="block">{p.sub}</span><select aria-label={`Isi semua ${p.sub}`} value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await setCapaian(r.siswa.id!, p.kode, p.sub, v, true); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-10 py-1 text-xs"><option value="">Isi semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></th>)}</tr></thead>
+      <tbody>{data.rows.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 bg-white px-3 py-1.5 font-semibold">{r.siswa.nama}</td>{pairs.map(p => { const n = data.kokNilai.find(x => x.siswa_id === r.siswa.id && x.kegiatan_id === kegId && x.dimensi === p.kode && x.subdimensi === p.sub); return <td key={p.kode + p.sub} className="px-2 py-1.5"><select aria-label={`${p.sub} ${r.siswa.nama}`} value={n?.capaian || ''} onChange={e => void setCapaian(r.siswa.id!, p.kode, p.sub, e.target.value)} className="field min-h-10 py-1 text-sm"><option value="">-</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></td> })}</tr>)}</tbody></table></div>}
+    {!!data.kegiatan.length && <KokParagraf data={data} kelasId={kelasId} done={done}/>}
   </div>
 }
 
