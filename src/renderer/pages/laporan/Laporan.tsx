@@ -135,7 +135,7 @@ export default function Laporan() {
       {tab === 'nilai' && <p className="mb-3 text-xs text-slate-600">* Nilai sementara: komponen penilaian belum lengkap.</p>}
       {exportMessage && <p role={exportMessage.ok ? 'status' : 'alert'} className={`no-print mb-3 rounded-xl border p-3 text-sm font-semibold ${exportMessage.ok?'border-emerald-200 bg-emerald-50 text-emerald-800':'border-red-200 bg-red-50 text-red-700'}`}>{exportMessage.text}</p>}
 
-      <div className="no-print mb-4"><ScrollHint className="[scrollbar-width:none]"><div className="flex w-max min-w-full gap-1 rounded-xl p-1" style={{ background: 'var(--color-slate-100)' }}>
+      <div className="no-print mb-4"><ScrollHint compact className="[scrollbar-width:none]"><div className="flex w-max min-w-full gap-1 rounded-xl p-1" style={{ background: 'var(--color-slate-100)' }}>
         {tabs.map((t) => (
           <button aria-pressed={tab === t.id} key={t.id} onClick={() => setTab(t.id)} className={`min-h-11 shrink-0 flex-1 px-3 py-2 text-sm font-semibold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${tab === t.id ? 'bg-white shadow-sm' : 'text-gray-500'}`}>
             {t.label}
