@@ -31,8 +31,8 @@ export default function RaporCetak({ data }: { data: RaporData }) {
     </section>
     {kosong > 0 && <p role="status" aria-live="polite" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{kosong} siswa masih punya mapel tanpa nilai. Rapor tetap bisa dicetak, kolom nilainya kosong.</p>}
     <p className="text-xs text-slate-500">Di jendela cetak, pilih "Simpan sebagai PDF" untuk menyimpan file. Ukuran kertas: {data.setting.kertas}.</p>
-    <div className="space-y-4 overflow-x-auto">{rows.slice(0, 3).flatMap(halaman).map(el => <div key={el.key} className="rapor-paper mx-auto w-[210mm] max-w-none p-[12mm] shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_rgba(0,0,0,.08)]">{el}</div>)}{rows.length > 3 && <p className="text-center text-sm text-slate-500">Pratinjau menampilkan 3 siswa pertama. Semua {rows.length} siswa ikut tercetak.</p>}</div>
-    {createPortal(<div className="rapor-print"><style>{`@page{size:${size};margin:${margin}mm}`}</style>{pages}</div>, document.body)}
+    <div className="space-y-4 overflow-x-auto">{rows.slice(0, 3).flatMap(halaman).map(el => <div key={el.key} className="rapor-paper relative isolate mx-auto w-[210mm] max-w-none p-[12mm] shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_rgba(0,0,0,.08)]"><Watermark s={data.setting} mode="absolute"/>{el}</div>)}{rows.length > 3 && <p className="text-center text-sm text-slate-500">Pratinjau menampilkan 3 siswa pertama. Semua {rows.length} siswa ikut tercetak.</p>}</div>
+    {createPortal(<div className="rapor-print"><style>{`@page{size:${size};margin:${margin}mm}`}</style><Watermark s={data.setting} mode="fixed"/>{pages}</div>, document.body)}
   </div>
 }
 
@@ -131,4 +131,24 @@ function Identitas({ data, r }: { data: RaporData; r: RaporData['rows'][number] 
       <div className="text-center"><p>{s.tempat_rapor || s.sekolah.kabupaten || '..........'}, {tanggalIndo(s.tanggal_rapor[data.periode])}</p><p>Kepala Sekolah</p>{s.tampil_ttd && s.ttd_kepsek ? <img src={s.ttd_kepsek} alt="" width={180} height={64} className="mx-auto h-16 w-auto object-contain"/> : <div className="h-16"/>}<p className="font-bold underline">{s.kepala_sekolah.nama || '....................'}</p><p>NIP. {s.kepala_sekolah.nip || '-'}</p></div>
     </div>
   </article>
+}
+
+// Watermark rapor: logo di tengah (miring tidak, sesuai contoh rapor resmi) + pola teks latar opsional.
+// Saat cetak dipakai position:fixed supaya Chrome mengulangnya di setiap halaman.
+export function watermarkSrc(s: RaporData['setting']) {
+  const m = s.watermark || 'off'
+  if (m === 'tutwuri') return '/rapor/tut-wuri-handayani.svg'
+  if (m === 'sekolah') return s.logo_sekolah
+  if (m === 'unggah') return s.watermark_img
+  return undefined
+}
+function Watermark({ s, mode }: { s: RaporData['setting']; mode: 'absolute' | 'fixed' }) {
+  const src = watermarkSrc(s), teks = s.watermark_teks?.trim()
+  if (!src && !teks) return null
+  const op = Math.min(25, Math.max(3, s.watermark_opacity ?? 10)) / 100
+  const baris = teks ? Array.from({ length: 90 }, (_, i) => <div key={i} className="whitespace-nowrap">{(teks + ' · ').repeat(12)}</div>) : null
+  return <div aria-hidden="true" className={`rapor-watermark pointer-events-none inset-0 -z-10 overflow-hidden ${mode === 'fixed' ? 'fixed' : 'absolute'}`}>
+    {baris && <div className="absolute inset-0 text-[5.5pt] font-semibold uppercase leading-[8pt] tracking-wide text-[#b4456a]" style={{ opacity: Math.min(1, op * 2.2) }}>{baris}</div>}
+    {src && <img src={src} alt="" className="absolute left-1/2 top-1/2 w-[110mm] max-w-[70%] -translate-x-1/2 -translate-y-1/2 object-contain" style={{ opacity: op }}/>}
+  </div>
 }

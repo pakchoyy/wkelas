@@ -284,3 +284,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 /* Teks kecil minimal 13px agar mudah dibaca di HP. */
 .text-xs { font-size: 0.8125rem; line-height: 1.25rem; }
+/* Watermark rapor harus di atas latar putih kertas, di bawah isi. */
+.rapor-print { isolation: isolate; }
+.rapor-watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

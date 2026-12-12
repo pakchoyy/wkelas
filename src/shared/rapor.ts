@@ -21,6 +21,10 @@ export type RaporSetting = {
   logo_sekolah?: string     // data URL kecil (dikompres), disimpan bersama pengaturan
   logo_pemda?: string
   ttd_kepsek?: string
+  watermark?: 'off' | 'tutwuri' | 'sekolah' | 'unggah'
+  watermark_img?: string
+  watermark_opacity?: number   // persen, 3–25
+  watermark_teks?: string      // pola teks latar berulang (opsional)
   cetak?: { sampul: boolean; identitas: boolean; nilai: boolean }
   margin_mm?: number               // margin semua sisi, bawaan 12
   posisi_ttd_ks?: 'bawah' | 'sejajar'  // kepala sekolah di bawah wali kelas atau sejajar
