@@ -23,6 +23,9 @@ if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) 
   })
 }
 
+// Minta penyimpanan permanen supaya browser/HP tidak menghapus data guru saat ruang penyimpanan menipis.
+try { void navigator.storage?.persist?.() } catch { /* tidak didukung */ }
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
