@@ -1,3 +1,4 @@
+import { catatKirim, jagaKirim } from '../shared/email-guard'
 import { useEffect, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { documentClient } from './document-client'
@@ -53,7 +54,7 @@ export function useUserSession(client: SupabaseClient | null) {
   return {user:session?.user || null,checking}
 }
 export async function signInUser(client:SupabaseClient,email:string,password:string) { const {error}=await client.auth.signInWithPassword({email:email.trim(),password}); if(error) throw new Error('Email atau kata sandi belum sesuai. Periksa kembali lalu coba lagi.') }
-export async function signUpUser(client:SupabaseClient,email:string,password:string) { const {data,error}=await client.auth.signUp({email:email.trim(),password}); if(error) throw new Error(error.message.includes('already registered')?'Email sudah terdaftar. Pilih Masuk.':'Pendaftaran belum berhasil. Periksa email dan kata sandi lalu coba lagi.'); return data.session }
+export async function signUpUser(client:SupabaseClient,email:string,password:string) { const target=jagaKirim(email,'daftar'); const {data,error}=await client.auth.signUp({email:target,password}); if(!error) catatKirim(target,'daftar'); if(error) throw new Error(error.message.includes('already registered')?'Email sudah terdaftar. Pilih Masuk.':'Pendaftaran belum berhasil. Periksa email dan kata sandi lalu coba lagi.'); return data.session }
 export async function signInGoogle(client:SupabaseClient) { const {error}=await client.auth.signInWithOAuth(googleOAuthOptions(window.location.origin)); if(error) throw new Error('Login Google belum aktif di Supabase. Aktifkan provider Google lalu coba lagi.') }
-export async function resetUserPassword(client:SupabaseClient,email:string) { const {error}=await client.auth.resetPasswordForEmail(email.trim(),{redirectTo:`${window.location.origin}/#/login`}); if(error) throw new Error('Email reset kata sandi belum dapat dikirim. Periksa email dan konfigurasi Supabase.') }
+export async function resetUserPassword(client:SupabaseClient,email:string) { const target=jagaKirim(email,'reset'); const {error}=await client.auth.resetPasswordForEmail(target,{redirectTo:`${window.location.origin}/#/login`}); if(!error) catatKirim(target,'reset'); if(error) throw new Error('Email reset kata sandi belum dapat dikirim. Periksa email dan konfigurasi Supabase.') }
 export async function signOutUser(client:SupabaseClient) { await client.auth.signOut(); setAccount(null) }

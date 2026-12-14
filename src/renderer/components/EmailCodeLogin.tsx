@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Mail } from 'lucide-react'
+import { catatKirim, jagaKirim } from '../../shared/email-guard'
 
 // Masuk tanpa kata sandi: isi email -> kode dikirim ke email -> isi kode. Link di email juga bisa diketuk.
 export default function EmailCodeLogin({ client, allowSignup = true, initialEmail = '', onSuccess, submitLabel = 'Kirim kode masuk' }: {
@@ -13,11 +14,13 @@ export default function EmailCodeLogin({ client, allowSignup = true, initialEmai
   const [message, setMessage] = useState('')
   const send = async (event?: React.FormEvent) => {
     event?.preventDefault(); if (busy || !email.trim()) return
-    setBusy(true); setMessage('')
-    const { error } = await client.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: allowSignup, emailRedirectTo: `${window.location.origin}/` } })
+    let target: string
+    try { target = jagaKirim(email, 'otp') } catch (e) { setMessage((e as Error).message); return }
+    setEmail(target); setBusy(true); setMessage('')
+    const { error } = await client.auth.signInWithOtp({ email: target, options: { shouldCreateUser: allowSignup, emailRedirectTo: `${window.location.origin}/` } })
     setBusy(false)
     if (error) { setMessage(/signups not allowed|not found/i.test(error.message) ? 'Email ini belum terdaftar.' : /rate|seconds|security purposes/i.test(error.message) ? 'Tunggu sekitar 1 menit sebelum minta kode lagi.' : 'Kode belum bisa dikirim. Coba lagi.'); return }
-    setSent(true)
+    catatKirim(target, 'otp'); setSent(true)
   }
   const verify = async (event: React.FormEvent) => {
     event.preventDefault(); const token = code.replace(/\D/g, ''); if (busy || token.length < 6) return

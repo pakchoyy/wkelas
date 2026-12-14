@@ -1,3 +1,4 @@
+import { catatKirim, jagaKirim } from '../../shared/email-guard'
 import GradeOptions from './GradeOptions'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Cloud, Lock, Sparkles } from 'lucide-react'
@@ -108,12 +109,15 @@ function SetupWizard({ userId, onComplete }: { userId?: string; onComplete: () =
   }
     // Email lain: kirim link masuk (bukti pemilik email). Setelah diketuk, data ditarik otomatis.
   const sendLink = async () => {
-    const client = userClient(); const target = email.trim()
-    if (!client || !target || saveLock.current) return
+    const client = userClient()
+    if (!client || !email.trim() || saveLock.current) return
+    let target: string
+    try { target = jagaKirim(email, 'otp') } catch (e) { setError((e as Error).message); return }
     saveLock.current = true; setSaving(true); setError('')
     try {
       const { error } = await client.auth.signInWithOtp({ email: target, options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/` } })
       if (error) throw new Error(/signups not allowed|not found|otp_disabled/i.test(error.message) ? 'Email ini belum terdaftar di Wkelas.' : /rate|seconds/i.test(error.message) ? 'Tunggu sebentar sebelum mengirim link lagi.' : 'Link belum bisa dikirim. Coba lagi.')
+      catatKirim(target, 'otp')
       try { localStorage.setItem(PENDING_PULL, target.toLowerCase()) } catch {}
       setCloudNote('terkirim')
     } catch (error) { setError(error instanceof Error ? error.message : 'Link belum bisa dikirim.') }
