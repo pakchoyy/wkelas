@@ -144,7 +144,11 @@ export default function Laporan() {
       </div></ScrollHint></div>
 
       <div className="flex flex-wrap items-end gap-3 mb-4 no-print">
-        {tab !== 'nilai' && <div className="grid w-full sm:w-auto grid-cols-1 sm:grid-cols-2 gap-3">
+        {tab !== 'nilai' && <div className="grid w-full sm:w-auto grid-cols-1 sm:grid-cols-3 gap-3">
+          <label className="min-w-0 text-sm text-slate-600">Per bulan<select value={bulanDipilih(periodeMulai, periodeSelesai)} onChange={e => { const [a, b] = rentangBulan(e.target.value); setPeriodeMulai(a); setPeriodeSelesai(b) }} className="field mt-1 min-w-0">
+            <option value="">Semua tanggal / pilih sendiri</option>
+            {daftarBulan().map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select></label>
           <label className="min-w-0 text-sm text-slate-600">Tanggal mulai<DateInput value={periodeMulai} onChange={e => setPeriodeMulai(e.target.value)} className="field mt-1 min-w-0"/></label>
           <label className="min-w-0 text-sm text-slate-600">Tanggal selesai<DateInput min={periodeMulai || undefined} value={periodeSelesai} onChange={e => setPeriodeSelesai(e.target.value)} className="field mt-1 min-w-0"/></label>
         </div>}
@@ -216,4 +220,23 @@ export default function Laporan() {
       </div>}
     </div>
   )
+}
+
+// Pilihan bulan cepat: 12 bulan terakhir, terbaru di atas. Nilai "yyyy-mm".
+function daftarBulan(): [string, string][] {
+  const now = new Date(); const out: [string, string][] = []
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    out.push([`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })])
+  }
+  return out
+}
+function rentangBulan(v: string): [string, string] {
+  if (!v) return ['', '']
+  const [y, m] = v.split('-').map(Number); const akhir = new Date(y, m, 0).getDate()
+  return [`${v}-01`, `${v}-${String(akhir).padStart(2, '0')}`]
+}
+function bulanDipilih(a: string, b: string) {
+  if (!a || !b || a.slice(0, 7) !== b.slice(0, 7)) return ''
+  const [x, y] = rentangBulan(a.slice(0, 7)); return a === x && b === y ? a.slice(0, 7) : ''
 }
