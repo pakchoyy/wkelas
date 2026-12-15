@@ -13,6 +13,7 @@ import CalendarDateButton from '../../../components/CalendarDateButton'
 import SaveStatusBadge from '../../../components/SaveStatusBadge'
 import DateInput from '../../../components/DateInput'
 import { ListSkeleton } from '../../../components/PageSkeleton'
+import AbsenBulanan from './AbsenBulanan'
 
 const STATUS = ['H', 'S', 'I', 'A', 'T'] as const
 type Status = typeof STATUS[number]
@@ -46,7 +47,7 @@ function bulanDalam(a: string, b: string): [string, string][] {
   while (out.length < 24) { const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; if (v > akhir) break; out.push([v, d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })]); d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12) }
   return out
 }
-function Rekap({ siswa, records, settings, setSettings }: { siswa: any[]; records: any[]; settings: Settings; setSettings: (v: Settings) => void }) {
+function Rekap({ siswa, records, settings, setSettings, kelasId }: { siswa: any[]; records: any[]; settings: Settings; setSettings: (v: Settings) => void; kelasId: number }) {
   const [bulan, setBulan] = useState('')
   const semStart = settings.semester === 1 ? settings.s1Mulai : settings.s2Mulai
   const semEnd = settings.semester === 1 ? settings.s1Akhir : settings.s2Akhir
@@ -66,6 +67,7 @@ function Rekap({ siswa, records, settings, setSettings }: { siswa: any[]; record
   const filtered = records.filter((r) => r.tanggal >= start && r.tanggal <= end)
   const totalHari = new Set(filtered.map((r) => r.tanggal)).size
   return <div><div className="rounded-2xl bg-white border border-slate-200 p-4 mb-4 flex flex-wrap gap-3 items-center"><BarChart3 size={20} className="text-emerald-600 mr-3"/><div><div className="font-extrabold">Rekap presensi {judulBulan || `semester ${settings.semester}`}</div><div className="text-xs text-slate-500 mt-1">{tglID(start)} sampai {tglID(end)} · {totalHari} hari tercatat</div></div><div className="ml-auto flex flex-wrap gap-2"><select aria-label="Bulan" value={bln} onChange={e => setBulan(e.target.value)} className="field !w-auto"><option value="">Satu semester</option>{bulanList.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><button type="button" onClick={() => void unduh()} disabled={!siswa.length} className="min-h-11 rounded-xl bg-teal-700 px-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40">Unduh Excel</button><select aria-label="Semester" value={settings.semester} onChange={(e) => { setBulan(''); setSettings({ ...settings, semester: Number(e.target.value) as 1|2 }) }} className="field !w-auto"><option value={1}>Semester 1</option><option value={2}>Semester 2</option></select></div></div>
+    {bln && <AbsenBulanan kelasId={kelasId} bulan={bln} judulBulan={judulBulan || bln} siswa={siswa} records={records} hariSekolah={settings.hariSekolah} semester={settings.semester}/>}
     <div className="space-y-3 md:hidden">{siswa.map((student, index) => {
       const own = filtered.filter(r => r.siswa_id === student.id)
       const counts = Object.fromEntries(STATUS.map(st => [st, own.filter(r => r.status === st).length])) as Record<Status, number>
@@ -220,7 +222,7 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
     {!loadError && (!settingsLoaded || loadedDate !== tanggal) && <ListSkeleton label="Memuat presensi…"/>}
     <fieldset disabled={saving || !settingsLoaded} className="min-w-0">
     <div className="flex items-center justify-between gap-2 mb-3"><div className="flex gap-1 rounded-xl p-1"><button aria-pressed={tab === 'harian'} onClick={() => setTab('harian')} className={`tab-mint min-h-11 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold ${tab === 'harian' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}><span className="sm:hidden">Harian</span><span className="hidden sm:inline">Presensi harian</span></button><button aria-pressed={tab === 'rekap'} onClick={() => setTab('rekap')} className={`tab-mint min-h-11 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold ${tab === 'rekap' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}><span className="sm:hidden">Rekap</span><span className="hidden sm:inline">Rekap semester</span></button></div><button onClick={() => setShowSettings(true)} aria-label="Pengaturan presensi" className="action-teal min-h-11 min-w-11 justify-center shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 flex gap-2 items-center"><Settings2 size={16}/><span className="hidden sm:inline">Pengaturan</span></button></div>
-    {tab === 'rekap' ? <Rekap siswa={siswa} records={rekapRecords} settings={settings} setSettings={setSettings}/> : <>
+    {tab === 'rekap' ? <Rekap siswa={siswa} records={rekapRecords} settings={settings} setSettings={setSettings} kelasId={kelasId}/> : <>
     <div className="mb-2 flex justify-end"><SaveStatusBadge/></div>
     <div className="rounded-xl bg-white border border-slate-200 p-2 mb-3">
       <div className="grid grid-cols-[44px_minmax(0,1fr)_44px_44px] gap-2 items-center">

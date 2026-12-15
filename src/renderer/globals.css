@@ -287,3 +287,11 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* Watermark rapor harus di atas latar putih kertas, di bawah isi. */
 .rapor-print { isolation: isolate; }
 .rapor-watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* Absen harian bulanan: dicetak sendiri, landscape. */
+.absen-print { display: none; }
+.absen-paper { color-scheme: light; color: #000; }
+@media print {
+  body:has(.absen-print > .absen-page) #root { display: none !important; }
+  body:has(.absen-print > .absen-page) .absen-print { display: block; color: #000; background: #fff; }
+  .absen-print .bg-red-300, .absen-paper .bg-red-300 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
