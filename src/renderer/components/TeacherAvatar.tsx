@@ -1,23 +1,33 @@
 import { initials, type AvatarKind } from '../../shared/avatar'
 
-// Ilustrasi sederhana (SVG) agar tajam di semua layar dan tidak bergantung emoji HP.
+// Avatar guru: ilustrasi datar (SVG) yang tajam di semua layar, atau inisial / foto.
 export default function TeacherAvatar({ kind, name, size = 32, photo }: { kind: AvatarKind; name?: string | null; size?: number; photo?: string | null }) {
   if (kind === 'foto' && photo) return <img src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
-  if (kind === 'inisial') return <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.38 }} className="grid shrink-0 place-items-center rounded-full bg-amber-100 font-black text-amber-800">{initials(name)}</span>
-  const skin = '#F2C9A0'
+  if (kind === 'inisial') return <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.4 }} className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-500 to-teal-700 font-extrabold tracking-tight text-white">{initials(name)}</span>
+  const skin = '#F5C9A6', skinShade = '#E9B08A'
+  const pak = kind === 'pak', hijab = kind === 'bu-hijab'
+  const bg = pak ? '#CCFBF1' : '#FFE4E6'
+  const baju = pak ? '#0F766E' : '#E11D48'
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 64 64" className="shrink-0 rounded-full">
-    <circle cx="32" cy="32" r="32" fill={kind === 'pak' ? '#CCFBF1' : '#FCE7F3'} />
-    {kind === 'bu-hijab' && <path d="M12 64c0-16 6-38 20-38s20 22 20 38z" fill="#0F766E" />}
-    <path d="M14 64c2-10 9-15 18-15s16 5 18 15z" fill={kind === 'pak' ? '#1E3A8A' : '#BE185D'} />
-    {kind === 'pak' && <path d="M28 49h8l-4 9z" fill="#F8FAFC" />}
-    {kind === 'bu-hijab'
-      ? <><path d="M17 33c0-10 7-17 15-17s15 7 15 17v12c-4 5-9 7-15 7s-11-2-15-7z" fill="#14B8A6" /><ellipse cx="32" cy="33" rx="9" ry="10.5" fill={skin} /></>
-      : <>
-          {kind === 'bu' && <path d="M19 34c0-12 6-19 13-19s13 7 13 19v12h-6V30H25v16h-6z" fill="#3F2A1D" />}
-          <ellipse cx="32" cy="31" rx="10" ry="11.5" fill={skin} />
-          {kind === 'pak' ? <path d="M21 28c0-8 5-12 11-12s11 4 11 12c-3-4-7-5-11-5s-8 1-11 5z" fill="#1F2937" /> : <path d="M22 28c1-7 5-11 10-11s9 4 10 11c-4-3-7-6-10-6s-6 3-10 6z" fill="#3F2A1D" />}
-        </>}
-    <circle cx="28" cy="32" r="1.4" fill="#1F2937" /><circle cx="36" cy="32" r="1.4" fill="#1F2937" />
-    <path d="M28.5 37c2 1.6 5 1.6 7 0" stroke="#9A3412" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+    <defs><clipPath id={`av-${kind}`}><circle cx="32" cy="32" r="32"/></clipPath></defs>
+    <g clipPath={`url(#av-${kind})`}>
+      <rect width="64" height="64" fill={bg}/>
+      {hijab && <path d="M14 64V40c0-12 8-22 18-22s18 10 18 22v24z" fill="#0D9488"/>}
+      <path d="M8 66c1-11 11-17 24-17s23 6 24 17z" fill={baju}/>
+      {pak && <path d="M26 49l6 7 6-7-6-2z" fill="#F8FAFC"/>}
+      {!hijab && <rect x="28" y="40" width="8" height="9" rx="3" fill={skinShade}/>}
+      {hijab
+        ? <><path d="M18 34c0-10 6-17 14-17s14 7 14 17v6c-3 6-8 9-14 9s-11-3-14-9z" fill="#14B8A6"/><ellipse cx="32" cy="33" rx="9.5" ry="11" fill={skin}/></>
+        : <>
+            {!pak && <path d="M19 36c-1-13 5-21 13-21s14 8 13 21l-1 9h-5V30H25v15h-5z" fill="#3B2417"/>}
+            <ellipse cx="32" cy="31" rx="10.5" ry="12" fill={skin}/>
+            {pak
+              ? <path d="M21 29c-1-9 4-14 11-14s12 5 11 14c-2-5-6-7-11-7s-9 2-11 7z" fill="#1F2937"/>
+              : <path d="M21.5 29c0-8 4.5-12.5 10.5-12.5S42.5 21 42.5 29c-3-4-6.5-6.5-10.5-6.5S24.5 25 21.5 29z" fill="#3B2417"/>}
+          </>}
+      <ellipse cx="28" cy="32.5" rx="1.5" ry="1.8" fill="#1F2937"/><ellipse cx="36" cy="32.5" rx="1.5" ry="1.8" fill="#1F2937"/>
+      <circle cx="25.5" cy="36.5" r="1.8" fill="#FB7185" opacity=".35"/><circle cx="38.5" cy="36.5" r="1.8" fill="#FB7185" opacity=".35"/>
+      <path d="M29 37.5c1.8 1.5 4.2 1.5 6 0" stroke="#9A3412" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+    </g>
   </svg>
 }

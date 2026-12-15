@@ -27,11 +27,27 @@
     <script src="/css-guard.js"></script>
   </head>
   <body>
-    <div id="root"><main style="max-width:640px;margin:40px auto;padding:0 16px;font-family:system-ui,sans-serif;color:#0f172a">
+    <style>
+      .boot{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px;text-align:center;
+        background:linear-gradient(160deg,#0f766e 0%,#115e59 55%,#134e4a 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+      .boot-logo{width:88px;height:88px;border-radius:24px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:boot-pop .5s cubic-bezier(.2,.9,.3,1.2) both}
+      .boot-logo img{width:64px;height:64px;object-fit:contain}
+      .boot h1{margin:6px 0 0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+      .boot-tag{margin:0;font-size:14px;color:#ccfbf1}
+      .boot-bar{width:120px;height:4px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:10px}
+      .boot-bar::after{content:"";display:block;width:40%;height:100%;border-radius:inherit;background:#fff;animation:boot-load 1.1s ease-in-out infinite}
+      .boot-seo{max-width:420px;margin:28px 0 0;font-size:12.5px;line-height:1.6;color:rgba(204,251,241,.75)}
+      .boot-seo a{color:#fff}
+      @keyframes boot-load{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+      @keyframes boot-pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){.boot-logo,.boot-bar::after{animation:none}}
+    </style>
+    <div id="root"><main class="boot" role="status" aria-live="polite">
+      <div class="boot-logo"><img src="/icons/logo-bgy-192.png" alt="" width="64" height="64"></div>
       <h1>BGY Wali Kelas</h1>
-      <p>Aplikasi untuk wali kelas SD, SMP, dan SMA. Catat presensi siswa, olah nilai dan katrol nilai, isi jurnal mengajar, susun jadwal, buat Prota &amp; Prosem, pilih Tujuan Pembelajaran yang muat di e-Rapor, lalu cetak laporan. Dibuka lewat browser di HP atau laptop.</p>
-      <p><a href="/fitur/">Lihat semua fitur BGY Wali Kelas</a></p>
-      <p>Memuat aplikasi…</p>
+      <p class="boot-tag">Menyiapkan kelasmu…</p>
+      <div class="boot-bar" aria-hidden="true"></div>
+      <p class="boot-seo">Aplikasi untuk wali kelas SD, SMP, dan SMA. Catat presensi siswa, olah nilai dan katrol nilai, isi jurnal mengajar, susun jadwal, buat Prota &amp; Prosem, pilih Tujuan Pembelajaran yang muat di e-Rapor, lalu cetak laporan. Dibuka lewat browser di HP atau laptop. <a href="/fitur/">Lihat semua fitur</a></p>
     </main></div>
     <script type="module" src="/src/renderer/main.tsx"></script>
   </body>

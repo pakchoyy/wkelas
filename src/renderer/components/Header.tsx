@@ -108,7 +108,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
         }}
       >
         <div className="flex min-w-0 flex-1 select-none items-center gap-2" onClick={tapBrand}>
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-sm"><img src="/icons/logo-bgy-64.png" alt="" className="size-7 rounded-full object-contain" /></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-sm"><img src="/icons/logo-bgy-128.png" alt="" width={28} height={28} className="size-7 rounded-full object-contain" /></span>
           <span className="min-w-0">
             <span className="block truncate text-white font-extrabold" style={{ fontSize: '0.95rem' }}>BGY Wali Kelas</span>
             {halaman && <span className="block truncate text-xs font-semibold text-teal-100 lg:hidden">{halaman}</span>}
@@ -121,7 +121,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
         <div className="relative shrink-0">
           <button onClick={() => setProfileOpen(o => !o)} aria-label="Menu profil" aria-expanded={profileOpen} aria-haspopup="menu" title={nama} className="flex min-h-11 max-w-[42vw] items-center gap-2 rounded-xl px-2 text-white hover:bg-white/15">
             <span className="hidden truncate text-sm font-semibold sm:block">{nama}</span>
-            <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-white/90 ring-2 ring-white/40"><TeacherAvatar kind={resolveAvatar(avatarChoice, nama === 'Profil' ? authUser?.nama : nama, avatarPhoto)} photo={avatarPhoto} name={nama === 'Profil' ? authUser?.nama : nama} size={32}/>{sync?.decision === 'remote-newer' && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-amber-300 ring-2 ring-teal-800"/>}</span>
+            <span className="relative grid size-9 shrink-0 place-items-center rounded-full ring-2 ring-white/80 shadow-sm"><TeacherAvatar kind={resolveAvatar(avatarChoice, nama === 'Profil' ? authUser?.nama : nama, avatarPhoto)} photo={avatarPhoto} name={nama === 'Profil' ? authUser?.nama : nama} size={36}/>{sync?.decision === 'remote-newer' && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-amber-300 ring-2 ring-teal-800"/>}</span>
           </button>
           {profileOpen && (
             <>
