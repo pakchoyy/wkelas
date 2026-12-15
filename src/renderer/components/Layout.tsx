@@ -15,6 +15,7 @@ import UndoToast from './UndoToast'
 import RouteFocus from './RouteFocus'
 import { prefetchRoutes } from '../prefetch'
 import PromoSoalPopup from './PromoSoalPopup'
+import UpdateBar from './UpdateBar'
 import { hasPendingActivation } from '../../lib/pro-license'
 import RenewalReminder from './RenewalReminder'
 
@@ -77,6 +78,7 @@ export default function Layout() {
     <div className="app-layout flex h-dvh min-h-0 flex-col overflow-hidden">
       <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); main.current?.focus(); main.current?.scrollTo({top:0}); }}>Lewati ke konten utama</a>
       <Header onOpenMenu={() => setMenuOpen(true)} menuOpen={menuOpen} announcementCount={unread ?? 0} syncDecision={sync}/>
+      <UpdateBar/>
       {unread !== null && unread > 0 ? <AnnouncementAlert/> : null}
       {unread !== null && unread > 0 && !installGrace ? null : <PwaInstallPrompt/>}
       <div className="flex min-h-0 flex-1 overflow-hidden">
