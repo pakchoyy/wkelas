@@ -1,21 +1,35 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 
-// Cek versi baru saat aplikasi dibuka lagi dari latar belakang. Bila file utama di server berbeda,
-// tawarkan muat ulang (aplikasi terpasang di HP sering tetap memakai versi lama).
+// Versi baru otomatis dipakai: saat aplikasi baru dibuka atau kembali dari latar belakang,
+// halaman dimuat ulang sendiri bila file utama di server berbeda. Tidak dimuat ulang saat guru
+// sedang mengetik atau ada dialog terbuka (bar kecil muncul sebagai cadangan).
 const scriptSaatIni = () => (document.querySelector('script[type="module"][src*="/assets/"]') as HTMLScriptElement | null)?.getAttribute('src') || ''
+const KUNCI = 'bgy-auto-reload'
+const sibuk = () => {
+  const el = document.activeElement as HTMLElement | null
+  return !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) || !!document.querySelector('[role="dialog"],[aria-modal="true"]')
+}
 export default function UpdateBar() {
   const [ada, setAda] = useState(false)
   useEffect(() => {
     const kini = scriptSaatIni(); if (!kini) return
     let terakhir = 0
     const cek = async () => {
-      if (document.visibilityState !== 'visible' || Date.now() - terakhir < 60_000) return
+      if (document.visibilityState !== 'visible' || Date.now() - terakhir < 30_000) return
       terakhir = Date.now()
       try {
         const html = await (await fetch('/', { cache: 'no-store' })).text()
-        const m = /<script[^>]+type="module"[^>]+src="([^"]*\/assets\/[^"]+)"/.exec(html)
-        if (m && m[1] !== kini) setAda(true)
+        const baru = /<script[^>]+type="module"[^>]+src="([^"]*\/assets\/[^"]+)"/.exec(html)?.[1]
+        if (!baru || baru === kini) return
+        let sudah = ''
+        try { sudah = sessionStorage.getItem(KUNCI) || '' } catch { /* abaikan */ }
+        // Cegah muat ulang berulang bila versi baru belum benar-benar terpakai.
+        if (sudah !== baru && !sibuk()) {
+          try { sessionStorage.setItem(KUNCI, baru) } catch { /* abaikan */ }
+          location.reload(); return
+        }
+        setAda(true)
       } catch { /* offline */ }
     }
     void cek()
