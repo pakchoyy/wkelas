@@ -39,12 +39,33 @@ function SettingsModal({ value, onClose, onSave, kelasId, onCalendarChanged }: {
   </Modal>
 }
 
+const tglID = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) }
+function bulanDalam(a: string, b: string): [string, string][] {
+  const out: [string, string][] = []; if (!a || !b) return out
+  let d = new Date(`${a.slice(0, 7)}-01T12:00:00`); const akhir = b.slice(0, 7)
+  while (out.length < 24) { const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; if (v > akhir) break; out.push([v, d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })]); d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12) }
+  return out
+}
 function Rekap({ siswa, records, settings, setSettings }: { siswa: any[]; records: any[]; settings: Settings; setSettings: (v: Settings) => void }) {
-  const start = settings.semester === 1 ? settings.s1Mulai : settings.s2Mulai
-  const end = settings.semester === 1 ? settings.s1Akhir : settings.s2Akhir
+  const [bulan, setBulan] = useState('')
+  const semStart = settings.semester === 1 ? settings.s1Mulai : settings.s2Mulai
+  const semEnd = settings.semester === 1 ? settings.s1Akhir : settings.s2Akhir
+  const bulanList = bulanDalam(semStart, semEnd)
+  const bln = bulanList.some(([v]) => v === bulan) ? bulan : ''
+  const start = bln ? (`${bln}-01` > semStart ? `${bln}-01` : semStart) : semStart
+  const akhirBulan = bln ? `${bln}-${String(new Date(Number(bln.slice(0, 4)), Number(bln.slice(5)), 0).getDate()).padStart(2, '0')}` : ''
+  const end = bln ? (akhirBulan < semEnd ? akhirBulan : semEnd) : semEnd
+  const judulBulan = bln ? bulanList.find(([v]) => v === bln)?.[1] : ''
+  const unduh = async () => {
+    const XLSX = await import('xlsx')
+    const rows = siswa.map((st, i) => { const own = filtered.filter(r => r.siswa_id === st.id); const c = Object.fromEntries(STATUS.map(x => [x, own.filter(r => r.status === x).length])) as Record<Status, number>; const pct = attendancePercent(c.H, c.T, own.length)
+      return { No: i + 1, 'Nama siswa': st.nama, Hadir: c.H, Sakit: c.S, Izin: c.I, Alpa: c.A, Terlambat: c.T, Kehadiran: pct === null ? '' : `${pct}%` } })
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Rekap')
+    XLSX.writeFile(wb, `rekap-presensi-${bln || `semester-${settings.semester}`}.xlsx`)
+  }
   const filtered = records.filter((r) => r.tanggal >= start && r.tanggal <= end)
   const totalHari = new Set(filtered.map((r) => r.tanggal)).size
-  return <div><div className="rounded-2xl bg-white border border-slate-200 p-4 mb-4 flex flex-wrap gap-3 items-center"><BarChart3 size={20} className="text-emerald-600 mr-3"/><div><div className="font-extrabold">Rekap Presensi Semester {settings.semester}</div><div className="text-xs text-slate-500 mt-1">{start} sampai {end} · {totalHari} hari tercatat</div></div><select value={settings.semester} onChange={(e) => setSettings({ ...settings, semester: Number(e.target.value) as 1|2 })} className="ml-auto field !w-auto"><option value={1}>Semester 1</option><option value={2}>Semester 2</option></select></div>
+  return <div><div className="rounded-2xl bg-white border border-slate-200 p-4 mb-4 flex flex-wrap gap-3 items-center"><BarChart3 size={20} className="text-emerald-600 mr-3"/><div><div className="font-extrabold">Rekap presensi {judulBulan || `semester ${settings.semester}`}</div><div className="text-xs text-slate-500 mt-1">{tglID(start)} sampai {tglID(end)} · {totalHari} hari tercatat</div></div><div className="ml-auto flex flex-wrap gap-2"><select aria-label="Bulan" value={bln} onChange={e => setBulan(e.target.value)} className="field !w-auto"><option value="">Satu semester</option>{bulanList.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select><button type="button" onClick={() => void unduh()} disabled={!siswa.length} className="min-h-11 rounded-xl bg-teal-700 px-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40">Unduh Excel</button><select aria-label="Semester" value={settings.semester} onChange={(e) => { setBulan(''); setSettings({ ...settings, semester: Number(e.target.value) as 1|2 }) }} className="field !w-auto"><option value={1}>Semester 1</option><option value={2}>Semester 2</option></select></div></div>
     <div className="space-y-3 md:hidden">{siswa.map((student, index) => {
       const own = filtered.filter(r => r.siswa_id === student.id)
       const counts = Object.fromEntries(STATUS.map(st => [st, own.filter(r => r.status === st).length])) as Record<Status, number>
