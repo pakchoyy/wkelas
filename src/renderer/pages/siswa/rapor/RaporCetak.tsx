@@ -146,7 +146,7 @@ function Watermark({ s, mode }: { s: RaporData['setting']; mode: 'absolute' | 'f
   const src = watermarkSrc(s), teks = s.watermark_teks?.trim()
   if (!src && !teks) return null
   const op = Math.min(25, Math.max(3, s.watermark_opacity ?? 10)) / 100
-  const baris = teks ? Array.from({ length: 90 }, (_, i) => <div key={i} className="whitespace-nowrap">{(teks + ' · ').repeat(12)}</div>) : null
+  const baris = teks ? Array.from({ length: 170 }, (_, i) => <div key={i} className="whitespace-nowrap">{(teks + ' · ').repeat(12)}</div>) : null
   return <div aria-hidden="true" className={`rapor-watermark pointer-events-none inset-0 -z-10 overflow-hidden ${mode === 'fixed' ? 'fixed' : 'absolute'}`}>
     {baris && <div className="absolute inset-0 text-[5.5pt] font-semibold uppercase leading-[8pt] tracking-wide text-[#b4456a]" style={{ opacity: Math.min(1, op * 2.2) }}>{baris}</div>}
     {src && <img src={src} alt="" className="absolute left-1/2 top-1/2 w-[110mm] max-w-[70%] -translate-x-1/2 -translate-y-1/2 object-contain" style={{ opacity: op }}/>}
