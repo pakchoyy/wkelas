@@ -295,3 +295,4 @@ h1[tabindex="-1"]:focus { outline: none; }
   body:has(.absen-print > .absen-page) .absen-print { display: block; color: #000; background: #fff; }
   .absen-print .bg-red-300, .absen-paper .bg-red-300 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.absen-print .bg-emerald-300, .absen-print .bg-yellow-200, .absen-print .bg-rose-200 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
