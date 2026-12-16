@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import EmptyState from '../../components/EmptyState'
 import { Check, Copy, Download, Target } from 'lucide-react'
 import { db } from '../../../lib/db'
 import { useAppStore } from '../../stores/appStore'
@@ -90,7 +91,7 @@ function TpKelas({ kelasId }: { kelasId: number }) {
             <button type="button" disabled={!chosen.length} onClick={() => void exportExcel()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40"><Download size={16}/>Excel</button>
           </div>
         </div>
-        {!items.length ? <p className="p-6 text-center text-sm text-slate-500">Belum ada TP untuk pilihan ini.</p>
+        {!items.length ? <EmptyState jenis="cari" title="Belum ada TP untuk pilihan ini">Coba mata pelajaran atau semester lain.</EmptyState>
           : <ol className="divide-y divide-slate-100">{items.map((it, i) => {
             const len = it.text.trim().length, long = len > ERAPOR_MAX
             return <li key={i} className="flex gap-3 px-4 py-3">

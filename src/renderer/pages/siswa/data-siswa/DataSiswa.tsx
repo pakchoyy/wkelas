@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import EmptyState from '../../../components/EmptyState'
 import { Link, useLocation } from 'react-router-dom'
 import { Plus, Upload, Settings2, Search, Pencil, Trash2, X, Users, ChevronDown, CheckCircle2, AlertCircle, Cake } from 'lucide-react'
 import { db } from '../../../../lib/db'
@@ -182,7 +183,7 @@ export default function DataSiswa() {
           <button onClick={() => handleEdit(student)} aria-label={`Edit data ${student.nama}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-teal-700 hover:bg-teal-50"><Pencil size={17}/></button>
           <button onClick={() => confirmHapus(student)} aria-label={`Hapus ${student.nama}`} className="grid size-11 shrink-0 place-items-center rounded-lg text-red-700 hover:bg-red-50"><Trash2 size={17}/></button>
         </article>)}
-        {!loading && !filtered.length && <div className="p-6 text-center text-sm text-slate-500"><p>{isFiltering ? 'Tidak ada siswa yang cocok.' : 'Belum ada siswa. Tambahkan siswa atau impor data.'}</p>{isFiltering && <button onClick={() => { setSearch(''); setJkFilter('') }} className="mt-3 min-h-11 rounded-lg border px-4 font-semibold">Reset pencarian dan filter</button>}</div>}
+        {!loading && !filtered.length && <EmptyState jenis={isFiltering ? 'cari' : 'siswa'} title={isFiltering ? 'Tidak ada siswa yang cocok' : 'Belum ada siswa'} action={isFiltering ? <button onClick={() => { setSearch(''); setJkFilter('') }} className="min-h-11 rounded-lg border px-4 text-sm font-semibold">Reset pencarian dan filter</button> : undefined}>{isFiltering ? 'Coba kata pencarian lain.' : 'Tambahkan siswa atau impor data dari Excel.'}</EmptyState>}
       </section>
       <div className="hidden lg:block rounded-2xl overflow-hidden border border-slate-200 bg-white">
         <div className="overflow-x-auto">

@@ -98,10 +98,12 @@
 [data-ui="g2"]:not([data-theme="dark"]) .grid > :is(a, button, article, div).bg-white.border:nth-child(4n+2) { background: #eefaf3 !important; }
 [data-ui="g2"]:not([data-theme="dark"]) .grid > :is(a, button, article, div).bg-white.border:nth-child(4n+3) { background: #fff8e1 !important; }
 [data-ui="g2"]:not([data-theme="dark"]) .grid > :is(a, button, article, div).bg-white.border:nth-child(4n) { background: #fdf0f2 !important; }
-/* Keadaan kosong: ilustrasi kecil di atas kotak bergaris putus-putus */
-[data-ui="g2"] :is(p, div).border-dashed::before {
-  content: ""; display: block; width: 72px; height: 56px; margin: 0 auto 10px;
-  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 56'%3E%3Crect x='6' y='10' width='60' height='40' rx='8' fill='%23dbe8f5' stroke='%23111' stroke-width='2.5'/%3E%3Cpath d='M6 20h60' stroke='%23111' stroke-width='2.5'/%3E%3Ccircle cx='14' cy='15' r='2' fill='%23111'/%3E%3Ccircle cx='21' cy='15' r='2' fill='%23111'/%3E%3Cpath d='M24 36c4-5 8-5 12 0s8 5 12 0' stroke='%230b5394' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='58' cy='8' r='6' fill='%23fff0c2' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E");
-}
 [data-ui="g2"] :is(p, div).border-dashed { border-color: #111 !important; border-width: 2px; text-align: center; }
 [data-ui="g2"][data-theme="dark"] :is(p, div).border-dashed { border-color: #3a3c44 !important; }
+
+/* Komponen keadaan kosong: warna ilustrasi ikut tema */
+.empty-state { --empty-ink: #1e293b; --empty-soft: #e2e8f0; --empty-acc: #0f766e; --empty-sun: #fef3c7; }
+[data-ui="g2"] .empty-state { --empty-ink: #111; --empty-soft: #dbe8f5; --empty-acc: #0b5394; --empty-sun: #fff0c2; }
+[data-theme="dark"] .empty-state { --empty-ink: #e2e8f0; --empty-soft: #243044; --empty-sun: #4a3b12; }
+[data-ui="g2"][data-theme="dark"] .empty-state { --empty-ink: #f1f2f4; --empty-soft: #2f3644; --empty-acc: #7cb4ff; }
+[data-theme="dark"] .empty-state { --empty-bg: #1f2024; }

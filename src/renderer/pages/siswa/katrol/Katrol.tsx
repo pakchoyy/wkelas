@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import EmptyState from '../../../components/EmptyState'
 import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import Modal from '../../../components/Modal'
@@ -188,8 +189,8 @@ function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolD
   const mk = data.mapel.find(m => m.mapel.id === mapelId)
   const [local, setLocal] = useState<Record<string, string>>({})
   useEffect(() => setLocal({}), [mapelId, data])
-  if (!mk) return <p className={card}>Belum ada mata pelajaran. Tambahkan di <Link to="/aktivitas/mapel" className="font-semibold text-teal-700 underline">Mata Pelajaran</Link>.</p>
-  if (!data.siswa.length) return <p className={card}>Belum ada siswa. Tambahkan di <Link to="/siswa/data-siswa" className="font-semibold text-teal-700 underline">Data Siswa</Link>.</p>
+  if (!mk) return <div className={card}><EmptyState title="Belum ada mata pelajaran">Tambahkan di <Link to="/aktivitas/mapel" className="font-semibold text-teal-700 underline">Mata Pelajaran</Link>.</EmptyState></div>
+  if (!data.siswa.length) return <div className={card}><EmptyState jenis="siswa" title="Belum ada siswa">Tambahkan di <Link to="/siswa/data-siswa" className="font-semibold text-teal-700 underline">Data Siswa</Link>.</EmptyState></div>
   const cols: Col[] = [
     ...(cfg.pakai.harian ? mk.harian.map((k, i) => ({ key: `k${k.id}`, label: `NH ${i + 1}`, edit: 'nilai' as const, kolomId: k.id })) : []),
     ...(cfg.pakai.formatif ? mk.formatif.map((k, i) => ({ key: `k${k.id}`, label: `F${i + 1}`, edit: 'nilai' as const, kolomId: k.id })) : []),

@@ -1,4 +1,5 @@
 import { classWeightKey } from '../../../lib/grade-periods'
+import EmptyState from '../../components/EmptyState'
 import { calculateGrade, readGradeWeights } from '../../../shared/grades'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { BarChart3, FileDown, Printer } from 'lucide-react'
@@ -171,7 +172,7 @@ export default function Laporan() {
             : tab === 'jurnal' ? [['Tanggal',row.tanggal],['Jam',row.jam_ke],['Materi',row.materi],['Kegiatan pembelajaran',row.kegiatan],['Kendala',row.kendala],['Refleksi',row.refleksi]]
             : [['Mulai',row.tanggal_mulai],['Selesai',row.tanggal_selesai || row.tanggal_mulai],['Jumlah hari kalender',row.jumlah_hari],['Jenis',row.jenis_label],['Keterangan',row.deskripsi]]
           return <article key={index} className="p-4"><h2 className="font-bold text-slate-800 break-words">{title}</h2><dl className={`mt-3 grid gap-3 text-sm ${tab === 'presensi' ? 'grid-cols-2' : 'grid-cols-1'}`}>{details.map(([label,value]) => <div key={label} className="min-w-0"><dt className="text-slate-500">{label}</dt><dd className="font-medium whitespace-pre-wrap break-words">{value === null || value === undefined || value === '' ? '—' : value}</dd></div>)}</dl></article>
-        })}{!reportRows.length && <p className="p-8 text-center text-sm text-slate-500">Belum ada data pada periode ini.</p>}</div>
+        })}{!reportRows.length && <EmptyState jenis="kalender" title="Belum ada data pada periode ini">Coba ganti tanggal atau bulan.</EmptyState>}</div>
         <div className="hidden lg:block print:block overflow-x-auto"><table className={`w-full text-sm ${tab === 'jurnal' ? 'min-w-[980px]' : ''}`}>
           <thead>
             <tr className="text-xs uppercase tracking-wider" style={{ background: 'var(--color-slate-50)' }}>

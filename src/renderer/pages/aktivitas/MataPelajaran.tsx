@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import EmptyState from '../../components/EmptyState'
 import { BookOpen, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useAppStore } from '../../stores/appStore'
 import { db } from '../../../lib/db'
@@ -102,7 +103,7 @@ export default function MataPelajaran() {
         </button>
         <div className="flex flex-wrap gap-2"><button onClick={() => edit(item)} aria-label={`Edit ${item.nama}`} className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold"><Pencil size={16}/>Edit</button><button onClick={() => setConfirmDelete(item)} aria-label={`Hapus ${item.nama}`} className="flex min-h-11 items-center gap-2 rounded-xl border border-red-100 px-3 text-sm font-semibold text-red-600"><Trash2 size={16}/>Hapus</button></div>
       </div>
-    </article>)}{!data.length && <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">Belum ada mata pelajaran. Gunakan rekomendasi sesuai fase.</p>}</div>
+    </article>)}{!data.length && <EmptyState className="rounded-2xl border border-slate-200 bg-white" title="Belum ada mata pelajaran">Gunakan rekomendasi sesuai fase.</EmptyState>}</div>
     {showForm && <Modal title={editId?"Edit Mata Pelajaran":"Tambah Mata Pelajaran"} onClose={closeForm} footer={<button disabled={saving} form="mapel-form" className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white">{saving ? 'Menyimpan...' : 'Simpan'}</button>}><form id="mapel-form" onSubmit={save} className="space-y-4">{error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<fieldset disabled={saving} className="space-y-4"><label className="block text-sm font-bold">Nama mata pelajaran<input required value={form.nama} onChange={(e)=>setForm({...form,nama:e.target.value})} className="field mt-1.5"/></label><label className="block text-sm font-bold">Kode <span className="font-normal text-slate-400">(opsional)</span><input value={form.kode} onChange={(e)=>setForm({...form,kode:e.target.value})} className="field mt-1.5" placeholder="Contoh: MTK"/></label></fieldset></form></Modal>}
     <ConfirmDialog open={!!confirmDelete} title="Hapus mata pelajaran?" message={confirmDelete ? `Hapus ${confirmDelete.nama}? Nilai semua periode terkait juga akan dihapus. Mapel yang masih dipakai jadwal/rencana tidak dapat dihapus.` : ''} onCancel={() => setConfirmDelete(null)} onConfirm={remove} />
   </fieldset>

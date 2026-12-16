@@ -1,4 +1,5 @@
 import { saveCalendarPeriod } from '../../../lib/calendar-storage'
+import EmptyState from '../../components/EmptyState'
 import { cleanWrongMaulid, ensureJatimCalendar, isJatimSupported } from '../../../lib/holiday-storage'
 import { useState, useEffect, useRef } from 'react'
 import { CalendarDays, Info, Pencil, Plus, Save, Trash2 } from 'lucide-react'
@@ -185,7 +186,7 @@ function KalenderKelas({kelasId}: {kelasId:number}) {
             </div>
           </div>
         ))}
-        {data.filter(inPeriod).length === 0 && <p className="text-sm text-center py-8 text-gray-400">Belum ada agenda pada semester ini</p>}
+        {data.filter(inPeriod).length === 0 && <EmptyState jenis="kalender" title="Belum ada agenda pada semester ini">Tambahkan libur atau kegiatan sekolah.</EmptyState>}
       </div>}
 
       <ConfirmDialog open={!!confirmDelete} undo={{ table: 'kalender_akademik', id: confirmDelete?.id, label: 'Kegiatan kalender', onRestored: () => void refresh() }} title="Hapus kegiatan?" message={confirmDelete ? `Hapus ${confirmDelete.judul}?` : ''} onCancel={() => setConfirmDelete(null)} onConfirm={remove} />

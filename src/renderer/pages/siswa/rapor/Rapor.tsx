@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import EmptyState from '../../../components/EmptyState'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, Check, CheckCircle2, ChevronDown, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
@@ -227,7 +228,7 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
         <button type="button" onClick={() => setList(l => [...l, { kode: '', deskripsi: '', sumber: 'manual' }])} className={secondary}><Plus size={16}/>Tambah TP</button>
       </div>
       {info && <p role="status" aria-live="polite" className="rounded-lg bg-teal-50 p-2.5 text-sm text-teal-900">{info}</p>}
-      {!list.length ? <p className="py-6 text-center text-sm text-slate-500">Belum ada TP. Ambil dari bank atau tambah sendiri.</p>
+      {!list.length ? <EmptyState title="Belum ada TP">Ambil dari bank atau tambah sendiri.</EmptyState>
         : <ol className="space-y-2">{list.map((t, i) => { const long = t.deskripsi.trim().length > ERAPOR_MAX; return <li key={i} className="flex gap-2">
           <span className="mt-2.5 w-10 shrink-0 text-sm font-extrabold text-slate-500">TP{i + 1}</span>
           <div className="flex-1"><textarea value={t.deskripsi} rows={2} aria-label={`Deskripsi TP ${i + 1}`} onChange={e => setList(l => l.map((x, j) => j === i ? { ...x, deskripsi: e.target.value } : x))} className={`field ${long ? 'border-amber-400' : ''}`}/>{long && <p className="text-xs font-bold text-amber-700">{t.deskripsi.trim().length}/{ERAPOR_MAX} karakter, perlu diringkas</p>}</div>
@@ -282,7 +283,7 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
     </section>
     <div className="flex flex-wrap items-end gap-2"><label className={`${label} block min-w-0 flex-1 max-w-sm`}>Mata pelajaran<select value={mapelId ?? ''} onChange={e => setMapelId(Number(e.target.value))} className="field mt-1.5">{data.mapel.map(m => <option key={m.mapel.id} value={m.mapel.id}>{m.mapel.nama_rapor || m.mapel.nama}</option>)}</select></label><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(data.rows.map(r => { const b = r.baris.find(x => x.mapel.id === mapelId); return b?.nilai == null ? '' : String(b.nilai) }).join('\n')); done('Nilai mapel ini disalin, satu baris per siswa. Tempel di kolom nilai e-Rapor.') } catch { done('Gagal menyalin.') } }} className={secondary}>Salin nilai untuk e-Rapor</button></div>
     <p className="text-sm text-slate-500">Nilai dan deskripsi dihitung otomatis. Ubah bila perlu; yang diubah ditandai dan bisa dikembalikan ke hitungan.</p>
-    {!rows.length ? <p className={card}>Belum ada siswa.</p> : <ul className="space-y-2">{rows.map(({ r, b }) => <NilaiRow key={`${r.siswa.id}-${mapelId}`} nama={r.siswa.nama} b={b!} onSave={async (patch) => { await saveRaporNilai(kelasId, data.periode, r.siswa.id!, mapelId!, patch); done('Tersimpan.') }} onReset={async () => { await resetRaporNilai(r.siswa.id!, mapelId!, data.periode); done('Dikembalikan ke hitungan.') }}/>)}</ul>}
+    {!rows.length ? <div className={card}><EmptyState jenis="siswa" title="Belum ada siswa">Tambahkan di Data Siswa.</EmptyState></div> : <ul className="space-y-2">{rows.map(({ r, b }) => <NilaiRow key={`${r.siswa.id}-${mapelId}`} nama={r.siswa.nama} b={b!} onSave={async (patch) => { await saveRaporNilai(kelasId, data.periode, r.siswa.id!, mapelId!, patch); done('Tersimpan.') }} onReset={async () => { await resetRaporNilai(r.siswa.id!, mapelId!, data.periode); done('Dikembalikan ke hitungan.') }}/>)}</ul>}
   </div>
 }
 
@@ -335,7 +336,7 @@ function Kehadiran({ data, kelasId, done }: { data: RaporData; kelasId: number; 
     done(n ? `${n} catatan disusun ulang.` : 'Belum ada siswa yang dipilih sikapnya.')
   }
   const salinSemua = async () => { try { await navigator.clipboard.writeText(data.rows.map(r => (r.data?.catatan_wali || '').replace(/\s*\n\s*/g, ' ')).join('\n')); done(`${jadi} catatan disalin, satu baris per siswa. Tempel di e-Rapor.`) } catch { done('Gagal menyalin.') } }
-  if (!data.rows.length) return <p className={card}>Belum ada siswa.</p>
+  if (!data.rows.length) return <div className={card}><EmptyState jenis="siswa" title="Belum ada siswa">Tambahkan di Data Siswa.</EmptyState></div>
   const seg = (on: boolean) => `relative z-10 min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${on ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`
   return <div className="space-y-3">
     <section className={`${card} space-y-3`}>
