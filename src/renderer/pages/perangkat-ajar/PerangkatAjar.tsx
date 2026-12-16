@@ -13,7 +13,7 @@ import { ListSkeleton } from '../../components/PageSkeleton'
 
 const JENIS = ['CP','ATP','Prota','Promes','RPM','Modul Ajar','LKPD']
 export default function PerangkatAjar() {
-  const [tab,setTab] = useState('saya')
+  const [tab,setTab] = useState('resmi')
   const [category,setCategory] = useState('Semua')
   const [docs,setDocs] = useState<any[]>([])
   const [show,setShow] = useState(false)
@@ -84,7 +84,7 @@ export default function PerangkatAjar() {
   const crumbs=folderPath(folders,folderId)
   return <div className="space-y-3">
     <div className="flex items-center gap-2"><Files size={21} className="text-emerald-600"/><h1 className="text-xl font-bold">Perangkat ajar</h1></div>
-    <div className="flex gap-1 rounded-xl relative bg-slate-200/70 p-1"><SegmentPill/>{[['saya','Dokumen Saya'],['resmi','Ref Dokumen']].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)} className={`relative z-10 min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-bold transition-colors ${tab===id?'text-teal-700':'text-slate-500 hover:text-slate-700'}`}>{label}</button>)}</div>
+    <div className="flex gap-1 rounded-xl relative bg-slate-200/70 p-1"><SegmentPill/>{[['resmi','Ref Dokumen'],['saya','Dokumen Saya']].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)} className={`relative z-10 min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-bold transition-colors ${tab===id?'text-teal-700':'text-slate-500 hover:text-slate-700'}`}>{label}</button>)}</div>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {tab==='resmi' ? <>
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-slate-500">Referensi perangkat ajar, buku, dan administrasi guru. Pilih folder, lalu buka atau unduh.</p><ShareFolderButton folderId={folderId} name={crumbs[crumbs.length-1]?.name||'Ref Dokumen'}/></div>

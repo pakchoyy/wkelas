@@ -1,9 +1,9 @@
 /* Tampilan baru (beta) "Neo samudra": neobrutal (garis hitam, bayangan kotak) dengan biru samudra #0b5394, gelapnya "J". Aktif hanya bila html[data-ui="g2"].
    Cara kerja sama dengan theme-dark.css: token dan palet Tailwind ditukar, jadi halaman tidak perlu diubah satu per satu. */
 [data-ui="g2"] {
-  --bg: #ffffff; --card-bg: #ffffff; --input-bg: #ffffff; --border: #111111; --text: #111111; --text-light: #4a4a4a;
+  --bg: #e8f0f8; --card-bg: #ffffff; --input-bg: #ffffff; --border: #111111; --text: #111111; --text-light: #4a4a4a;
   --accent: #0b5394; --accent-hover: #08406f; --accent-soft: #e3eef8;
-  --header-bg: #ffffff; --radius: 12px; --shadow: 4px 4px 0 #111111; --shadow-lg: 6px 6px 0 #111111;
+  --header-bg: #0b5394; --radius: 12px; --shadow: 4px 4px 0 #111111; --shadow-lg: 6px 6px 0 #111111;
   --nb: #111111;
   /* teal (warna utama lama) -> biru samudra; latar lembut biru pucat */
   --color-teal-50: #eef4fb; --color-teal-100: #dbe8f5; --color-teal-200: #111111; --color-teal-300: #111111; --color-teal-400: #3d7ab8;
@@ -11,12 +11,10 @@
 }
 [data-ui="g2"]:not([data-theme="dark"]) { --color-slate-50: #fafafa; --color-slate-100: #f3f3f3; }
 [data-ui="g2"]:not([data-theme="dark"]) .border-slate-200 { border-color: #111; }
-[data-ui="g2"] body { background: #ffffff; }
-/* Header putih bergaris hitam */
-[data-ui="g2"] .app-header { background: #ffffff !important; color: #111; border-bottom: 2px solid #111; }
-[data-ui="g2"] .app-header .text-white, [data-ui="g2"] .app-header .text-white\/80, [data-ui="g2"] .app-header .text-white\/90 { color: #111 !important; }
-[data-ui="g2"] .app-header .hover\:bg-white\/15:hover { background: rgb(0 0 0 / .08); }
-[data-ui="g2"] .app-header :focus-visible { outline-color: #111; }
+[data-ui="g2"] body { background: #e8f0f8; }
+/* Header biru samudra bergaris hitam */
+[data-ui="g2"] .app-header { background: #0b5394 !important; color: #fff; border-bottom: 2px solid #111; box-shadow: none !important; }
+[data-ui="g2"] .app-header :focus-visible { outline-color: #fff; }
 /* Kartu: garis hitam tegas + bayangan kotak */
 [data-ui="g2"] :is(section, article, div, details, li).bg-white.border,
 [data-ui="g2"] :is(section, article, div, details).rounded-2xl.border { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; border-radius: 14px; }
@@ -75,3 +73,10 @@
 [data-ui="g2"][data-theme="dark"] :is(.tab-mint, .tab-teal)[aria-pressed="true"] { background: #7cb4ff !important; color: #0f1530 !important; border-color: #7cb4ff; box-shadow: none; }
 [data-ui="g2"][data-theme="dark"] .action-mint > svg, [data-ui="g2"][data-theme="dark"] .action-teal > svg { color: #7cb4ff; }
 [data-ui="g2"][data-theme="dark"] .action-mint, [data-ui="g2"][data-theme="dark"] .action-teal { border: 1px solid #3a3c44; }
+
+/* Variasi supaya tidak putih semua: latar biru pucat, panel atas halaman putih, kartu sorotan biru muda */
+[data-ui="g2"]:not([data-theme="dark"]) .mobile-navigation { background: #ffffff; }
+[data-ui="g2"]:not([data-theme="dark"]) .app-layout aside, [data-ui="g2"]:not([data-theme="dark"]) aside.bg-white { background: #ffffff; border-right: 2px solid #111; }
+[data-ui="g2"]:not([data-theme="dark"]) :is(.bg-slate-50, .bg-slate-100) { background-color: #eef4fb; }
+[data-ui="g2"]:not([data-theme="dark"]) .bg-slate-200\/70 { background-color: #d6e4f3; }
+[data-ui="g2"]:not([data-theme="dark"]) h1 svg, [data-ui="g2"]:not([data-theme="dark"]) h2 > svg { color: #0b5394; }

@@ -13,10 +13,11 @@ function resolved(pref: ThemePref) {
 export type UiPref = 'klasik' | 'g2'
 const UI_KEY = 'bgy-ui'
 export function readUi(): UiPref {
-  try { return localStorage.getItem(UI_KEY) === 'g2' ? 'g2' : 'klasik' } catch { return 'klasik' }
+  // Bawaan: tampilan baru. Yang memilih klasik tetap klasik.
+  try { return localStorage.getItem(UI_KEY) === 'klasik' ? 'klasik' : 'g2' } catch { return 'g2' }
 }
 export function setUi(ui: UiPref) {
-  try { ui === 'g2' ? localStorage.setItem(UI_KEY, 'g2') : localStorage.removeItem(UI_KEY) } catch {}
+  try { ui === 'klasik' ? localStorage.setItem(UI_KEY, 'klasik') : localStorage.removeItem(UI_KEY) } catch {}
   applyTheme()
 }
 
@@ -24,7 +25,7 @@ export function applyTheme(pref = readTheme()) {
   const theme = resolved(pref), ui = readUi()
   document.documentElement.dataset.theme = theme
   if (ui === 'g2') document.documentElement.dataset.ui = 'g2'; else delete document.documentElement.dataset.ui
-  const warna = ui === 'g2' ? (theme === 'dark' ? '#232428' : '#ffffff') : theme === 'dark' ? '#0b1220' : '#0d7a8a'
+  const warna = ui === 'g2' ? (theme === 'dark' ? '#232428' : '#0b5394') : theme === 'dark' ? '#0b1220' : '#0d7a8a'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', warna)
 }
 
