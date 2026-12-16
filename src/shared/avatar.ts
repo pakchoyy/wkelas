@@ -25,8 +25,9 @@ export function guessAvatar(name: string | null | undefined): AvatarKind {
 }
 
 export function resolveAvatar(choice: string | null | undefined, name: string | null | undefined, photo?: string | null): AvatarKind {
-  if (choice === 'foto') return photo ? 'foto' : guessAvatar(name)
-  return choice === 'ilustrasi' || choice === 'pak' || choice === 'bu' || choice === 'bu-hijab' || choice === 'inisial' ? choice : guessAvatar(name)
+  // Otomatis = avatar ilustrasi dari nama (DiceBear Notionists).
+  if (choice === 'foto') return photo ? 'foto' : 'ilustrasi'
+  return choice === 'pak' || choice === 'bu' || choice === 'bu-hijab' || choice === 'inisial' ? choice : 'ilustrasi'
 }
 
 export function initials(name: string | null | undefined): string {

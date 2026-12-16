@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { liveQuery } from 'dexie'
 import { db } from '../../lib/db'
-import { AVATAR_KEY, AVATAR_PHOTO_KEY, guessAvatar, type AvatarChoice } from '../../shared/avatar'
+import { AVATAR_KEY, AVATAR_PHOTO_KEY, type AvatarChoice } from '../../shared/avatar'
 import { Camera, Trash2 } from 'lucide-react'
 import { useAuthStore } from '../stores/authStore'
 import TeacherAvatar from './TeacherAvatar'
 
 const OPTIONS: { value: AvatarChoice; label: string }[] = [
-  { value: 'ilustrasi', label: 'Ilustrasi' },
   { value: 'auto', label: 'Otomatis' },
   { value: 'pak', label: 'Pak Guru' },
   { value: 'bu-hijab', label: 'Bu Guru (hijab)' },
@@ -18,12 +17,12 @@ const OPTIONS: { value: AvatarChoice; label: string }[] = [
 // Pilihan avatar disimpan di perangkat (tabel pengaturan); akun Pro ikut tersinkron ke cloud.
 export default function AvatarPicker({ name }: { name: string }) {
   const pro = useAuthStore((s) => s.plan === 'pro')
-  const [choice, setChoice] = useState<string>('ilustrasi')
+  const [choice, setChoice] = useState<string>('auto')
   const [saved, setSaved] = useState(false)
   const [photo, setPhoto] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState('')
   useEffect(() => {
-    const sub = liveQuery(async () => ({ choice: (await db.pengaturan.get(AVATAR_KEY))?.value || 'ilustrasi', photo: (await db.pengaturan.get(AVATAR_PHOTO_KEY))?.value || null })).subscribe({ next: (v) => { setChoice(v.choice); setPhoto(v.photo) }, error: () => {} })
+    const sub = liveQuery(async () => ({ choice: (await db.pengaturan.get(AVATAR_KEY))?.value || 'auto', photo: (await db.pengaturan.get(AVATAR_PHOTO_KEY))?.value || null })).subscribe({ next: (v) => { setChoice(v.choice); setPhoto(v.photo) }, error: () => {} })
     return () => sub.unsubscribe()
   }, [])
   // Foto dikecilkan ke 192px JPEG (~15 KB) agar ringan disimpan dan disinkron.
@@ -41,7 +40,7 @@ export default function AvatarPicker({ name }: { name: string }) {
       setSaved(true); setTimeout(() => setSaved(false), 2000)
     } catch { setPhotoError('Foto belum bisa dibaca. Coba foto lain.') }
   }
-  const removePhoto = async () => { await db.pengaturan.delete(AVATAR_PHOTO_KEY); if (choice === 'foto') await pick('ilustrasi') }
+  const removePhoto = async () => { await db.pengaturan.delete(AVATAR_PHOTO_KEY); if (choice === 'foto') await pick('auto') }
   const pick = async (value: AvatarChoice) => {
     setChoice(value); setSaved(false)
     await db.pengaturan.put({ key: AVATAR_KEY, value, updated_at: new Date().toISOString() })
@@ -60,7 +59,7 @@ export default function AvatarPicker({ name }: { name: string }) {
     </div>
     <div role="radiogroup" aria-label="Avatar profil" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
       {(photo ? [{ value: 'foto' as AvatarChoice, label: 'Foto saya' }, ...OPTIONS] : OPTIONS).map(option => {
-        const kind = option.value === 'auto' ? guessAvatar(name) : option.value
+        const kind = option.value === 'auto' ? 'ilustrasi' : option.value
         const active = choice === option.value
         return <button key={option.value} type="button" role="radio" aria-checked={active} onClick={() => void pick(option.value)} className={`flex min-h-11 flex-col items-center gap-1.5 rounded-xl border p-2 text-xs font-bold ${active ? 'border-teal-600 bg-teal-50 text-teal-900 ring-1 ring-teal-600' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}><TeacherAvatar kind={kind} name={name} photo={photo} size={40}/>{option.label}</button>
       })}

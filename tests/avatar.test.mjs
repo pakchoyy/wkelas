@@ -16,8 +16,8 @@ test('tebak avatar dari gelar dan nama', () => {
 
 test('pilihan manual menang atas tebakan', () => {
   assert.equal(resolveAvatar('bu', 'Pak Budi'), 'bu')
-  assert.equal(resolveAvatar('auto', 'Pak Budi'), 'pak')
-  assert.equal(resolveAvatar(null, 'Siti'), 'bu-hijab')
+  assert.equal(resolveAvatar('auto', 'Pak Budi'), 'ilustrasi')
+  assert.equal(resolveAvatar(null, 'Siti'), 'ilustrasi')
 })
 
 test('inisial tanpa gelar', () => {

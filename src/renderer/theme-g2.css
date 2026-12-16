@@ -80,3 +80,16 @@
 [data-ui="g2"]:not([data-theme="dark"]) :is(.bg-slate-50, .bg-slate-100) { background-color: #eef4fb; }
 [data-ui="g2"]:not([data-theme="dark"]) .bg-slate-200\/70 { background-color: #d6e4f3; }
 [data-ui="g2"]:not([data-theme="dark"]) h1 svg, [data-ui="g2"]:not([data-theme="dark"]) h2 > svg { color: #0b5394; }
+/* Variasi warna kartu ringkasan Beranda: biru, hijau muda (hadir), merah muda (tidak hadir), kuning (jurnal), langit (tugas) */
+[data-ui="g2"]:not([data-theme="dark"]) .dashboard-stats > :nth-child(1) { background: #dbe8f5 !important; }
+[data-ui="g2"]:not([data-theme="dark"]) .dashboard-stats > :nth-child(2) { background: #d7f2e1 !important; }
+[data-ui="g2"]:not([data-theme="dark"]) .dashboard-stats > :nth-child(3) { background: #fde0e3 !important; }
+[data-ui="g2"]:not([data-theme="dark"]) .dashboard-stats > :nth-child(4) { background: #fff0c2 !important; }
+[data-ui="g2"]:not([data-theme="dark"]) .dashboard-stats > :nth-child(5) { background: #dff1fd !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-stats > :nth-child(1) { border-top: 4px solid #7cb4ff !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-stats > :nth-child(2) { border-top: 4px solid #6ee7a8 !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-stats > :nth-child(3) { border-top: 4px solid #fb8f9b !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-stats > :nth-child(4) { border-top: 4px solid #fcd34d !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-stats > :nth-child(5) { border-top: 4px solid #7dd3fc !important; }
+/* Kartu menu dan kartu jadwal: aksen tepi kiri biru supaya tidak polos */
+[data-ui="g2"]:not([data-theme="dark"]) .dashboard-stats > * svg { color: #0b5394; }
