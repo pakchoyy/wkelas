@@ -1,6 +1,7 @@
 // Avatar profil guru. Pilihan disimpan di tabel pengaturan (ikut sinkron cloud untuk Pro).
-export type AvatarChoice = 'auto' | 'ilustrasi' | 'pak' | 'bu' | 'bu-hijab' | 'inisial' | 'foto'
-export type AvatarKind = Exclude<AvatarChoice, 'auto'>
+// Pilihan lama (pak, bu, bu-hijab) otomatis jadi ilustrasi.
+export type AvatarChoice = 'auto' | 'ilustrasi' | 'lorelei' | 'peeps' | 'inisial' | 'foto'
+export type AvatarKind = 'ilustrasi' | 'lorelei' | 'peeps' | 'inisial' | 'foto' | 'pak' | 'bu' | 'bu-hijab'
 export const AVATAR_KEY = 'avatar_profil'
 export const AVATAR_PHOTO_KEY = 'avatar_foto'
 
@@ -27,7 +28,7 @@ export function guessAvatar(name: string | null | undefined): AvatarKind {
 export function resolveAvatar(choice: string | null | undefined, name: string | null | undefined, photo?: string | null): AvatarKind {
   // Otomatis = avatar ilustrasi dari nama (DiceBear Notionists).
   if (choice === 'foto') return photo ? 'foto' : 'ilustrasi'
-  return choice === 'pak' || choice === 'bu' || choice === 'bu-hijab' || choice === 'inisial' ? choice : 'ilustrasi'
+  return choice === 'lorelei' || choice === 'peeps' || choice === 'inisial' ? choice : 'ilustrasi'
 }
 
 export function initials(name: string | null | undefined): string {

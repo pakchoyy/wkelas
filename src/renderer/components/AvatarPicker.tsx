@@ -7,10 +7,9 @@ import { useAuthStore } from '../stores/authStore'
 import TeacherAvatar from './TeacherAvatar'
 
 const OPTIONS: { value: AvatarChoice; label: string }[] = [
-  { value: 'auto', label: 'Otomatis' },
-  { value: 'pak', label: 'Pak Guru' },
-  { value: 'bu-hijab', label: 'Bu Guru (hijab)' },
-  { value: 'bu', label: 'Bu Guru' },
+  { value: 'auto', label: 'Sketsa (bawaan)' },
+  { value: 'lorelei', label: 'Garis halus' },
+  { value: 'peeps', label: 'Gambar tangan' },
   { value: 'inisial', label: 'Inisial' },
 ]
 

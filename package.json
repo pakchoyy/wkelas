@@ -14,7 +14,9 @@
   "license": "MIT",
   "dependencies": {
     "@dicebear/core": "^9.4.3",
+    "@dicebear/lorelei": "^9.4.3",
     "@dicebear/notionists": "^9.4.3",
+    "@dicebear/open-peeps": "^9.4.3",
     "@supabase/supabase-js": "^2.110.8",
     "dexie": "^4.4.4",
     "lucide-react": "^1.26.0",

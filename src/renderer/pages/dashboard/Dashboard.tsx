@@ -9,7 +9,6 @@ import { todayISO } from '../../../shared/utils'
 import { schoolDayStatus } from '../../../shared/school-day'
 import QuickStartGuide from '../../components/QuickStartGuide'
 import BackupReminderBanner from '../../components/BackupReminderBanner'
-import PromoCard from '../../components/PromoCard'
 import ProgressRing from '../../components/ProgressRing'
 
 export default function Dashboard() {
@@ -106,7 +105,6 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-3"><Quick icon={Users} label="Tambah siswa" to="/siswa/data-siswa" state={{openAddStudent:true}}/><Quick icon={BookOpen} label="Isi jurnal" to="/aktivitas/jurnal"/><Quick icon={Clock3} label="Buat rencana" to="/aktivitas/rencana"/><Quick icon={BookOpen} label="Kelola mapel" to="/aktivitas/mapel"/></div>
       </Panel>
     </section>
-    <PromoCard/>
   </div>
 }
 

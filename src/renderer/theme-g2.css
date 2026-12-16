@@ -107,3 +107,17 @@
 [data-theme="dark"] .empty-state { --empty-ink: #e2e8f0; --empty-soft: #243044; --empty-sun: #4a3b12; }
 [data-ui="g2"][data-theme="dark"] .empty-state { --empty-ink: #f1f2f4; --empty-soft: #2f3644; --empty-acc: #7cb4ff; }
 [data-theme="dark"] .empty-state { --empty-bg: #1f2024; }
+/* Baris daftar bergantian biru-putih (Data Siswa, Perilaku, dll.) */
+[data-ui="g2"]:not([data-theme="dark"]) .divide-y > :nth-child(even) { background-color: #eef4fb; }
+[data-ui="g2"]:not([data-theme="dark"]) tbody > tr:nth-child(even) > td { background-color: #f3f7fc; }
+[data-ui="g2"][data-theme="dark"] .divide-y > :nth-child(even) { background-color: #2b2d33; }
+/* Kartu aksi cepat dan tautan kartu dalam grid: warna lembut bergantian */
+[data-ui="g2"]:not([data-theme="dark"]) .grid > a.border:nth-child(4n+1), [data-ui="g2"]:not([data-theme="dark"]) .grid > button.border:nth-child(4n+1) { background: #dbe8f5; }
+[data-ui="g2"]:not([data-theme="dark"]) .grid > a.border:nth-child(4n+2), [data-ui="g2"]:not([data-theme="dark"]) .grid > button.border:nth-child(4n+2) { background: #d7f2e1; }
+[data-ui="g2"]:not([data-theme="dark"]) .grid > a.border:nth-child(4n+3), [data-ui="g2"]:not([data-theme="dark"]) .grid > button.border:nth-child(4n+3) { background: #fff0c2; }
+[data-ui="g2"]:not([data-theme="dark"]) .grid > a.border:nth-child(4n), [data-ui="g2"]:not([data-theme="dark"]) .grid > button.border:nth-child(4n) { background: #fde0e3; }
+[data-ui="g2"] .grid > a.border, [data-ui="g2"] .grid > button.rounded-xl.border { border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+[data-ui="g2"][data-theme="dark"] .grid > a.border, [data-ui="g2"][data-theme="dark"] .grid > button.rounded-xl.border { border-color: #3a3c44; box-shadow: none; }
+/* Sisa ikon hijau -> biru (warna status presensi tidak disentuh karena bukan svg) */
+[data-ui="g2"]:not([data-theme="dark"]) svg:is(.text-emerald-500, .text-emerald-600, .text-emerald-700, .text-teal-500, .text-teal-600) { color: #0b5394; }
+[data-ui="g2"][data-theme="dark"] svg:is(.text-emerald-500, .text-emerald-600, .text-emerald-700) { color: #7cb4ff; }

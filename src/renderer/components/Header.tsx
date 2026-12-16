@@ -11,7 +11,6 @@ import { useAuthStore } from '../stores/authStore'
 import { readTheme, setTheme as saveThemePref } from '../theme'
 import { readSyncState, type AutoDecision, type SyncState } from '../../lib/cloud-sync'
 import ClassSwitcher from './ClassSwitcher'
-import { isOwnerEmail } from '../../shared/cloud-access'
 import { clearInstallPrompt, installPlatform, installPrompt, isStandalone, manualInstructions, markInstalledFlag, onInstallChange } from '../pwa-install'
 import { pageTitle } from './Sidebar'
 
@@ -42,7 +41,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
   const tapBrand = () => {
     const now = Date.now()
     taps.current = [...taps.current.filter(t => now - t < 3000), now]
-    if (taps.current.length >= 5) { taps.current = []; navigate('/admin') }
+    if (taps.current.length >= 4) { taps.current = []; navigate('/admin') }
   }
   const [profileOpen, setProfileOpen] = useState(false)
   const [installReady, setInstallReady] = useState(installPrompt)
@@ -156,8 +155,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
                   <button type="button" role="menuitem" onClick={() => void installApp()} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50"><Download size={18} className="shrink-0 text-teal-700"/><span className="min-w-0"><span className="block truncate text-sm font-bold text-slate-800">Install aplikasi</span>{!installed && <span className="block truncate text-xs text-slate-500">{installReady ? 'Pasang di HP ini' : 'Ketuk untuk caranya'}</span>}</span></button>
                   {installHint && (installed || !installReady) && <p role="status" className="px-4 pb-3 text-xs leading-5 text-slate-600">{installed ? 'Aplikasi sudah terpasang di perangkat ini ✓' : manualInstructions(installPlatform())}</p>}
                 </div>
-                {mode === 'login' && isOwnerEmail(authUser?.email) && <Link to="/admin" role="menuitem" className="flex min-h-11 items-center gap-3 border-t border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"><ShieldCheck size={18} className="shrink-0 text-teal-700"/>Panel Admin</Link>}
-                <Link to="/pengaturan" role="menuitem" className="flex items-center gap-3 border-t border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"><Settings size={18} className="shrink-0 text-slate-500"/>Pengaturan</Link>
+                                <Link to="/pengaturan" role="menuitem" className="flex items-center gap-3 border-t border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"><Settings size={18} className="shrink-0 text-slate-500"/>Pengaturan</Link>
                 {mode === 'login' && authUser?.email && <button type="button" role="menuitem" disabled={leaving} onClick={startLogout} className="flex min-h-11 w-full items-center gap-3 border-t border-slate-100 px-4 py-3 text-left text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"><LogOut size={18} className="shrink-0"/>{leaving ? 'Keluar…' : 'Keluar'}</button>}
               </div>
             </>
