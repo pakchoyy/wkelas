@@ -144,7 +144,7 @@ const head = ({ title, desc, path, img = '/screenshots/beranda-laptop.png', ld }
 <title>${esc(title)} | BGY Wali Kelas</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE}${path}">
-<meta name="theme-color" content="#0d7a8a">
+<meta name="theme-color" content="#0b5394">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BGY Wali Kelas">
 <meta property="og:locale" content="id_ID">
