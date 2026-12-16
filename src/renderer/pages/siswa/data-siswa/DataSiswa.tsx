@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Plus, Upload, Settings2, Search, Pencil, Trash2, X, Users, ChevronDown, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Plus, Upload, Settings2, Search, Pencil, Trash2, X, Users, ChevronDown, CheckCircle2, AlertCircle, Cake } from 'lucide-react'
 import { db } from '../../../../lib/db'
 import { useSiswaList, useFieldDefs } from '../../../hooks/useSiswa'
 import { useAppStore } from '../../../stores/appStore'
@@ -10,6 +10,7 @@ import KelolaField from './KelolaField'
 import ImportData from './ImportData'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 import MoreMenu from '../../../components/MoreMenu'
+import UmurSiswa from './UmurSiswa'
 import { ListSkeleton } from '../../../components/PageSkeleton'
 
 // Judul kolom tabel dibuat pendek agar tidak turun 3 baris (judul lengkap di tooltip).
@@ -28,6 +29,7 @@ export default function DataSiswa() {
   const [formOpen, setFormOpen] = useState(location.state?.openAddStudent === true)
   const [editSiswa, setEditSiswa] = useState<Siswa | null>(null)
   const [fieldOpen, setFieldOpen] = useState(false)
+  const [umurOpen, setUmurOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(location.state?.openImport === true)
   const [hapus, setHapus] = useState<{ open: boolean; siswa: Siswa | null }>({ open: false, siswa: null })
   const [hapusSemuaOpen, setHapusSemuaOpen] = useState(false)
@@ -132,7 +134,7 @@ export default function DataSiswa() {
           >
             <Plus size={16} /><span className="sm:hidden">Tambah</span><span className="hidden sm:inline">Tambah siswa</span>
           </button>
-          {siswa.length > 0 && <MoreMenu items={[{ label: `Hapus semua siswa (${siswa.length})`, danger: true, icon: <Trash2 size={16}/>, onClick: () => setHapusSemuaOpen(true) }]}/>}
+          {siswa.length > 0 && <MoreMenu items={[{ label: 'Umur siswa', icon: <Cake size={16}/>, onClick: () => setUmurOpen(true) }, { label: `Hapus semua siswa (${siswa.length})`, danger: true, icon: <Trash2 size={16}/>, onClick: () => setHapusSemuaOpen(true) }]}/>}
         </div>
       </div>
 
@@ -256,6 +258,7 @@ export default function DataSiswa() {
         />
       )}
 
+      {umurOpen && <UmurSiswa kelasId={kelasId} siswa={siswa} fields={fields} fieldValues={fieldValues} onClose={() => setUmurOpen(false)} onFieldAdded={() => reloadFields()}/>}
       {fieldOpen && (
         <KelolaField
           kelasId={kelasId}
