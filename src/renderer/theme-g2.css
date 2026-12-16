@@ -1,0 +1,65 @@
+/* Tampilan baru (beta) "G2 · Neobrutal cerah" + gelap "J". Aktif hanya bila html[data-ui="g2"].
+   Cara kerja sama dengan theme-dark.css: token dan palet Tailwind ditukar, jadi halaman tidak perlu diubah satu per satu. */
+[data-ui="g2"] {
+  --bg: #ffffff; --card-bg: #ffffff; --input-bg: #ffffff; --border: #111111; --text: #111111; --text-light: #4a4a4a;
+  --accent: #111111; --accent-hover: #000000; --accent-soft: #fff3b0;
+  --header-bg: #ffe066; --radius: 12px; --shadow: 4px 4px 0 #111111; --shadow-lg: 6px 6px 0 #111111;
+  --nb: #111111;
+  /* teal (warna utama lama) -> hitam pekat untuk tombol, kuning lemon untuk latar lembut */
+  --color-teal-50: #fff8d6; --color-teal-100: #fff0a8; --color-teal-200: #111111; --color-teal-300: #111111; --color-teal-400: #333333;
+  --color-teal-500: #111111; --color-teal-600: #111111; --color-teal-700: #111111; --color-teal-800: #000000; --color-teal-900: #000000; --color-teal-950: #000000;
+}
+[data-ui="g2"]:not([data-theme="dark"]) { --color-slate-50: #fafafa; --color-slate-100: #f3f3f3; }
+[data-ui="g2"]:not([data-theme="dark"]) .border-slate-200 { border-color: #111; }
+[data-ui="g2"] body { background: #ffffff; }
+/* Header lemon bergaris hitam */
+[data-ui="g2"] .app-header { background: #ffe066 !important; color: #111; border-bottom: 2px solid #111; }
+[data-ui="g2"] .app-header .text-white, [data-ui="g2"] .app-header .text-white\/80, [data-ui="g2"] .app-header .text-white\/90 { color: #111 !important; }
+[data-ui="g2"] .app-header .hover\:bg-white\/15:hover { background: rgb(0 0 0 / .08); }
+[data-ui="g2"] .app-header :focus-visible { outline-color: #111; }
+/* Kartu: garis hitam tegas + bayangan kotak */
+[data-ui="g2"] :is(section, article, div, details, li).bg-white.border,
+[data-ui="g2"] :is(section, article, div, details).rounded-2xl.border { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; border-radius: 14px; }
+[data-ui="g2"] .divide-slate-100 > * + * { border-color: #e5e5e5; }
+/* Tombol utama hitam, bayangan abu */
+[data-ui="g2"] :is(button, a).bg-teal-700, [data-ui="g2"] .action-primary { background: #111 !important; color: #fff !important; border: 2px solid #111; box-shadow: 3px 3px 0 #8ecbff; }
+[data-ui="g2"] :is(button, a).bg-teal-700:active, [data-ui="g2"] .action-primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #8ecbff; }
+/* Tombol sekunder bergaris */
+[data-ui="g2"] button.border, [data-ui="g2"] a.border { border-color: #111; }
+/* Kolom isian */
+[data-ui="g2"] .field { background: #fff; border: 2px solid #111; }
+/* Navigasi bawah & sidebar: item aktif kuning */
+[data-ui="g2"] .mobile-navigation { border-top: 2px solid #111; }
+[data-ui="g2"] .bg-\[var\(--accent-soft\)\] { background: #fff0a8 !important; }
+/* Warna kartu menu Beranda bergantian (lemon, langit, pink, mint) */
+[data-ui="g2"] .dashboard-hero { background: #ffe066 !important; color: #111 !important; border: 2px solid #111; box-shadow: 4px 4px 0 #111; }
+[data-ui="g2"] .dashboard-hero, [data-ui="g2"] .dashboard-hero * { color: #111 !important; }
+[data-ui="g2"] .dashboard-hero :is(button, a).bg-white, [data-ui="g2"] .dashboard-hero .bg-white { background: #111 !important; color: #fff !important; }
+[data-ui="g2"] .dashboard-hero .bg-white * { color: #fff !important; }
+
+/* ===== Gelap "J": abu arang, aksen biru muda & koral, garis lembut ===== */
+[data-ui="g2"][data-theme="dark"] {
+  --bg: #1c1d21; --card-bg: #26272c; --input-bg: #1f2024; --border: #3a3c44; --text: #f1f2f4; --text-light: #a3a7b0;
+  --accent: #7cb4ff; --accent-soft: #23314a; --header-bg: #232428;
+  --color-teal-50: #23314a; --color-teal-100: #23314a; --color-teal-200: #3a4f75; --color-teal-300: #7cb4ff; --color-teal-400: #7cb4ff;
+  --color-teal-500: #7cb4ff; --color-teal-600: #7cb4ff; --color-teal-700: #7cb4ff; --color-teal-800: #a9ccff; --color-teal-900: #cfe2ff; --color-teal-950: #e6f0ff;
+}
+[data-ui="g2"][data-theme="dark"] body { background: #1c1d21; }
+[data-ui="g2"][data-theme="dark"] .app-header { background: #232428 !important; color: #f1f2f4; border-bottom: 1px solid #3a3c44; }
+[data-ui="g2"][data-theme="dark"] .app-header .text-white, [data-ui="g2"][data-theme="dark"] .app-header .text-white\/80, [data-ui="g2"][data-theme="dark"] .app-header .text-white\/90 { color: #f1f2f4 !important; }
+[data-ui="g2"][data-theme="dark"] :is(section, article, div, details, li).bg-white.border,
+[data-ui="g2"][data-theme="dark"] :is(section, article, div, details).rounded-2xl.border { border: 1px solid #3a3c44 !important; box-shadow: none; background: #26272c; }
+[data-ui="g2"][data-theme="dark"] :is(button, a).bg-teal-700, [data-ui="g2"][data-theme="dark"] .action-primary { background: #7cb4ff !important; color: #0f1530 !important; border-color: #7cb4ff; box-shadow: none; }
+[data-ui="g2"][data-theme="dark"] .field { background: #1f2024; border: 1px solid #3a3c44; color: #f1f2f4; }
+[data-ui="g2"][data-theme="dark"] .mobile-navigation { border-top: 1px solid #3a3c44; background: #232428; }
+[data-ui="g2"][data-theme="dark"] .bg-\[var\(--accent-soft\)\] { background: #23314a !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-hero { background: #7cb4ff !important; color: #0f1530 !important; border: 0; box-shadow: none; }
+[data-ui="g2"][data-theme="dark"] .dashboard-hero, [data-ui="g2"][data-theme="dark"] .dashboard-hero * { color: #0f1530 !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-hero .bg-white { background: #0f1530 !important; }
+[data-ui="g2"][data-theme="dark"] .dashboard-hero .bg-white * { color: #fff !important; }
+/* Lembar cetak (rapor, absen) tidak ikut gaya beta */
+[data-ui="g2"] .rapor-paper, [data-ui="g2"] .absen-paper { box-shadow: none; }
+[data-ui="g2"] .dashboard-hero .dashboard-primary, [data-ui="g2"] .dashboard-hero .dashboard-primary * { background-color: #111 !important; color: #fff !important; }
+[data-ui="g2"] .dashboard-hero .dashboard-primary * { background-color: transparent !important; }
+[data-ui="g2"] .dashboard-hero .dashboard-primary { border: 2px solid #111; box-shadow: 3px 3px 0 #8ecbff; }
+[data-ui="g2"][data-theme="dark"] .dashboard-hero .dashboard-primary { background-color: #0f1530 !important; box-shadow: none; border-color: #0f1530; }

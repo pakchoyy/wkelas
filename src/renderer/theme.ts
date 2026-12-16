@@ -9,10 +9,23 @@ function resolved(pref: ThemePref) {
   return pref === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref
 }
 
+// Tampilan baru (beta) "G2": neobrutal cerah, gelapnya "J". Hanya untuk yang menyalakan.
+export type UiPref = 'klasik' | 'g2'
+const UI_KEY = 'bgy-ui'
+export function readUi(): UiPref {
+  try { return localStorage.getItem(UI_KEY) === 'g2' ? 'g2' : 'klasik' } catch { return 'klasik' }
+}
+export function setUi(ui: UiPref) {
+  try { ui === 'g2' ? localStorage.setItem(UI_KEY, 'g2') : localStorage.removeItem(UI_KEY) } catch {}
+  applyTheme()
+}
+
 export function applyTheme(pref = readTheme()) {
-  const theme = resolved(pref)
+  const theme = resolved(pref), ui = readUi()
   document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1220' : '#0d7a8a')
+  if (ui === 'g2') document.documentElement.dataset.ui = 'g2'; else delete document.documentElement.dataset.ui
+  const warna = ui === 'g2' ? (theme === 'dark' ? '#232428' : '#ffe066') : theme === 'dark' ? '#0b1220' : '#0d7a8a'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', warna)
 }
 
 export function setTheme(pref: ThemePref) {
