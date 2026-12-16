@@ -7,6 +7,7 @@ import { useAuthStore } from '../stores/authStore'
 import TeacherAvatar from './TeacherAvatar'
 
 const OPTIONS: { value: AvatarChoice; label: string }[] = [
+  { value: 'ilustrasi', label: 'Ilustrasi' },
   { value: 'auto', label: 'Otomatis' },
   { value: 'pak', label: 'Pak Guru' },
   { value: 'bu-hijab', label: 'Bu Guru (hijab)' },
@@ -17,12 +18,12 @@ const OPTIONS: { value: AvatarChoice; label: string }[] = [
 // Pilihan avatar disimpan di perangkat (tabel pengaturan); akun Pro ikut tersinkron ke cloud.
 export default function AvatarPicker({ name }: { name: string }) {
   const pro = useAuthStore((s) => s.plan === 'pro')
-  const [choice, setChoice] = useState<string>('auto')
+  const [choice, setChoice] = useState<string>('ilustrasi')
   const [saved, setSaved] = useState(false)
   const [photo, setPhoto] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState('')
   useEffect(() => {
-    const sub = liveQuery(async () => ({ choice: (await db.pengaturan.get(AVATAR_KEY))?.value || 'auto', photo: (await db.pengaturan.get(AVATAR_PHOTO_KEY))?.value || null })).subscribe({ next: (v) => { setChoice(v.choice); setPhoto(v.photo) }, error: () => {} })
+    const sub = liveQuery(async () => ({ choice: (await db.pengaturan.get(AVATAR_KEY))?.value || 'ilustrasi', photo: (await db.pengaturan.get(AVATAR_PHOTO_KEY))?.value || null })).subscribe({ next: (v) => { setChoice(v.choice); setPhoto(v.photo) }, error: () => {} })
     return () => sub.unsubscribe()
   }, [])
   // Foto dikecilkan ke 192px JPEG (~15 KB) agar ringan disimpan dan disinkron.
@@ -40,7 +41,7 @@ export default function AvatarPicker({ name }: { name: string }) {
       setSaved(true); setTimeout(() => setSaved(false), 2000)
     } catch { setPhotoError('Foto belum bisa dibaca. Coba foto lain.') }
   }
-  const removePhoto = async () => { await db.pengaturan.delete(AVATAR_PHOTO_KEY); if (choice === 'foto') await pick('auto') }
+  const removePhoto = async () => { await db.pengaturan.delete(AVATAR_PHOTO_KEY); if (choice === 'foto') await pick('ilustrasi') }
   const pick = async (value: AvatarChoice) => {
     setChoice(value); setSaved(false)
     await db.pengaturan.put({ key: AVATAR_KEY, value, updated_at: new Date().toISOString() })

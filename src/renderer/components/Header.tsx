@@ -70,7 +70,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
   const isDemo = mode === 'demo'
   const kelasId = useAppStore(s => s.kelasAktifId) || 1
   const [nama, setNama] = useState('Profil')
-  const [avatarChoice, setAvatarChoice] = useState('auto')
+  const [avatarChoice, setAvatarChoice] = useState('ilustrasi')
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(null)
   const { start: startLogout, leaving, dialog: logoutDialog } = useLogout(() => setProfileOpen(false))
   const isDark = () => {
@@ -89,7 +89,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
       const guru = kelas?.guru_id ? await db.guru.get(kelas.guru_id) : undefined
       const choice = (await db.pengaturan.get(AVATAR_KEY))?.value
       const photo = (await db.pengaturan.get(AVATAR_PHOTO_KEY))?.value || null
-      return { nama: guru?.nama?.trim() || 'Profil', choice: typeof choice === 'string' ? choice : 'auto', photo }
+      return { nama: guru?.nama?.trim() || 'Profil', choice: typeof choice === 'string' ? choice : 'ilustrasi', photo }
     }).subscribe({ next: (v) => { setNama(v.nama); setAvatarChoice(v.choice); setAvatarPhoto(v.photo) }, error: () => setNama('Profil') })
     return () => subscription.unsubscribe()
   }, [kelasId, mode])

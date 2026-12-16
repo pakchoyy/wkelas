@@ -1,8 +1,29 @@
+import { useEffect, useState } from 'react'
 import { initials, type AvatarKind } from '../../shared/avatar'
+
+// Avatar ilustrasi gaya "Notionists" (DiceBear, lisensi CC0) dibuat dari nama, tanpa internet.
+const cache = new Map<string, string>()
+function IlustrasiAvatar({ name, size }: { name?: string | null; size: number }) {
+  const seed = (name || 'Guru').trim() || 'Guru'
+  const [src, setSrc] = useState(() => cache.get(seed) || '')
+  useEffect(() => {
+    if (cache.has(seed)) { setSrc(cache.get(seed)!); return }
+    let off = false
+    void Promise.all([import('@dicebear/core'), import('@dicebear/notionists')]).then(([core, style]) => {
+      const uri = core.createAvatar(style, { seed, backgroundColor: ['dbe7f3', 'e3eef8', 'fde2e4', 'fff1c7'] }).toDataUri()
+      cache.set(seed, uri); if (!off) setSrc(uri)
+    }).catch(() => {})
+    return () => { off = true }
+  }, [seed])
+  return src
+    ? <img src={src} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-full bg-[#e3eef8]" />
+    : <span aria-hidden="true" style={{ width: size, height: size }} className="block shrink-0 rounded-full bg-[#e3eef8]" />
+}
 
 // Avatar guru: ilustrasi datar (SVG) yang tajam di semua layar, atau inisial / foto.
 export default function TeacherAvatar({ kind, name, size = 32, photo }: { kind: AvatarKind; name?: string | null; size?: number; photo?: string | null }) {
   if (kind === 'foto' && photo) return <img src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
+  if (kind === 'ilustrasi') return <IlustrasiAvatar name={name} size={size} />
   if (kind === 'inisial') return <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.4 }} className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-500 to-teal-700 font-extrabold tracking-tight text-white">{initials(name)}</span>
   const skin = '#F5C9A6', skinShade = '#E9B08A'
   const pak = kind === 'pak', hijab = kind === 'bu-hijab'

@@ -1,5 +1,5 @@
 // Avatar profil guru. Pilihan disimpan di tabel pengaturan (ikut sinkron cloud untuk Pro).
-export type AvatarChoice = 'auto' | 'pak' | 'bu' | 'bu-hijab' | 'inisial' | 'foto'
+export type AvatarChoice = 'auto' | 'ilustrasi' | 'pak' | 'bu' | 'bu-hijab' | 'inisial' | 'foto'
 export type AvatarKind = Exclude<AvatarChoice, 'auto'>
 export const AVATAR_KEY = 'avatar_profil'
 export const AVATAR_PHOTO_KEY = 'avatar_foto'
@@ -26,7 +26,7 @@ export function guessAvatar(name: string | null | undefined): AvatarKind {
 
 export function resolveAvatar(choice: string | null | undefined, name: string | null | undefined, photo?: string | null): AvatarKind {
   if (choice === 'foto') return photo ? 'foto' : guessAvatar(name)
-  return choice === 'pak' || choice === 'bu' || choice === 'bu-hijab' || choice === 'inisial' ? choice : guessAvatar(name)
+  return choice === 'ilustrasi' || choice === 'pak' || choice === 'bu' || choice === 'bu-hijab' || choice === 'inisial' ? choice : guessAvatar(name)
 }
 
 export function initials(name: string | null | undefined): string {
