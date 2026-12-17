@@ -121,3 +121,26 @@
 /* Sisa ikon hijau -> biru (warna status presensi tidak disentuh karena bukan svg) */
 [data-ui="g2"]:not([data-theme="dark"]) svg:is(.text-emerald-500, .text-emerald-600, .text-emerald-700, .text-teal-500, .text-teal-600) { color: #0b5394; }
 [data-ui="g2"][data-theme="dark"] svg:is(.text-emerald-500, .text-emerald-600, .text-emerald-700) { color: #7cb4ff; }
+/* Sisa hijau non-status (emerald 50/200/800/900) -> biru. Hadir/Sakit/Izin/Alpa memakai 100/500/700, tidak diubah. */
+[data-ui="g2"]:not([data-theme="dark"]) { --color-emerald-50: #eef4fb; --color-emerald-200: #b9d0ea; --color-emerald-800: #08406f; --color-emerald-900: #06325a; }
+[data-ui="g2"] select.bg-emerald-50 { border: 2px solid #111 !important; }
+/* Tombol tutup (X saja): merah lembut */
+[data-ui="g2"] button:has(> svg.lucide-x:only-child) { background: #fde0e3 !important; color: #b42318 !important; border: 2px solid #111; }
+[data-ui="g2"] button:has(> svg.lucide-x:only-child):hover { background: #fbc5cb !important; }
+[data-ui="g2"][data-theme="dark"] button:has(> svg.lucide-x:only-child) { background: #3b1116 !important; color: #fda4af !important; border-color: #5a1d24; }
+/* Header dialog biru */
+[data-ui="g2"] dialog > div > div:first-child:has(> h3) { background: #0b5394; color: #fff; border-bottom: 2px solid #111 !important; border-radius: 14px 14px 0 0; }
+[data-ui="g2"][data-theme="dark"] dialog > div > div:first-child:has(> h3) { background: #23314a; border-bottom-color: #3a3c44 !important; }
+[data-ui="g2"] dialog > div { border: 2px solid #111; box-shadow: 6px 6px 0 #111 !important; }
+[data-ui="g2"][data-theme="dark"] dialog > div { border-color: #3a3c44; box-shadow: none !important; }
+/* Kartu di laptop yang belum kena gaya: aside, ul, nav, form, label berbingkai */
+[data-ui="g2"] :is(aside, ul, nav, form, label).bg-white.border.rounded-2xl,
+[data-ui="g2"] :is(section, article, div, ul, aside).rounded-xl.border.bg-white:not(.grid > *) { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; }
+[data-ui="g2"] .lg\:rounded-2xl.lg\:border.lg\:bg-white { }
+@media (min-width: 1024px) { [data-ui="g2"] .lg\:border.lg\:bg-white { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; } }
+[data-ui="g2"][data-theme="dark"] :is(aside, ul, nav, form, label, section, article, div).rounded-xl.border.bg-white { border: 1px solid #3a3c44 !important; box-shadow: none; }
+/* Sidebar laptop: garis kanan tipis, bukan tebal */
+[data-ui="g2"]:not([data-theme="dark"]) .app-layout > div > div > aside { border-right: 2px solid #111; box-shadow: none; }
+/* Tautan bahaya (mis. Kosongkan presensi) jadi tombol garis */
+[data-ui="g2"] button.text-red-700.underline { text-decoration: none; border: 2px solid #b42318; border-radius: 10px; padding: 0 12px; background: #fff5f5; }
+[data-ui="g2"][data-theme="dark"] button.text-red-700.underline { background: #2a1416; border-color: #7f1d1d; }

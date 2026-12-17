@@ -190,8 +190,11 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
   const [cp, setCp] = useState('cp2025')
   const [info, setInfo] = useState('')
   const [meta, setMeta] = useState({ kelompok: '', agama: '', urutan: '', nama: '' })
+  const autoBank = useRef<(() => Promise<void>) | null>(null)
   useEffect(() => {
     setList(cur?.tp.map(t => ({ id: t.id, kode: t.kode, deskripsi: t.deskripsi, sumber: t.sumber })) || []); setInfo('')
+    // Mapel tanpa TP: langsung isi dari bank TP sebagai draf (bisa diubah/dihapus sebelum disimpan).
+    if (cur && !cur.tp.length) setTimeout(() => void autoBank.current?.(), 0)
     setMeta({ kelompok: cur?.mapel.kelompok || '', agama: cur?.mapel.agama || '', urutan: cur?.mapel.urutan_rapor?.toString() || '', nama: cur?.mapel.nama_rapor || '' })
   }, [cur])
   if (!data.mapel.length) return <p className={card}>Belum ada mata pelajaran. Tambahkan dulu di <Link to="/aktivitas/mapel" className="font-semibold text-teal-700 underline">Mata Pelajaran</Link>.</p>
@@ -203,9 +206,11 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
       if (!match) { setInfo(`Mapel "${cur?.mapel.nama}" belum ada di bank TP kelas ${tingkat} semester ${sem}. Ketik TP sendiri.`); return }
       const items = tpList(bank, cp, tingkat, sem, match)
       setList(items.map((d, i) => ({ kode: `TP${i + 1}`, deskripsi: d, sumber: 'bank' as const })))
-      setInfo(`${items.length} TP diambil dari bank (${match}). Hapus yang tidak dipakai, lalu simpan.`)
+      setInfo(`${items.length} TP otomatis diambil dari bank (${match}). Ubah atau hapus yang tidak dipakai, lalu tekan Simpan.`)
     } catch { setInfo('Bank TP belum bisa dimuat. Periksa koneksi.') }
   }
+  autoBank.current = fromBank
+
   const save = async (link: boolean) => {
     const clean = list.filter(t => t.deskripsi.trim()).map((t, i) => ({ ...t, kode: `TP${i + 1}` }))
     await saveTpList(kelasId, data.periode, mapelId!, clean)

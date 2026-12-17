@@ -31,7 +31,7 @@
 [data-theme="dark"] [style*="background: rgb(231, 246, 245)"] { background: #0f2e2c !important; }
 [data-theme="dark"] [style*="background: rgb(254, 242, 242)"] { background: #3b1116 !important; }
 [data-theme="dark"] [style*="color: rgb(13, 122, 138)"] { color: #5eead4 !important; }
-[data-theme="dark"] button:has(> svg.lucide-x) { background: #3b1116; color: #fda4af; }
+[data-theme="dark"] button:has(> svg.lucide-x:only-child) { background: #3b1116; color: #fda4af; }
 [data-theme="dark"] .text-red-600, [data-theme="dark"] .text-red-700, [data-theme="dark"] .text-red-800, [data-theme="dark"] .text-red-900, [data-theme="dark"] .text-red-950 { color: var(--color-red-300); }
 [data-theme="dark"] .hover\:text-red-600:hover, [data-theme="dark"] .hover\:text-red-700:hover, [data-theme="dark"] .hover\:text-red-800:hover { color: var(--color-red-200); }
 [data-theme="dark"] .text-orange-600, [data-theme="dark"] .text-orange-700, [data-theme="dark"] .text-orange-800, [data-theme="dark"] .text-orange-900, [data-theme="dark"] .text-orange-950 { color: var(--color-orange-300); }
