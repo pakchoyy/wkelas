@@ -47,3 +47,11 @@ test('hitung satu mapel mode C dan analisis', () => {
   const none = hitungMapel([s(50), s(70)], { ...cfg, mode: 'A' })
   assert.deepEqual(none.rows.map(r => r.final), [50, 70])
 })
+
+import { cfgMapel as _cfgMapel, DEFAULT_CFG as _D, hitungMapel as _hm } from '../src/shared/katrol-rapor.ts'
+test('KKTP dan rentang khusus per mapel', () => {
+  const cfg = { ..._D, mode: 'C', metode: 'minmax', hmin: 75, hmax: 95, perMapel: { '7': { kktp: 70, hmin: 70, hmax: 90 } } }
+  const m = _cfgMapel(cfg, 7), u = _cfgMapel(cfg, 8)
+  assert.deepEqual([m.kktp, m.hmin, m.hmax, u.kktp, u.hmin, u.hmax], [70, 70, 90, 75, 75, 95])
+  assert.equal(_cfgMapel({ ...cfg, perMapel: { '7': { hmin: 90, hmax: 80 } } }, 7).hmax, 95)
+})

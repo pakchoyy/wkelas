@@ -20,6 +20,8 @@ export type KatrolCfg = {
   lvl: { 1: number; 2: number; 3: number; 4: number }
   desimal: 0 | 1
   rankMode: 'sama' | 'urut'
+  // Pengaturan khusus per mapel (kosong = ikut pengaturan umum).
+  perMapel?: Record<string, { kktp?: number | null; hmin?: number | null; hmax?: number | null }>
 }
 
 export const DEFAULT_CFG: KatrolCfg = {
@@ -155,4 +157,12 @@ export function analisis(rows: BarisHasil[]) {
   const avg = (a: number[]) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null
   const tuntas = rows.filter(r => r.tuntas === true).length
   return { rataAsli: avg(asli), rataRapor: avg(fin), tertinggi: fin.length ? Math.max(...fin) : null, terendah: fin.length ? Math.min(...fin) : null, tuntas, belum: rows.filter(r => r.tuntas === false).length, persen: fin.length ? Math.round(tuntas / fin.length * 100) : null }
+}
+
+/** Pengaturan untuk satu mapel: KKTP dan rentang khusus bila diisi. */
+export function cfgMapel(cfg: KatrolCfg, mapelId: number | string): KatrolCfg {
+  const o = cfg.perMapel?.[String(mapelId)]
+  if (!o) return cfg
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100
+  return { ...cfg, kktp: ok(o.kktp) ? o.kktp : cfg.kktp, hmin: ok(o.hmin) ? o.hmin : cfg.hmin, hmax: ok(o.hmax) && (!ok(o.hmin) || o.hmax >= o.hmin) ? o.hmax : cfg.hmax }
 }

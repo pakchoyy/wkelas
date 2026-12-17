@@ -6,7 +6,7 @@ import Modal from '../../../components/Modal'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardCopy, Download, FileSpreadsheet, Plus, Sparkles, TrendingUp, Upload } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
 import { loadKatrol, saveKatrolState, simpanPredikat, saveNilai, tambahKolomHarian, pastikanUjian, pakaiSebagaiNilaiRapor, type KatrolData, type KatrolState } from '../../../../lib/katrol-storage'
-import { KOMPONEN, analisis, bulatkanBobot, hitungMapel, totalBobot, angka, type KatrolCfg, type Komponen, type Metode, type ModeKatrol, type SiswaInput } from '../../../../shared/katrol-rapor'
+import { KOMPONEN, analisis, bulatkanBobot, cfgMapel, hitungMapel, totalBobot, angka, type KatrolCfg, type Komponen, type Metode, type ModeKatrol, type SiswaInput } from '../../../../shared/katrol-rapor'
 import { ListSkeleton } from '../../../components/PageSkeleton'
 import ScrollHint from '../../../components/ScrollHint'
 
@@ -75,7 +75,7 @@ function KatrolKelas({ kelasId }: { kelasId: number }) {
   const hasil = useMemo(() => {
     const m = new Map<number, ReturnType<typeof hitungMapel>>()
     if (!cfg) return m
-    for (const [id, rows] of inputs) m.set(id, hitungMapel(rows, cfg))
+    for (const [id, rows] of inputs) m.set(id, hitungMapel(rows, cfgMapel(cfg, id)))
     return m
   }, [inputs, cfg])
   const adaNilai = [...hasil.values()].some(h => h.rows.some(r => r.final !== null))
@@ -287,6 +287,7 @@ function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolD
   return <div className="space-y-3">
     <ScrollHint className="-mx-1 px-1 pb-1 [scrollbar-width:none]"><div className="flex w-max gap-2">{data.mapel.map(m => <button key={m.mapel.id} type="button" aria-pressed={m.mapel.id === mapelId} onClick={() => setSt(s => s && ({ ...s, mapelAktif: m.mapel.id }))} className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-bold ${m.mapel.id === mapelId ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}>{m.mapel.nama}</button>)}
       <Link to="/aktivitas/mapel" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-dashed border-slate-300 px-4 text-sm font-bold text-teal-800"><Plus size={15}/>Mapel</Link></div></ScrollHint>
+    <KhususMapel cfg={cfg} mapelId={mk.mapel.id!} nama={mk.mapel.nama} setSt={setSt}/>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {[['Siswa', String(data.siswa.length)], ['Rata-rata', `${fmt(a.rataAsli)} → ${fmt(a.rataRapor)}`], ['Tuntas', `${a.tuntas}/${h.rows.filter(r => r.final !== null).length}`], ['Tertinggi/terendah', `${fmt(a.tertinggi)} / ${fmt(a.terendah)}`]].map(([k, v]) => <div key={k} className="rounded-xl border border-slate-200 bg-white p-2.5"><p className="text-xs text-slate-500">{k}</p><p className="tabular font-extrabold text-slate-900">{v}</p></div>)}
     </div>
@@ -418,4 +419,30 @@ async function exportExcel(data: KatrolData, hasil: Map<number, ReturnType<typeo
   const metodeLabel = { minmax: `Atur terendah & tertinggi (${cfg.hmin}–${cfg.hmax})`, tambah: `Tambah ${cfg.poin} poin`, kktp: 'Naikkan ke KKTP', akar: 'Rumus akar' }[cfg.metode]
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Pengaturan', 'Nilai'], ['KKTP', cfg.kktp], ['Predikat A/B/C', `${cfg.predikat.A}/${cfg.predikat.B}/${cfg.predikat.C}`], ...KOMPONEN.filter(([k]) => cfg.pakai[k]).map(([k, n]) => [`Bobot ${n}`, `${cfg.bobotPersen[k]}%`]), ['Nilai kosong dibagi ke nilai lain', cfg.normal ? 'Ya' : 'Tidak'], ['Katrol', modeLabel], ...(cfg.mode !== 'A' ? [['Cara menaikkan', metodeLabel], ['Nilai tidak boleh turun', cfg.jagaTurun ? 'Ya' : 'Tidak']] : []), ['Kehadiran', cfg.hadirMode === 'pertemuan' ? `Dari ${cfg.pertemuan} pertemuan` : `Potong poin S${cfg.pS}/I${cfg.pI}/A${cfg.pA}`], ['Pembulatan', cfg.desimal ? '1 desimal' : 'Bulat'], ['Peringkat', cfg.rankMode === 'sama' ? 'Nilai sama = peringkat sama' : 'Diurutkan ASAS lalu harian']]), 'Pengaturan')
   XLSX.writeFile(wb, `Katrol-${data.kelas.nama_kelas.replace(/[^\w]+/g, '-')}.xlsx`)
+}
+
+// KKTP dan rentang nilai yang berbeda untuk satu mapel (seperti Katrol Nilai BGY v26.2x).
+function KhususMapel({ cfg, mapelId, nama, setSt }: { cfg: KatrolCfg; mapelId: number; nama: string; setSt: React.Dispatch<React.SetStateAction<KatrolState | null>> }) {
+  const o = cfg.perMapel?.[String(mapelId)] || {}
+  const aktif = o.kktp != null || o.hmin != null || o.hmax != null
+  const ubah = (patch: { kktp?: number | null; hmin?: number | null; hmax?: number | null } | null) => setSt(s => {
+    if (!s) return s
+    const per = { ...(s.cfg.perMapel || {}) }
+    if (patch === null) delete per[String(mapelId)]; else per[String(mapelId)] = { ...per[String(mapelId)], ...patch }
+    return { ...s, cfg: { ...s.cfg, perMapel: per } }
+  })
+  const num = (v: string) => { const n = angka(v); return n === null ? null : Math.max(0, Math.min(100, n)) }
+  return <details className="rounded-xl border border-slate-200 bg-white p-3" open={aktif}>
+    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
+      <span>Pengaturan khusus {nama}{aktif && <span className="ml-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs text-amber-950">Aktif</span>}</span><ChevronDown size={16} aria-hidden="true"/>
+    </summary>
+    <p className="mt-1 text-xs text-slate-600">Isi bila KKTP atau rentang nilai mapel ini beda dari pengaturan umum (KKTP {cfg.kktp}, rentang {cfg.hmin}–{cfg.hmax}). Kosongkan untuk ikut umum.</p>
+    <div className="mt-2 grid grid-cols-3 gap-2">
+      <label className="text-xs font-semibold text-slate-700">KKTP mapel ini<input inputMode="numeric" defaultValue={o.kktp ?? ''} key={`k${mapelId}${o.kktp}`} placeholder={String(cfg.kktp)} onBlur={e => ubah({ kktp: num(e.target.value) })} className="field tabular mt-1"/></label>
+      <label className="text-xs font-semibold text-slate-700">Nilai terendah<input inputMode="numeric" defaultValue={o.hmin ?? ''} key={`a${mapelId}${o.hmin}`} placeholder={String(cfg.hmin)} disabled={cfg.metode !== 'minmax'} onBlur={e => ubah({ hmin: num(e.target.value) })} className="field tabular mt-1"/></label>
+      <label className="text-xs font-semibold text-slate-700">Nilai tertinggi<input inputMode="numeric" defaultValue={o.hmax ?? ''} key={`b${mapelId}${o.hmax}`} placeholder={String(cfg.hmax)} disabled={cfg.metode !== 'minmax'} onBlur={e => ubah({ hmax: num(e.target.value) })} className="field tabular mt-1"/></label>
+    </div>
+    {cfg.metode !== 'minmax' && <p className="mt-1 text-xs text-slate-500">Rentang khusus hanya dipakai pada cara katrol "rentang terendah–tertinggi".</p>}
+    {aktif && <button type="button" onClick={() => ubah(null)} className="mt-2 min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Kembali ke pengaturan umum</button>}
+  </details>
 }
