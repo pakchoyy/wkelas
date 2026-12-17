@@ -8,6 +8,7 @@ import { ensureIdentitasFields, kokurikulerOtomatis, linkTpColumns, loadRapor, r
 import { DPL, LABEL_KOK, aspekKey, deskripsiAspek, cocokkanImpor, persen, type CapaianKokurikuler, statistikMapel, validKktp, type RaporSetting } from '../../../../shared/rapor'
 import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../../../shared/tp-bank'
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
+import { EKSKUL_LIST, TEMA_KOKURIKULER, deskripsiEkskul } from '../../../../shared/ekskul-deskripsi'
 import RaporCetak from './RaporCetak'
 import ProgressRing from '../../../components/ProgressRing'
 import { showUndo } from '../../../components/UndoToast'
@@ -429,17 +430,37 @@ function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: nu
     else await db.ekskul_nilai.add({ kelas_id: kelasId, siswa_id: siswaId, ekskul_id: ekskulId!, periode: data.periode, ...patch, updated_at: now() })
     done('Tersimpan.')
   }
+  const eks = data.ekskul.find(e => e.id === ekskulId)
+  const tingkat = Number(data.kelas.tingkat) || 3
+  const auto = (siswaNama: string, idx: number, pred: string) => deskripsiEkskul(eks?.nama || '', pred, siswaNama, idx, tingkat)
+  // Pilih predikat: keterangan terisi otomatis bila masih kosong atau masih teks otomatis sebelumnya.
+  const pilihPredikat = async (r: RaporData['rows'][number], idx: number, n: any, pred: string) => {
+    const lama = n?.deskripsi || '', otomatisLama = n?.predikat ? auto(r.siswa.nama, idx, n.predikat) : ''
+    const patch: any = { predikat: pred || null }
+    if (pred && (!lama || lama === otomatisLama)) patch.deskripsi = auto(r.siswa.nama, idx, pred)
+    await setNilai(r.siswa.id!, patch)
+  }
+  const isiSemua = async () => {
+    let c = 0
+    for (const [idx, r] of data.rows.entries()) {
+      const n = data.ekskulNilai.find(x => x.siswa_id === r.siswa.id && x.ekskul_id === ekskulId)
+      if (n?.predikat && !n.deskripsi) { await setNilai(r.siswa.id!, { deskripsi: auto(r.siswa.nama, idx, n.predikat) }); c++ }
+    }
+    done(c ? `${c} keterangan disusun otomatis.` : 'Semua siswa yang ikut sudah punya keterangan.')
+  }
   return <div className="space-y-3">
+    <datalist id="daftar-ekskul">{EKSKUL_LIST.map(e => <option key={e.key} value={e.nama}/>)}</datalist>
     <section className={`${card} flex flex-wrap items-end gap-2`}>
-      <label className={`${label} min-w-0 flex-1`}>Tambah ekstrakurikuler<input value={nama} placeholder="Pramuka" onChange={e => setNama(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void add() }} className="field mt-1.5"/></label>
+      <label className={`${label} min-w-0 flex-1`}>Tambah ekstrakurikuler<input list="daftar-ekskul" value={nama} placeholder="Pramuka" onChange={e => setNama(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void add() }} className="field mt-1.5"/></label>
       <button type="button" onClick={() => void add()} className={primary}><Plus size={16}/>Tambah</button>
     </section>
     {!!data.ekskul.length && <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-slate-700">Ekstrakurikuler:</span>{data.ekskul.map(e => <span key={e.id} className="inline-flex items-center gap-1"><button type="button" aria-pressed={e.id === ekskulId} onClick={() => setEkskulId(e.id!)} className={`min-h-11 rounded-xl border px-3 text-left text-sm font-bold ${e.id === ekskulId ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-slate-700'}`}>{e.nama}</button><button type="button" aria-label={`Hapus ${e.nama}`} onClick={() => setHapus(e)} className="grid size-11 place-items-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={16}/></button></span>)}</div>}
     <ConfirmDialog open={!!hapus} title="Hapus ekstrakurikuler?" message={hapus ? `Ekstrakurikuler "${hapus.nama}" beserta nilai ${data.ekskulNilai.filter(n => n.ekskul_id === hapus.id).length} siswa akan dihapus.` : ''} onCancel={() => setHapus(null)} onConfirm={() => { const h = hapus!; setHapus(null); void remove(h.id!) }}/>
-    {ekskulId && <ul className="space-y-2">{data.rows.map(r => { const n = data.ekskulNilai.find(x => x.siswa_id === r.siswa.id && x.ekskul_id === ekskulId); return <li key={`${r.siswa.id}-${ekskulId}`} className={`${card} grid gap-2 md:grid-cols-[200px_120px_1fr]`}>
+    {ekskulId && <div className="flex flex-wrap items-center gap-2"><p className="min-w-0 flex-1 text-sm text-slate-600">Pilih predikat, keterangan tersusun otomatis dan tetap bisa diubah.</p><button type="button" onClick={() => void isiSemua()} className={secondary}><Sparkles size={16}/>Isi keterangan yang kosong</button></div>}
+    {ekskulId && <ul className="space-y-2">{data.rows.map((r, idx) => { const n = data.ekskulNilai.find(x => x.siswa_id === r.siswa.id && x.ekskul_id === ekskulId); return <li key={`${r.siswa.id}-${ekskulId}`} className={`${card} grid gap-2 md:grid-cols-[200px_120px_1fr]`}>
       <p className="font-bold text-slate-900">{r.siswa.nama}</p>
-      <select aria-label={`Predikat ${r.siswa.nama}`} value={n?.predikat || ''} onChange={e => void setNilai(r.siswa.id!, { predikat: e.target.value || null })} className="field"><option value="">Tidak ikut</option>{['A', 'B', 'C', 'D'].map(p => <option key={p}>{p}</option>)}</select>
-      <input aria-label={`Keterangan ${r.siswa.nama}`} defaultValue={n?.deskripsi || ''} placeholder="Keterangan, mis. Aktif dan disiplin dalam latihan" onBlur={e => { if ((n?.deskripsi || '') !== e.target.value) void setNilai(r.siswa.id!, { deskripsi: e.target.value.trim() || null }) }} className="field"/>
+      <select aria-label={`Predikat ${r.siswa.nama}`} value={n?.predikat || ''} onChange={e => void pilihPredikat(r, idx, n, e.target.value)} className="field"><option value="">Tidak ikut</option>{['A', 'B', 'C', 'D'].map(p => <option key={p}>{p}</option>)}</select>
+      <textarea key={n?.deskripsi || ''} rows={2} aria-label={`Keterangan ${r.siswa.nama}`} defaultValue={n?.deskripsi || ''} placeholder="Pilih predikat untuk mengisi otomatis" onBlur={e => { if ((n?.deskripsi || '') !== e.target.value) void setNilai(r.siswa.id!, { deskripsi: e.target.value.trim() || null }) }} className="field"/>
     </li> })}</ul>}
   </div>
 }
@@ -503,7 +524,7 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
   return <div className="space-y-3">
     {!formOpen && data.kegiatan.length > 0 ? <button type="button" onClick={() => setFormOpen(true)} className={secondary}><Plus size={16}/>Tambah kegiatan</button> : <section className={card}><h3 className="font-extrabold text-slate-900">Tambah kegiatan</h3>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className={label}>Tema<input value={form.tema} placeholder="Hidup Sehat" onChange={e => setForm({ ...form, tema: e.target.value })} className="field mt-1.5"/></label>
+        <label className={label}>Tema<input list="tema-kokurikuler" value={form.tema} placeholder="Pilih atau ketik tema" onChange={e => { const t = TEMA_KOKURIKULER.find(x => x.n === e.target.value); setForm({ ...form, tema: e.target.value, ...(t && !form.tujuan ? { tujuan: t.v.charAt(0).toUpperCase() + t.v.slice(1) } : {}) }) }} className="field mt-1.5"/><datalist id="tema-kokurikuler">{TEMA_KOKURIKULER.map(t => <option key={t.n} value={t.n}/>)}</datalist></label>
         <label className={label}>Nama kegiatan<input value={form.nama} placeholder="Gerakan 7 Kebiasaan Anak Indonesia Hebat" onChange={e => setForm({ ...form, nama: e.target.value })} className="field mt-1.5"/></label>
         <label className={`${label} sm:col-span-2`}>Tujuan singkat (dipakai di deskripsi)<input value={form.tujuan} placeholder="Memahami manfaat berolahraga" onChange={e => setForm({ ...form, tujuan: e.target.value })} className="field mt-1.5"/></label>
       </div>
