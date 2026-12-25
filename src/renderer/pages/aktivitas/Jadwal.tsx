@@ -328,7 +328,7 @@ export default function Jadwal() {
                 <button type="button" onClick={async () => { if (editId) { setConfirmDeleteId(editId); return } setShowForm(false) }}
                   className="rounded-xl px-4 py-2 text-sm font-semibold text-red-600 border border-red-200" style={{ background: '#fef2f2' }}>
                   <Trash2 size={14} className="inline mr-1" />{editId ? 'Hapus' : 'Batal'}</button>
-                <button type="submit" className="rounded-xl px-6 py-2 text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, #0ea5a0, #0d7a8a)' }}>Simpan</button>
+                <button type="submit" className="rounded-xl px-6 py-2 text-sm font-semibold text-white" style={{ background: '#0b5394' }}>Simpan</button>
               </div>
             </form>
         </Modal>

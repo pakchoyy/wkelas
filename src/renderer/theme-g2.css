@@ -102,7 +102,7 @@
 [data-ui="g2"][data-theme="dark"] :is(p, div).border-dashed { border-color: #3a3c44 !important; }
 
 /* Komponen keadaan kosong: warna ilustrasi ikut tema */
-.empty-state { --empty-ink: #1e293b; --empty-soft: #e2e8f0; --empty-acc: #0f766e; --empty-sun: #fef3c7; }
+.empty-state { --empty-ink: #1e293b; --empty-soft: #e2e8f0; --empty-acc: #0b5394; --empty-sun: #fef3c7; }
 [data-ui="g2"] .empty-state { --empty-ink: #111; --empty-soft: #dbe8f5; --empty-acc: #0b5394; --empty-sun: #fff0c2; }
 [data-theme="dark"] .empty-state { --empty-ink: #e2e8f0; --empty-soft: #243044; --empty-sun: #4a3b12; }
 [data-ui="g2"][data-theme="dark"] .empty-state { --empty-ink: #f1f2f4; --empty-soft: #2f3644; --empty-acc: #7cb4ff; }

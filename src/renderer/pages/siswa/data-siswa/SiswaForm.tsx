@@ -105,7 +105,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
             aria-label="Nama siswa"
             value={form.nama}
             onChange={(e) => setForm({ ...form, nama: e.target.value })}
-            className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+            className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
             style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
             required
           />
@@ -118,7 +118,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
               aria-label="NIS"
               value={form.nis}
               onChange={(e) => setForm({ ...form, nis: e.target.value })}
-              className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+              className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
               style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
             />
           </div>
@@ -128,7 +128,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
               aria-label="Jenis kelamin"
               value={form.jenis_kelamin}
               onChange={(e) => setForm({ ...form, jenis_kelamin: e.target.value })}
-              className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+              className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
               style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
             >
               <option value="">-</option>
@@ -149,7 +149,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
                 aria-label={f.nama_field}
                 value={custom[f.id] || ''}
                 onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
-                className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+                className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
                 style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
               >
                 <option value="">-</option>
@@ -163,7 +163,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
                 aria-label={f.nama_field}
                 value={custom[f.id] || ''}
                 onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
-                className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+                className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
                 style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
               />
             ) : (
@@ -172,7 +172,7 @@ export default function SiswaForm({ siswa, fields, kelasId, onClose, onSaved }: 
                 aria-label={f.nama_field}
                 value={custom[f.id] || ''}
                 onChange={(e) => setCustom({ ...custom, [f.id]: e.target.value })}
-                className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+                className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2.5 text-base lg:text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
                 style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
               />
             )}

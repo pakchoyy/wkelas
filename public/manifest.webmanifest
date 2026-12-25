@@ -46,21 +46,21 @@
   "prefer_related_applications": false,
   "screenshots": [
     {
-      "src": "/screenshots/beranda-hp.png",
+      "src": "/screenshots/beranda-hp.png?v=biru",
       "sizes": "540x1080",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Beranda: ringkasan kelas hari ini"
     },
     {
-      "src": "/screenshots/presensi-hp.png",
+      "src": "/screenshots/presensi-hp.png?v=biru",
       "sizes": "540x1080",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Presensi harian siswa"
     },
     {
-      "src": "/screenshots/beranda-laptop.png",
+      "src": "/screenshots/beranda-laptop.png?v=biru",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",

@@ -25,7 +25,7 @@ export function applyTheme(pref = readTheme()) {
   const theme = resolved(pref), ui = readUi()
   document.documentElement.dataset.theme = theme
   if (ui === 'g2') document.documentElement.dataset.ui = 'g2'; else delete document.documentElement.dataset.ui
-  const warna = ui === 'g2' ? (theme === 'dark' ? '#232428' : '#0b5394') : theme === 'dark' ? '#0b1220' : '#0d7a8a'
+  const warna = ui === 'g2' ? (theme === 'dark' ? '#232428' : '#0b5394') : theme === 'dark' ? '#0b1220' : '#0b5394'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', warna)
 }
 

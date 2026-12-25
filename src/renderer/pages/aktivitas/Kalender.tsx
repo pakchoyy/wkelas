@@ -126,7 +126,7 @@ function KalenderKelas({kelasId}: {kelasId:number}) {
             <button aria-pressed={view==='grid'} onClick={()=>setView('grid')} className={`min-h-11 rounded-lg px-4 py-2 text-sm font-bold ${view==='grid'?'bg-white text-teal-700 shadow-sm':'text-slate-500'}`}>Grid</button>
             <button aria-pressed={view==='daftar'} onClick={()=>setView('daftar')} className={`min-h-11 rounded-lg px-4 py-2 text-sm font-bold ${view==='daftar'?'bg-white text-teal-700 shadow-sm':'text-slate-500'}`}>Daftar</button>
           </div>
-          <button onClick={() => {setFormError('');setEditId(null);setForm({ tanggal_mulai: todayISO(), tanggal_selesai: '', judul: '', jenis: 'kegiatan', deskripsi: '' });setShowForm(true)}} className="min-h-11 flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, #0ea5a0, #0d7a8a)' }}><Plus size={16} /> Tambah</button>
+          <button onClick={() => {setFormError('');setEditId(null);setForm({ tanggal_mulai: todayISO(), tanggal_selesai: '', judul: '', jenis: 'kegiatan', deskripsi: '' });setShowForm(true)}} className="min-h-11 flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white" style={{ background: '#0b5394' }}><Plus size={16} /> Tambah</button>
         </div>
       </div>
       <details className="group mb-4 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-sm leading-5 text-teal-900"><summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden"><Info size={16} className="shrink-0 text-teal-600"/><span className="flex-1">Ketuk tanggal untuk melihat atau menambah agenda.</span><span className="text-xs font-bold text-teal-800 underline underline-offset-2 group-open:hidden">Selengkapnya</span></summary><p className="mt-1 pb-1 pl-6 text-teal-800">Libur Nasional/Sekolah membuat presensi tidak muncul. KTS dan Kegiatan Puasa tetap masuk sekolah, tetapi tidak dihitung hari efektif. Hari Pengganti dihitung sebagai hari belajar tambahan.</p></details>
@@ -208,7 +208,7 @@ function KalenderKelas({kelasId}: {kelasId:number}) {
               <div><label className="text-xs font-medium text-gray-700 block mb-1">Deskripsi</label><textarea aria-label="Deskripsi kegiatan" value={form.deskripsi} onChange={(e) => setForm({ ...form, deskripsi: e.target.value })} rows={2} className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2 text-base lg:text-sm border" style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }} /></div>
               <div className="flex flex-wrap gap-3 justify-end pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="min-h-11 rounded-xl px-4 py-2 text-sm font-semibold border" style={{ borderColor: 'var(--border)' }}>Batal</button>
-                <button type="submit" className="min-h-11 rounded-xl px-6 py-2 text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, #0ea5a0, #0d7a8a)' }}>Simpan</button>
+                <button type="submit" className="min-h-11 rounded-xl px-6 py-2 text-sm font-semibold text-white" style={{ background: '#0b5394' }}>Simpan</button>
               </div>
             </form>
         </Modal>

@@ -108,7 +108,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
 
         <button
           onClick={() => { setEditField(null); resetForm(); setShowForm(true) }}
-          className="flex items-center gap-2 text-sm font-semibold text-[#0ea5a0] hover:underline"
+          className="flex items-center gap-2 text-sm font-semibold text-[#0b5394] hover:underline"
         >
           <Plus size={16} /> Tambah kolom baru
         </button>
@@ -129,7 +129,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
             </div>
             <button
               onClick={() => openEdit(f)}
-              className="p-1 hover:text-[#0ea5a0] transition-colors"
+              className="p-1 hover:text-[#0b5394] transition-colors"
               title="Edit"
             >
               <Pencil size={15} />
@@ -158,7 +158,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
             <input
               value={form.nama_field}
               onChange={(e) => setForm({ ...form, nama_field: e.target.value })}
-              className="w-full rounded-lg px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+              className="w-full rounded-lg px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
               style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
               required
             />
@@ -168,7 +168,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
             <select
               value={form.tipe}
               onChange={(e) => setForm({ ...form, tipe: e.target.value })}
-              className="w-full rounded-lg px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+              className="w-full rounded-lg px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
               style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
             >
               <option value="teks">Teks</option>
@@ -185,7 +185,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
                 value={form.pilihan}
                 onChange={(e) => setForm({ ...form, pilihan: e.target.value })}
                 placeholder={"Islam\nKristen\nKatolik\nHindu\nBuddha"}
-                className="w-full rounded-lg px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-[#0ea5a0]/30"
+                className="w-full rounded-lg px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-[#0b5394]/30"
                 style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}
               />
             </div>
