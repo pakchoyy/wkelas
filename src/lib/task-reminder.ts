@@ -33,5 +33,5 @@ export async function notifyDueTasks() {
   localStorage.setItem(LAST, today)
   if (!summary) return
   const registration = await navigator.serviceWorker.ready
-  await registration.showNotification(summary.title, { body: summary.body, tag: 'bgy-tugas', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/#/aktivitas/todo' } })
+  await registration.showNotification(summary.title, { body: summary.body, tag: 'bgy-tugas', icon: '/icons/icon-192.png?v=biru', badge: '/icons/icon-192.png?v=biru', data: { url: '/#/aktivitas/todo' } })
 }

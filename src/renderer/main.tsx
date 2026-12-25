@@ -27,6 +27,17 @@ if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) 
 // Minta penyimpanan permanen supaya browser/HP tidak menghapus data guru saat ruang penyimpanan menipis.
 try { void navigator.storage?.persist?.() } catch { /* tidak didukung */ }
 
+// Aplikasi terpasang: tahan layar pembuka (logo + nama) sekitar 1 detik, sekali tiap dibuka, supaya sempat terbaca.
+const pembuka = document.querySelector<HTMLElement>('#root .boot')
+if (pembuka && matchMedia('(display-mode: standalone)').matches) {
+  const lapis = pembuka.cloneNode(true) as HTMLElement
+  lapis.setAttribute('aria-hidden', 'true')
+  lapis.style.cssText = 'z-index:9999;transition:opacity .25s'
+  document.body.append(lapis)
+  setTimeout(() => { lapis.style.opacity = '0' }, 1100)
+  setTimeout(() => lapis.remove(), 1400)
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

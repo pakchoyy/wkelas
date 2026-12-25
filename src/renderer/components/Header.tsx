@@ -107,7 +107,7 @@ export default function Header(_props: {onOpenMenu: () => void; menuOpen:boolean
         }}
       >
         <div className="flex min-w-0 flex-1 select-none items-center gap-2" onClick={tapBrand}>
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-sm"><img src="/icons/logo-bgy-128.png" alt="" width={28} height={28} className="size-7 rounded-full object-contain" /></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-sm"><img src="/icons/logo-bgy-128.png?v=biru" alt="" width={28} height={28} className="size-7 rounded-full object-contain" /></span>
           <span className="min-w-0">
             <span className="block truncate text-white font-extrabold" style={{ fontSize: '0.95rem' }}>Wkelas<span className="hidden font-semibold text-white/80 sm:inline"> | Bantu Wali Kelas</span></span>
             <span className="block truncate text-xs font-semibold text-white/85 lg:hidden">{halaman || 'Bantu Wali Kelas'}</span>

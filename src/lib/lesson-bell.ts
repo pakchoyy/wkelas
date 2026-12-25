@@ -71,7 +71,7 @@ export async function checkBell(kelasId: number, now = new Date()) {
   if (bellNotifySupported() && Notification.permission === 'granted') {
     try {
       const reg = await navigator.serviceWorker.ready
-      await reg.showNotification(msg.title, { body: msg.body, tag: 'bgy-jam', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/#/aktivitas/jurnal' } })
+      await reg.showNotification(msg.title, { body: msg.body, tag: 'bgy-jam', icon: '/icons/icon-192.png?v=biru', badge: '/icons/icon-192.png?v=biru', data: { url: '/#/aktivitas/jurnal' } })
     } catch { /* pengingat di layar tetap tampil */ }
   }
 }

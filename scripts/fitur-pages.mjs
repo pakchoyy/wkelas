@@ -153,13 +153,13 @@ const head = ({ title, desc, path, img = '/screenshots/beranda-laptop.png', ld }
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${SITE}${img}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=biru">
 <link rel="stylesheet" href="/fitur/fitur.css">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
-  <a class="brand" href="/fitur/"><img src="/icons/icon-192.png" alt="" width="32" height="32">BGY Wali Kelas</a>
+  <a class="brand" href="/fitur/"><img src="/icons/icon-192.png?v=biru" alt="" width="32" height="32">BGY Wali Kelas</a>
   <a class="btn btn-light" href="${APP}">Buka aplikasi</a>
 </div></header>
 `
