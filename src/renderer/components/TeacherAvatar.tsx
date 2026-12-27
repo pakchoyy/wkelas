@@ -2,21 +2,31 @@ import { useEffect, useState } from 'react'
 import { initials, type AvatarKind } from '../../shared/avatar'
 
 // Avatar ilustrasi gaya "Notionists" (DiceBear, lisensi CC0) dibuat dari nama, tanpa internet.
-const cache = new Map<string, string>()
+// Hasilnya disimpan di perangkat, jadi library (114 KB) hanya diunduh saat nama atau gaya berganti.
+const SIMPAN = 'bgy-avatar-'
 type Gaya = 'ilustrasi' | 'lorelei' | 'peeps'
 const muat = (g: Gaya) => g === 'lorelei' ? import('@dicebear/lorelei') : g === 'peeps' ? import('@dicebear/open-peeps') : import('@dicebear/notionists')
+function baca(gaya: Gaya, seed: string): string {
+  try { const v = JSON.parse(localStorage.getItem(SIMPAN + gaya) || 'null'); return v?.seed === seed && typeof v.uri === 'string' ? v.uri : '' } catch { return '' }
+}
+// Tunggu halaman tenang dulu supaya unduhan ini tidak berebut dengan isi halaman.
+const senggang = () => new Promise<void>(ok => { if (window.requestIdleCallback) window.requestIdleCallback(() => ok(), { timeout: 3000 }); else setTimeout(ok, 1000) })
 function IlustrasiAvatar({ name, size, gaya = 'ilustrasi' }: { name?: string | null; size: number; gaya?: Gaya }) {
-  const seed = (name || 'Guru').trim() || 'Guru', key = `${gaya}|${seed}`
-  const [src, setSrc] = useState(() => cache.get(key) || '')
+  const seed = (name || 'Guru').trim() || 'Guru'
+  const [src, setSrc] = useState(() => baca(gaya, seed))
   useEffect(() => {
-    if (cache.has(key)) { setSrc(cache.get(key)!); return }
+    const ada = baca(gaya, seed)
+    if (ada) { setSrc(ada); return }
     let off = false
-    void Promise.all([import('@dicebear/core'), muat(gaya)]).then(([core, style]) => {
+    void senggang().then(async () => {
+      if (off) return // nama sementara ("Profil") sudah berganti: jangan unduh, jangan timpa simpanan
+      const [core, style] = await Promise.all([import('@dicebear/core'), muat(gaya)])
       const uri = core.createAvatar(style as never, { seed, backgroundColor: ['dbe7f3', 'e3eef8', 'fde2e4', 'fff1c7'] }).toDataUri()
-      cache.set(key, uri); if (!off) setSrc(uri)
+      try { localStorage.setItem(SIMPAN + gaya, JSON.stringify({ seed, uri })) } catch { /* penuh: dibuat ulang kunjungan berikutnya */ }
+      if (!off) setSrc(uri)
     }).catch(() => {})
     return () => { off = true }
-  }, [key, gaya, seed])
+  }, [gaya, seed])
   return src
     ? <img src={src} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-full bg-[#e3eef8]" />
     : <span aria-hidden="true" style={{ width: size, height: size }} className="block shrink-0 rounded-full bg-[#e3eef8]" />

@@ -162,3 +162,22 @@ test('API filters grades by active period and blocks edits from stale tabs',asyn
   await saveClassPeriod(db,old)
   assert.equal((await api.nilai.getAll(1,[1]))['1-1'],85)
 })
+test('fast path writes nothing when periods are ready, and still catches late old columns',async t => {
+  const db = await fixture(t); await ensureGradePeriods(db)
+  const before = await db.pengaturan.toArray()
+  let writes = 0
+  db.pengaturan.hook('creating',() => {writes++}); db.penilaian_kolom.hook('updating',() => {writes++})
+  await ensureGradePeriods(db)
+  assert.equal(writes,0); assert.deepEqual(await db.pengaturan.toArray(),before)
+  // Kolom lama masuk belakangan (sinkron atau pulihkan dari tab lain) tetap dicap.
+  const late = await db.penilaian_kolom.add({mata_pelajaran_id:1,label:'Lama'})
+  await ensureGradePeriods(db)
+  assert.equal((await db.penilaian_kolom.get(late)).periode,'2026/2027:1')
+  // Kelas baru dapat penanda dan bobot.
+  await db.kelas.add({id:9,nama_kelas:'6A',tingkat:'6',tahun_ajaran:'2026/2027',semester:1,guru_id:1})
+  await ensureGradePeriods(db)
+  assert.equal((await db.pengaturan.get('nilai_periode_awal_9')).value,'2026/2027:1')
+  // Kolom yatim tidak memicu penulisan terus-menerus.
+  await db.penilaian_kolom.add({mata_pelajaran_id:999,label:'Yatim'}); writes = 0
+  await ensureGradePeriods(db); assert.equal(writes,0)
+})

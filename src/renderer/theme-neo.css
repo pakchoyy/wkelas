@@ -1,0 +1,122 @@
+/* Gaya komponen "Neo samudra": garis hitam, bayangan kotak, biru samudra; gelapnya abu arang.
+   Warna dasarnya ada di globals.css (terang) dan theme-dark.css (gelap). Awalan :root menjaga aturan ini menang atas kelas Tailwind. */
+:root:not([data-theme="dark"]) { --color-slate-50: #fafafa; --color-slate-100: #f3f3f3; }
+:root:not([data-theme="dark"]) .border-slate-200 { border-color: #111; }
+/* Header biru samudra bergaris hitam */
+:root .app-header { background: #0b5394 !important; color: #fff; border-bottom: 2px solid #111; box-shadow: none !important; }
+/* Kartu: garis hitam tegas + bayangan kotak */
+:root :is(section, article, div, details, li).bg-white.border,
+:root :is(section, article, div, details).rounded-2xl.border { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; border-radius: 14px; }
+:root .divide-slate-100 > * + * { border-color: #e5e5e5; }
+/* Tombol utama biru samudra, garis dan bayangan hitam */
+:root :is(button, a).bg-teal-700, :root .action-primary { background: #0b5394 !important; color: #fff !important; border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+:root :is(button, a).bg-teal-700:active, :root .action-primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111; }
+/* Tombol sekunder bergaris */
+:root button.border, :root a.border { border-color: #111; }
+/* Kolom isian */
+:root .field { background: #fff; border: 2px solid #111; }
+/* Navigasi bawah & sidebar: item aktif biru pucat */
+:root .mobile-navigation { border-top: 2px solid #111; }
+:root .bg-\[var\(--accent-soft\)\] { background: #dbe8f5 !important; }
+/* Kartu sapaan Beranda */
+:root .dashboard-hero { background: #0b5394 !important; color: #fff !important; border: 2px solid #111; box-shadow: 4px 4px 0 #111; }
+:root .dashboard-hero, :root .dashboard-hero * { color: #fff !important; }
+:root .dashboard-hero :is(button, a).bg-white, :root .dashboard-hero .bg-white { background: #111 !important; color: #fff !important; }
+:root .dashboard-hero .bg-white * { color: #fff !important; }
+
+/* ===== Gelap "J": abu arang, aksen biru muda & koral, garis lembut ===== */
+:root[data-theme="dark"] .app-header { background: #232428 !important; color: #f1f2f4; border-bottom: 1px solid #3a3c44; }
+:root[data-theme="dark"] .app-header .text-white, :root[data-theme="dark"] .app-header .text-white\/80, :root[data-theme="dark"] .app-header .text-white\/90 { color: #f1f2f4 !important; }
+:root[data-theme="dark"] :is(section, article, div, details, li).bg-white.border,
+:root[data-theme="dark"] :is(section, article, div, details).rounded-2xl.border { border: 1px solid #3a3c44 !important; box-shadow: none; background: #26272c; }
+:root[data-theme="dark"] :is(button, a).bg-teal-700, :root[data-theme="dark"] .action-primary { background: #7cb4ff !important; color: #0f1530 !important; border-color: #7cb4ff; box-shadow: none; }
+:root[data-theme="dark"] .field { background: #1f2024; border: 1px solid #3a3c44; color: #f1f2f4; }
+:root[data-theme="dark"] .mobile-navigation { border-top: 1px solid #3a3c44; background: #232428; }
+:root[data-theme="dark"] .bg-\[var\(--accent-soft\)\] { background: #23314a !important; }
+:root[data-theme="dark"] .dashboard-hero { background: #7cb4ff !important; color: #0f1530 !important; border: 0; box-shadow: none; }
+:root[data-theme="dark"] .dashboard-hero, :root[data-theme="dark"] .dashboard-hero * { color: #0f1530 !important; }
+:root[data-theme="dark"] .dashboard-hero .bg-white { background: #0f1530 !important; }
+:root[data-theme="dark"] .dashboard-hero .bg-white * { color: #fff !important; }
+/* Lembar cetak (rapor, absen) tidak ikut gaya layar */
+:root .rapor-paper, :root .absen-paper { box-shadow: none; }
+:root .dashboard-hero .dashboard-primary, :root .dashboard-hero .dashboard-primary * { background-color: #fff !important; color: #0b5394 !important; }
+:root .dashboard-hero .dashboard-primary * { background-color: transparent !important; }
+:root .dashboard-hero .dashboard-primary { border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+:root[data-theme="dark"] .dashboard-hero .dashboard-primary { background-color: #0f1530 !important; box-shadow: none; border-color: #0f1530; }
+:root[data-theme="dark"] .dashboard-hero .dashboard-primary, :root[data-theme="dark"] .dashboard-hero .dashboard-primary * { color: #fff !important; }
+/* Tombol dan tab bersama */
+:root .action-primary { border-color: #111; }
+:root .action-mint, :root .action-teal { border: 2px solid #111; }
+:root .action-mint:hover, :root .action-teal:hover { border-color: #0b5394; background: #eef4fb; }
+:root :is(.tab-mint, .tab-teal)[aria-pressed="true"] { background: #0b5394 !important; color: #fff !important; border: 2px solid #111; box-shadow: 2px 2px 0 #111; }
+:root .text-emerald-700.bg-white, :root .bg-white.text-emerald-700 { color: #0b5394; }
+:root[data-theme="dark"] :is(.tab-mint, .tab-teal)[aria-pressed="true"] { background: #7cb4ff !important; color: #0f1530 !important; border-color: #7cb4ff; box-shadow: none; }
+:root[data-theme="dark"] .action-mint > svg, :root[data-theme="dark"] .action-teal > svg { color: #7cb4ff; }
+:root[data-theme="dark"] .action-mint, :root[data-theme="dark"] .action-teal { border: 1px solid #3a3c44; }
+
+/* Variasi supaya tidak putih semua: latar biru pucat, panel atas halaman putih, kartu sorotan biru muda */
+:root:not([data-theme="dark"]) .mobile-navigation { background: #ffffff; }
+:root:not([data-theme="dark"]) .app-layout aside, :root:not([data-theme="dark"]) aside.bg-white { background: #ffffff; border-right: 2px solid #111; }
+:root:not([data-theme="dark"]) :is(.bg-slate-50, .bg-slate-100) { background-color: #eef4fb; }
+:root:not([data-theme="dark"]) .bg-slate-200\/70 { background-color: #d6e4f3; }
+:root:not([data-theme="dark"]) h1 svg, :root:not([data-theme="dark"]) h2 > svg { color: #0b5394; }
+/* Variasi warna kartu ringkasan Beranda: biru, hijau muda (hadir), merah muda (tidak hadir), kuning (jurnal), langit (tugas) */
+:root:not([data-theme="dark"]) .dashboard-stats > :nth-child(1) { background: #dbe8f5 !important; }
+:root:not([data-theme="dark"]) .dashboard-stats > :nth-child(2) { background: #d7f2e1 !important; }
+:root:not([data-theme="dark"]) .dashboard-stats > :nth-child(3) { background: #fde0e3 !important; }
+:root:not([data-theme="dark"]) .dashboard-stats > :nth-child(4) { background: #fff0c2 !important; }
+:root:not([data-theme="dark"]) .dashboard-stats > :nth-child(5) { background: #dff1fd !important; }
+:root[data-theme="dark"] .dashboard-stats > :nth-child(1) { border-top: 4px solid #7cb4ff !important; }
+:root[data-theme="dark"] .dashboard-stats > :nth-child(2) { border-top: 4px solid #6ee7a8 !important; }
+:root[data-theme="dark"] .dashboard-stats > :nth-child(3) { border-top: 4px solid #fb8f9b !important; }
+:root[data-theme="dark"] .dashboard-stats > :nth-child(4) { border-top: 4px solid #fcd34d !important; }
+:root[data-theme="dark"] .dashboard-stats > :nth-child(5) { border-top: 4px solid #7dd3fc !important; }
+:root:not([data-theme="dark"]) .dashboard-stats > * svg { color: #0b5394; }
+/* Variasi kartu dalam grid (folder Ref Dokumen, menu, daftar kartu): warna lembut bergantian */
+:root:not([data-theme="dark"]) .grid > :is(a, button, article, div).bg-white.border:nth-child(4n+1) { background: #eef4fb !important; }
+:root:not([data-theme="dark"]) .grid > :is(a, button, article, div).bg-white.border:nth-child(4n+2) { background: #eefaf3 !important; }
+:root:not([data-theme="dark"]) .grid > :is(a, button, article, div).bg-white.border:nth-child(4n+3) { background: #fff8e1 !important; }
+:root:not([data-theme="dark"]) .grid > :is(a, button, article, div).bg-white.border:nth-child(4n) { background: #fdf0f2 !important; }
+:root :is(p, div).border-dashed { border-color: #111 !important; border-width: 2px; text-align: center; }
+:root[data-theme="dark"] :is(p, div).border-dashed { border-color: #3a3c44 !important; }
+
+/* Komponen keadaan kosong: warna ilustrasi ikut tema */
+:root .empty-state { --empty-ink: #111; --empty-soft: #dbe8f5; --empty-acc: #0b5394; --empty-sun: #fff0c2; }
+:root[data-theme="dark"] .empty-state { --empty-ink: #f1f2f4; --empty-soft: #2f3644; --empty-acc: #7cb4ff; --empty-sun: #4a3b12; --empty-bg: #1f2024; }
+/* Baris daftar bergantian biru-putih (Data Siswa, Perilaku, dll.) */
+:root:not([data-theme="dark"]) .divide-y > :nth-child(even) { background-color: #eef4fb; }
+/* Sel yang punya warna sendiri (libur, di bawah KKTP, jumlah) dan lembar cetak tidak disentuh. */
+:root:not([data-theme="dark"]) tbody > tr:nth-child(even) > td:is(:not([class*="bg-"]), .bg-white):not(:is(.rapor-paper, .rapor-print, .absen-paper, .absen-print) *) { background-color: #f3f7fc; }
+:root[data-theme="dark"] .divide-y > :nth-child(even) { background-color: #2b2d33; }
+/* Kartu aksi cepat dan tautan kartu dalam grid: warna lembut bergantian */
+:root:not([data-theme="dark"]) .grid > a.border:nth-child(4n+1), :root:not([data-theme="dark"]) .grid > button.border:nth-child(4n+1) { background: #dbe8f5; }
+:root:not([data-theme="dark"]) .grid > a.border:nth-child(4n+2), :root:not([data-theme="dark"]) .grid > button.border:nth-child(4n+2) { background: #d7f2e1; }
+:root:not([data-theme="dark"]) .grid > a.border:nth-child(4n+3), :root:not([data-theme="dark"]) .grid > button.border:nth-child(4n+3) { background: #fff0c2; }
+:root:not([data-theme="dark"]) .grid > a.border:nth-child(4n), :root:not([data-theme="dark"]) .grid > button.border:nth-child(4n) { background: #fde0e3; }
+:root .grid > a.border, :root .grid > button.rounded-xl.border { border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+:root[data-theme="dark"] .grid > a.border, :root[data-theme="dark"] .grid > button.rounded-xl.border { border-color: #3a3c44; box-shadow: none; }
+/* Sisa ikon hijau -> biru (warna status presensi tidak disentuh karena bukan svg) */
+:root:not([data-theme="dark"]) svg:is(.text-emerald-500, .text-emerald-600, .text-emerald-700, .text-teal-500, .text-teal-600) { color: #0b5394; }
+:root[data-theme="dark"] svg:is(.text-emerald-500, .text-emerald-600, .text-emerald-700) { color: #7cb4ff; }
+/* Sisa hijau non-status (emerald 50/200/800/900) -> biru. Hadir/Sakit/Izin/Alpa memakai 100/500/700, tidak diubah. */
+:root:not([data-theme="dark"]) { --color-emerald-50: #eef4fb; --color-emerald-200: #b9d0ea; --color-emerald-800: #08406f; --color-emerald-900: #06325a; }
+:root select.bg-emerald-50 { border: 2px solid #111 !important; }
+/* Tombol tutup (X saja): merah lembut */
+:root button:has(> svg.lucide-x:only-child) { background: #fde0e3 !important; color: #b42318 !important; border: 2px solid #111; }
+:root button:has(> svg.lucide-x:only-child):hover { background: #fbc5cb !important; }
+:root[data-theme="dark"] button:has(> svg.lucide-x:only-child) { background: #3b1116 !important; color: #fda4af !important; border-color: #5a1d24; }
+/* Header dialog biru */
+:root dialog > div > div:first-child:has(> h3) { background: #0b5394; color: #fff; border-bottom: 2px solid #111 !important; border-radius: 14px 14px 0 0; }
+:root[data-theme="dark"] dialog > div > div:first-child:has(> h3) { background: #23314a; border-bottom-color: #3a3c44 !important; }
+:root dialog > div { border: 2px solid #111; box-shadow: 6px 6px 0 #111 !important; }
+:root[data-theme="dark"] dialog > div { border-color: #3a3c44; box-shadow: none !important; }
+/* Kartu di laptop yang belum kena gaya: aside, ul, nav, form, label berbingkai */
+:root :is(aside, ul, nav, form, label).bg-white.border.rounded-2xl,
+:root :is(section, article, div, ul, aside).rounded-xl.border.bg-white:not(.grid > *) { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; }
+@media (min-width: 1024px) { :root .lg\:border.lg\:bg-white { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; } }
+:root[data-theme="dark"] :is(aside, ul, nav, form, label, section, article, div).rounded-xl.border.bg-white { border: 1px solid #3a3c44 !important; box-shadow: none; }
+/* Sidebar laptop: garis kanan tipis, bukan tebal */
+:root:not([data-theme="dark"]) .app-layout > div > div > aside { border-right: 2px solid #111; box-shadow: none; }
+/* Tautan bahaya (mis. Kosongkan presensi) jadi tombol garis */
+:root button.text-red-700.underline { text-decoration: none; border: 2px solid #b42318; border-radius: 10px; padding: 0 12px; background: #fff5f5; }
+:root[data-theme="dark"] button.text-red-700.underline { background: #2a1416; border-color: #7f1d1d; }

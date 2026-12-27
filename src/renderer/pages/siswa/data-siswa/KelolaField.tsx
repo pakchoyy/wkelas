@@ -117,7 +117,7 @@ export default function KelolaField({ kelasId, onClose, onChanged }: Props) {
           <div key={f.id} className="flex items-center gap-3 rounded-xl p-3 border" style={{ borderColor: 'var(--border)' }}>
             <div
               className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
-              style={{ background: '#e7f6f5', color: '#0d7a8a' }}
+              style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
             >
               {i + 1}
             </div>

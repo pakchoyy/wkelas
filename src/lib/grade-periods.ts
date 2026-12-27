@@ -3,6 +3,7 @@ import { gradePeriod, gradeWeightKey, DEFAULT_WEIGHTS, validateGradeWeights } fr
 
 // Stamp old columns before any change of the class period. Their IDs and scores stay intact.
 export async function ensureGradePeriods(database: BgyDatabase) {
+  if (await periodsReady(database)) return
   await database.transaction('rw', [database.kelas, database.mata_pelajaran, database.penilaian_kolom, database.pengaturan], async () => {
     for (const kelas of await database.kelas.toArray()) {
       const markerKey = `nilai_periode_awal_${kelas.id}`
@@ -19,6 +20,24 @@ export async function ensureGradePeriods(database: BgyDatabase) {
         await database.pengaturan.put({key,value:old?.value || JSON.stringify(DEFAULT_WEIGHTS),updated_at:new Date().toISOString()})
       }
     }
+  })
+}
+
+// Hampir selalu sudah rapi: beberapa pembacaan cukup untuk memastikan. Tidak disimpan di memori,
+// karena pulihkan cadangan, sinkron, atau tab lain bisa memasukkan kolom lama kapan saja.
+function periodsReady(database: BgyDatabase) {
+  return database.transaction('r', [database.kelas, database.mata_pelajaran, database.penilaian_kolom, database.pengaturan], async () => {
+    const classes = await database.kelas.toArray()
+    const markers = await database.pengaturan.bulkGet(classes.map(k => `nilai_periode_awal_${k.id}`))
+    if (markers.some(m => !m)) return false
+    const weights = await database.pengaturan.bulkGet(classes.map((k, i) => gradeWeightKey(k.id!, markers[i]!.value || gradePeriod(k))))
+    if (weights.some(w => !w)) return false
+    const unstamped = (await database.penilaian_kolom.toArray()).filter(c => !c.periode)
+    if (!unstamped.length) return true
+    // Kolom yatim (mapelnya sudah tidak ada) memang tidak pernah dicap.
+    const classIds = new Set(classes.map(k => k.id))
+    const subjects = await database.mata_pelajaran.bulkGet([...new Set(unstamped.map(c => c.mata_pelajaran_id))])
+    return !subjects.some(m => m && classIds.has(m.kelas_id))
   })
 }
 

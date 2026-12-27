@@ -12,19 +12,22 @@
 :root { --bgy-css-rev: 3; }
 
 :root {
-  --bg: #f0f4f8;
+  --bg: #e8f0f8;
   --card-bg: #ffffff;
-  --input-bg: #f8fafc;
-  --border: #e2e8f0;
-  --text: #1e293b;
-  --text-light: #64748b;
+  --input-bg: #ffffff;
+  --border: #111111;
+  --text: #111111;
+  --text-light: #4a4a4a;
   --accent: #0b5394;
   --accent-hover: #08406f;
   --accent-soft: #e3eef8;
   --header-bg: #0b5394;
   --radius: 12px;
-  --shadow: 0 2px 12px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.13);
+  --shadow: 4px 4px 0 #111111;
+  --shadow-lg: 6px 6px 0 #111111;
+  /* Kelas teal-* di halaman = warna merek (biru samudra). */
+  --color-teal-50: #eef4fb; --color-teal-100: #dbe8f5; --color-teal-200: #111111; --color-teal-300: #111111; --color-teal-400: #3d7ab8;
+  --color-teal-500: #0b5394; --color-teal-600: #0b5394; --color-teal-700: #0b5394; --color-teal-800: #08406f; --color-teal-900: #06325a; --color-teal-950: #042443;
 }
 
 body {
@@ -37,7 +40,7 @@ body {
 }
 
 :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #0d7a8a;
+  outline: 2px solid #0b5394;
   outline-offset: 2px;
 }
 .app-header :focus-visible, .dashboard-hero :focus-visible { outline-color: #ffffff; }
@@ -79,9 +82,9 @@ body {
 }
 
 .field:focus {
-  border-color: #059669;
+  border-color: #0b5394;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, .12);
+  box-shadow: 0 0 0 3px rgba(11, 83, 148, .15);
 }
 
 /* Varian ringkas untuk wizard onboarding agar kartu tidak terlalu besar. */
@@ -177,20 +180,15 @@ button:has(> svg.lucide-x:only-child):hover { background: #e2e8f0; color: #0f172
   opacity: 0;
   cursor: pointer;
 }
-/* Primary actions and supporting controls share a restrained green palette. */
-.action-primary { background: #0b5394; color: white; border-color: #0b5394; }
-.action-primary:hover { background: #065f46; border-color: #065f46; }
-/* Tombol sekunder: netral agar tombol utama (teal pekat) tetap satu-satunya yang menonjol.
+/* Primary actions and supporting controls share one brand color. */
+/* Tombol sekunder: netral agar tombol utama (biru pekat) tetap satu-satunya yang menonjol.
    Hanya ikon yang memakai warna merek. */
 .action-mint, .action-teal { background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; }
 .action-mint > svg, .action-teal > svg { color: #0b5394; }
-.action-mint:hover, .action-teal:hover { background: #f8fafc; border-color: #0b5394; }
 .action-mint:disabled, .action-teal:disabled { background: #f8fafc; color: #94a3b8; border-color: #e2e8f0; }
 .action-mint:disabled > svg, .action-teal:disabled > svg { color: #94a3b8; }
 .tab-mint { background: #f1f5f9; color: #475569; }
 .tab-teal { background: #f1f5f9; color: #475569; }
-.tab-mint[aria-pressed="true"] { background: #0b5394; color: white; box-shadow: 0 2px 4px #064e3b20; }
-.tab-teal[aria-pressed="true"] { background: #0b5394; color: white; box-shadow: 0 2px 4px #134e4a20; }
 
 /* Cetak rapor: hanya lembar rapor yang tercetak, satu siswa per halaman. */
 .rapor-print { display: none; }
@@ -218,10 +216,8 @@ button:has(> svg.lucide-x:only-child):hover { background: #e2e8f0; color: #0f172
 [data-theme="light"] {
   --color-slate-500: #56657b;
   --color-gray-500: #596273;
-  --color-teal-600: #0e7d72;
 }
 [data-theme="light"] .text-slate-400, [data-theme="light"] .text-gray-400 { color: #5f6e85; }
-[data-theme="dark"] { --color-teal-600: #0e7d72; }
 
 /* Interaksi halus (pilihan dari galeri UI Moments). Semua mati saat kurangi gerakan. */
 .progress-ring-arc { transition: stroke-dashoffset 700ms cubic-bezier(.2, 0, 0, 1), stroke 300ms ease; }
