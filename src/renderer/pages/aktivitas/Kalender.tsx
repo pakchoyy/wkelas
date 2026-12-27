@@ -1,3 +1,4 @@
+import { tanggalID } from '../../../shared/format'
 import { saveCalendarPeriod } from '../../../lib/calendar-storage'
 import EmptyState from '../../components/EmptyState'
 import { cleanWrongMaulid, ensureJatimCalendar, isJatimSupported } from '../../../lib/holiday-storage'
@@ -83,8 +84,7 @@ function KalenderKelas({kelasId}: {kelasId:number}) {
   const inPeriod = (item:KalenderAkademik) => item.tanggal_mulai<=period.akhir && (item.tanggal_selesai||item.tanggal_mulai)>=period.mulai
   const JENIS_RANK = ['libur_nasional','libur_sekolah','kts','kpp','pengganti','ujian','rapat','kegiatan','lainnya']
   const eventsOn = (iso:string) => data.filter((item)=>iso>=item.tanggal_mulai&&iso<=(item.tanggal_selesai||item.tanggal_mulai))
-  const shortDate = (iso:string) => new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short'}).format(new Date(`${iso}T12:00:00`))
-  const eventRange = (item:KalenderAkademik) => item.tanggal_selesai && item.tanggal_selesai!==item.tanggal_mulai ? `${shortDate(item.tanggal_mulai)}–${shortDate(item.tanggal_selesai)}` : shortDate(item.tanggal_mulai)
+  const eventRange = (item:KalenderAkademik) => item.tanggal_selesai && item.tanggal_selesai!==item.tanggal_mulai ? `${tanggalID(item.tanggal_mulai, 'singkat')}–${tanggalID(item.tanggal_selesai, 'singkat')}` : tanggalID(item.tanggal_mulai, 'singkat')
 
   const refresh = async () => { try { await load() } catch { setError('Perubahan tersimpan, tetapi daftar gagal dimuat ulang. Muat ulang halaman.') } }
   const addOn=(iso:string)=>{setFormError('');setEditId(null);setForm({ tanggal_mulai:iso, tanggal_selesai:'', judul:'', jenis:'kegiatan', deskripsi:'' });setShowForm(true)}
@@ -190,7 +190,7 @@ function KalenderKelas({kelasId}: {kelasId:number}) {
       </div>}
 
       <ConfirmDialog open={!!confirmDelete} undo={{ table: 'kalender_akademik', id: confirmDelete?.id, label: 'Kegiatan kalender', onRestored: () => void refresh() }} title="Hapus kegiatan?" message={confirmDelete ? `Hapus ${confirmDelete.judul}?` : ''} onCancel={() => setConfirmDelete(null)} onConfirm={remove} />
-      {dayDetail && <Modal title={new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(`${dayDetail}T12:00:00`))} onClose={() => setDayDetail(null)} maxWidth="max-w-sm" footer={<span className="flex flex-wrap justify-end gap-2"><button onClick={() => { const iso = dayDetail; setDayDetail(null); addOn(iso) }} className="min-h-11 rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white">+ Tambah kegiatan</button></span>}>
+      {dayDetail && <Modal title={tanggalID(dayDetail, 'hari')} onClose={() => setDayDetail(null)} maxWidth="max-w-sm" footer={<span className="flex flex-wrap justify-end gap-2"><button onClick={() => { const iso = dayDetail; setDayDetail(null); addOn(iso) }} className="min-h-11 rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white">+ Tambah kegiatan</button></span>}>
         <div className="space-y-2">{eventsOn(dayDetail).map((item) => <div key={item.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2.5"><span className="size-3 shrink-0 rounded-full" style={{background:JENIS_WARNA[item.jenis]||'#6b7280'}}/><div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-slate-800">{item.judul}</p><p className="text-xs text-slate-500">{JENIS_LABEL[item.jenis]||item.jenis} · {eventRange(item)}</p></div><button onClick={() => { setDayDetail(null); openEdit(item) }} aria-label={`Edit ${item.judul}`} className="grid size-11 shrink-0 place-items-center rounded-xl text-teal-700 hover:bg-teal-50"><Pencil size={16}/></button><button onClick={() => { setDayDetail(null); setConfirmDelete(item) }} aria-label={`Hapus ${item.judul}`} className="grid size-11 shrink-0 place-items-center rounded-xl text-red-700 hover:bg-red-50"><Trash2 size={16}/></button></div>)}</div>
       </Modal>}
       {showForm && (

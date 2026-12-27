@@ -1,3 +1,4 @@
+import { unduhBlob } from './unduh'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { documentExtension, validateDocumentDetails, type ChoyDocument, type DocumentDetails } from '../shared/pak-choy-documents'
 import { validateFolderName, validateLinkUrl, type ChoyFolder } from '../shared/pak-choy-folders'
@@ -64,9 +65,7 @@ export async function downloadChoyDocument(client:SupabaseClient,doc:ChoyDocumen
   if(!doc.file_path) throw new Error('Item ini berupa link, bukan berkas.')
   const {data,error}=await client.storage.from(DOCUMENT_BUCKET).download(doc.file_path)
   if(error) throw new Error('Berkas gagal diunduh. Periksa koneksi atau muat ulang daftar dokumen.')
-  const url=URL.createObjectURL(data)
-  const anchor=document.createElement('a');anchor.href=url;anchor.download=(doc.file_name||'dokumen').replace(/[<>:"/\\|?*]/g,'_')
-  document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  unduhBlob(data,(doc.file_name||'dokumen').replace(/[<>:"/\\|?*]/g,'_'))
 }
 
 // ---------- Folder & link ----------

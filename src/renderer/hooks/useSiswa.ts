@@ -1,41 +1,18 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { Siswa, SiswaFieldDefinition } from '../../shared/types'
 
-export function useSiswaList(kelasId: number) {
-  const [data, setData] = useState<Siswa[]>([])
+function useDaftar<T>(ambil: (kelasId: number) => Promise<T[]>, kelasId: number) {
+  const [data, setData] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
-
-  const load = useCallback(async () => {
+  const reload = useCallback(async () => {
     setLoading(true)
-    try {
-      const res = await window.electronAPI.siswa.list(kelasId)
-      setData(res)
-    } finally {
-      setLoading(false)
-    }
-  }, [kelasId])
-
-  useEffect(() => { load() }, [load])
-
-  return { data, loading, reload: load }
+    try { setData(await ambil(kelasId)) } finally { setLoading(false) }
+  }, [ambil, kelasId])
+  useEffect(() => { void reload() }, [reload])
+  return { data, loading, reload }
 }
 
-export function useFieldDefs(kelasId: number) {
-  const [data, setData] = useState<SiswaFieldDefinition[]>([])
-  const [loading, setLoading] = useState(true)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await window.electronAPI.fieldDef.list(kelasId)
-      setData(res)
-    } finally {
-      setLoading(false)
-    }
-  }, [kelasId])
-
-  useEffect(() => { load() }, [load])
-
-  return { data, loading, reload: load }
-}
-
+const ambilSiswa = (kelasId: number): Promise<Siswa[]> => window.electronAPI.siswa.list(kelasId)
+const ambilKolom = (kelasId: number): Promise<SiswaFieldDefinition[]> => window.electronAPI.fieldDef.list(kelasId)
+export const useSiswaList = (kelasId: number) => useDaftar(ambilSiswa, kelasId)
+export const useFieldDefs = (kelasId: number) => useDaftar(ambilKolom, kelasId)

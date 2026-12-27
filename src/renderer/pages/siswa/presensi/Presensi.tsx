@@ -1,5 +1,8 @@
+import Toast from '../../../components/Toast'
+import { tanggalID } from '../../../../shared/format'
+import { unduhExcel } from '../../../lib/spreadsheet'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, BarChart3, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Settings2, X, Zap } from 'lucide-react'
+import { AlertCircle, BarChart3, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Settings2, Zap } from 'lucide-react'
 import { useSiswaList } from '../../../hooks/useSiswa'
 import { useAppStore } from '../../../stores/appStore'
 import { todayISO } from '../../../../shared/utils'
@@ -40,11 +43,10 @@ function SettingsModal({ value, onClose, onSave, kelasId, onCalendarChanged }: {
   </Modal>
 }
 
-const tglID = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) }
 function bulanDalam(a: string, b: string): [string, string][] {
   const out: [string, string][] = []; if (!a || !b) return out
   let d = new Date(`${a.slice(0, 7)}-01T12:00:00`); const akhir = b.slice(0, 7)
-  while (out.length < 24) { const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; if (v > akhir) break; out.push([v, d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })]); d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12) }
+  while (out.length < 24) { const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; if (v > akhir) break; out.push([v, tanggalID(v, 'bulan')]); d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12) }
   return out
 }
 function Rekap({ siswa, records, settings, setSettings, kelasId }: { siswa: any[]; records: any[]; settings: Settings; setSettings: (v: Settings) => void; kelasId: number }) {
@@ -59,16 +61,14 @@ function Rekap({ siswa, records, settings, setSettings, kelasId }: { siswa: any[
   const end = bln ? (akhirBulan < semEnd ? akhirBulan : semEnd) : semEnd
   const judulBulan = bln ? bulanList.find(([v]) => v === bln)?.[1] : ''
   const unduh = async () => {
-    const XLSX = await import('xlsx')
     const rows = siswa.map((st, i) => { const own = filtered.filter(r => r.siswa_id === st.id); const c = Object.fromEntries(STATUS.map(x => [x, own.filter(r => r.status === x).length])) as Record<Status, number>; const pct = attendancePercent(c.H, c.T, own.length)
       return { No: i + 1, 'Nama siswa': st.nama, Hadir: c.H, Sakit: c.S, Izin: c.I, Alpa: c.A, Terlambat: c.T, Kehadiran: pct === null ? '' : `${pct}%` } })
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Rekap')
-    XLSX.writeFile(wb, `rekap-presensi-${bln || `semester-${settings.semester}`}.xlsx`)
+    await unduhExcel(`rekap-presensi-${bln || `semester-${settings.semester}`}.xlsx`, [{ nama: 'Rekap', isi: rows }])
   }
   const filtered = records.filter((r) => r.tanggal >= start && r.tanggal <= end)
   const totalHari = new Set(filtered.map((r) => r.tanggal)).size
-  return <div><div className="rounded-2xl bg-white border border-slate-200 p-4 mb-4 flex flex-wrap gap-3 items-center"><BarChart3 size={20} className="text-emerald-600 mr-3"/><div><div className="font-extrabold">Rekap presensi {judulBulan || `semester ${settings.semester}`}</div><div className="text-xs text-slate-500 mt-1">{tglID(start)} sampai {tglID(end)} · {totalHari} hari tercatat</div></div><div className="ml-auto flex flex-wrap gap-2"><select aria-label="Bulan" value={bln} onChange={e => setBulan(e.target.value)} className="field !w-auto"><option value="">Satu semester</option>{bulanList.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>{!bln && <button type="button" onClick={() => void unduh()} disabled={!siswa.length} className="min-h-11 rounded-xl bg-teal-700 px-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40">Unduh Excel</button>}<select aria-label="Semester" value={settings.semester} onChange={(e) => { setBulan(todayISO().slice(0, 7)); setSettings({ ...settings, semester: Number(e.target.value) as 1|2 }) }} className="field !w-auto"><option value={1}>Semester 1</option><option value={2}>Semester 2</option></select></div></div>
-    {totalHari === 0 && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Belum ada presensi tercatat di {judulBulan || `semester ${settings.semester}`} ({tglID(start)} sampai {tglID(end)}). Isi dulu di tab <strong>Harian</strong>, atau nyalakan Auto Hadir. Kalau sudah pernah diisi, cek kelas dan semester yang aktif.</p>}
+  return <div><div className="rounded-2xl bg-white border border-slate-200 p-4 mb-4 flex flex-wrap gap-3 items-center"><BarChart3 size={20} className="text-emerald-600 mr-3"/><div><div className="font-extrabold">Rekap presensi {judulBulan || `semester ${settings.semester}`}</div><div className="text-xs text-slate-500 mt-1">{tanggalID(start)} sampai {tanggalID(end)} · {totalHari} hari tercatat</div></div><div className="ml-auto flex flex-wrap gap-2"><select aria-label="Bulan" value={bln} onChange={e => setBulan(e.target.value)} className="field !w-auto"><option value="">Satu semester</option>{bulanList.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>{!bln && <button type="button" onClick={() => void unduh()} disabled={!siswa.length} className="min-h-11 rounded-xl bg-teal-700 px-3 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-40">Unduh Excel</button>}<select aria-label="Semester" value={settings.semester} onChange={(e) => { setBulan(todayISO().slice(0, 7)); setSettings({ ...settings, semester: Number(e.target.value) as 1|2 }) }} className="field !w-auto"><option value={1}>Semester 1</option><option value={2}>Semester 2</option></select></div></div>
+    {totalHari === 0 && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Belum ada presensi tercatat di {judulBulan || `semester ${settings.semester}`} ({tanggalID(start)} sampai {tanggalID(end)}). Isi dulu di tab <strong>Harian</strong>, atau nyalakan Auto Hadir. Kalau sudah pernah diisi, cek kelas dan semester yang aktif.</p>}
     {bln && <AbsenBulanan kelasId={kelasId} bulan={bln} judulBulan={judulBulan || bln} siswa={siswa} records={records} hariSekolah={settings.hariSekolah} semester={settings.semester}/>}
     {!bln && <><div className="space-y-3 md:hidden">{siswa.map((student, index) => {
       const own = filtered.filter(r => r.siswa_id === student.id)
@@ -85,7 +85,6 @@ function Rekap({ siswa, records, settings, setSettings, kelasId }: { siswa: any[
 }
 
 function addDays(date: string, amount: number) { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + amount); return todayISO(d) }
-function longDate(date: string) { return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`)) }
 
 export default function Presensi() {
   const kelasId = useAppStore((s) => s.kelasAktifId) || 1
@@ -136,7 +135,6 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
       }).catch(() => { if (!cancelled) setLoadError('Presensi gagal dimuat. Muat ulang halaman untuk mencoba lagi.') })
     return () => { cancelled = true }
   }, [kelasId, tanggal, calendarVersion])
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3500); return () => clearTimeout(t) }, [toast])
   useEffect(() => {
     let cancelled = false
     setSettingsLoaded(false)
@@ -244,7 +242,7 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
     <div className="rounded-xl bg-white border border-slate-200 p-2 mb-3">
       <div className="grid grid-cols-[44px_minmax(0,1fr)_44px_44px] gap-2 items-center">
         <button aria-label="Tanggal sebelumnya" onClick={() => setTanggal(addDays(tanggal, -1))} className="bg-white text-slate-600 size-11 rounded-xl border border-slate-200 grid place-items-center"><ChevronLeft size={21}/></button>
-        <h1 className="text-center text-sm font-bold text-slate-900"><span className="sr-only">Presensi </span><span className="sm:hidden">{new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric'}).format(new Date(tanggal + 'T12:00:00'))}</span><span className="hidden sm:inline">{longDate(tanggal)}</span></h1>
+        <h1 className="text-center text-sm font-bold text-slate-900"><span className="sr-only">Presensi </span><span className="sm:hidden">{tanggalID(tanggal, 'pendek')}</span><span className="hidden sm:inline">{tanggalID(tanggal, 'hari')}</span></h1>
         <CalendarDateButton value={tanggal} onChange={setTanggal} max={todayISO()} label="Pilih tanggal presensi"/>
         <button aria-label="Tanggal berikutnya" disabled={tanggal >= todayISO()} onClick={() => setTanggal(addDays(tanggal, 1))} className="bg-white text-slate-600 size-11 rounded-xl border border-slate-200 grid place-items-center disabled:opacity-35"><ChevronRight size={21}/></button>
       </div>
@@ -283,6 +281,6 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
     </>}
     </fieldset>
     {showSettings && <SettingsModal kelasId={kelasId} onCalendarChanged={() => setCalendarVersion(v => v + 1)} value={settings} onClose={() => setShowSettings(false)} onSave={saveSettings}/>}
-    {toast && <div className="fixed inset-x-0 top-6 z-[500] flex justify-center pointer-events-none px-4"><div className={`pointer-events-auto flex items-center gap-3 rounded-2xl border bg-white px-5 py-3.5 shadow-xl text-sm font-semibold ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>{toast.type === 'success' ? <span className="w-8 h-8 rounded-full bg-emerald-100 grid place-items-center"><CheckCircle2 size={18}/></span> : <span className="w-8 h-8 rounded-full bg-red-100 grid place-items-center"><AlertCircle size={18}/></span>}<span>{toast.text}</span><button aria-label="Tutup pemberitahuan" onClick={() => setToast(null)} className="ml-3 opacity-50"><X size={15}/></button></div></div>}
+    <Toast toast={toast} onClose={() => setToast(null)}/>
   </div>
 }

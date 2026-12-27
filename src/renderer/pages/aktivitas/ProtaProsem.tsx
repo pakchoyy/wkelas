@@ -1,3 +1,5 @@
+import { amanBerkas, labelKelas, tanggalID } from '../../../shared/format'
+import { unduhExcel } from '../../lib/spreadsheet'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarRange, Download, Info } from 'lucide-react'
@@ -44,7 +46,7 @@ function ProtaKelas({ kelasId }: { kelasId: number }) {
       const s1 = { mulai: cfg.s1Mulai || `${year}-07-01`, akhir: cfg.s1Akhir || `${year}-12-31`, hariSekolah }
       const s2 = { mulai: cfg.s2Mulai || `${year + 1}-01-01`, akhir: cfg.s2Akhir || `${year + 1}-06-30`, hariSekolah }
       const mapel = (mapelRaw as any[]).filter(m => m.is_aktif !== 0).map(m => ({ id: m.id as number, nama: String(m.nama) }))
-      const label = kelas ? `${/^kelas\s/i.test(kelas.nama_kelas) ? kelas.nama_kelas : `Kelas ${kelas.nama_kelas}`} · ${kelas.tahun_ajaran}` : 'Kelas aktif'
+      const label = kelas ? `${labelKelas(kelas.nama_kelas)} · ${kelas.tahun_ajaran}` : 'Kelas aktif'
       if (!cancelled) { setState({ kelasLabel: label, s1, s2, events: events as CalEvent[], mapel, jp: jpPerWeek(jadwal) }); setSem(kelas?.semester === 2 ? 2 : 1) }
     })().catch(() => { if (!cancelled) setError('Data belum bisa dimuat. Muat ulang halaman.') })
     return () => { cancelled = true }
@@ -59,16 +61,15 @@ function ProtaKelas({ kelasId }: { kelasId: number }) {
 
   const exportExcel = async () => {
     if (!state || !calc) return
-    const XLSX = await import('xlsx')
-    const wb = XLSX.utils.book_new()
     const minggu = (label: string, rows: typeof calc.m1) => [[`Rincian Minggu Efektif ${label}`], [state.kelasLabel], [], ['Bulan', 'Jumlah Minggu', 'Minggu Efektif', 'Minggu Tidak Efektif', 'Keterangan'], ...rows.map(r => [r.label, r.minggu, r.efektif, r.tidakEfektif, r.ket]), ['Jumlah', rows.reduce((a, r) => a + r.minggu, 0), rows.reduce((a, r) => a + r.efektif, 0), rows.reduce((a, r) => a + r.tidakEfektif, 0), '']]
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(minggu('Semester 1', calc.m1)), 'Minggu Efektif S1')
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(minggu('Semester 2', calc.m2)), 'Minggu Efektif S2')
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Program Tahunan (Prota)'], [state.kelasLabel], [], ['Mata Pelajaran', 'JP/Minggu', 'Minggu Efektif S1', 'JP Semester 1', 'Minggu Efektif S2', 'JP Semester 2', 'Total JP'], ...calc.prota.map(r => [r.nama, r.jp, r.mingguS1, r.jpS1, r.mingguS2, r.jpS2, r.total])]), 'Prota')
     const ps = (rows: typeof calc.ps1, months: typeof calc.m1) => [['Mata Pelajaran', 'JP/Minggu', ...months.map(m => m.label), 'Total JP'], ...rows.map(r => [r.nama, r.jp, ...r.perBulan, r.total])]
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Program Semester 1 (Prosem)'], [state.kelasLabel], [], ...ps(calc.ps1, calc.m1)]), 'Prosem S1')
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Program Semester 2 (Prosem)'], [state.kelasLabel], [], ...ps(calc.ps2, calc.m2)]), 'Prosem S2')
-    XLSX.writeFile(wb, `Prota-Prosem-${state.kelasLabel.replace(/[^\w-]+/g, '-')}.xlsx`)
+    await unduhExcel(`Prota-Prosem-${amanBerkas(state.kelasLabel)}.xlsx`, [
+      { nama: 'Minggu Efektif S1', isi: minggu('Semester 1', calc.m1) },
+      { nama: 'Minggu Efektif S2', isi: minggu('Semester 2', calc.m2) },
+      { nama: 'Prota', isi: [['Program Tahunan (Prota)'], [state.kelasLabel], [], ['Mata Pelajaran', 'JP/Minggu', 'Minggu Efektif S1', 'JP Semester 1', 'Minggu Efektif S2', 'JP Semester 2', 'Total JP'], ...calc.prota.map(r => [r.nama, r.jp, r.mingguS1, r.jpS1, r.mingguS2, r.jpS2, r.total])] },
+      { nama: 'Prosem S1', isi: [['Program Semester 1 (Prosem)'], [state.kelasLabel], [], ...ps(calc.ps1, calc.m1)] },
+      { nama: 'Prosem S2', isi: [['Program Semester 2 (Prosem)'], [state.kelasLabel], [], ...ps(calc.ps2, calc.m2)] },
+    ])
   }
 
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>
@@ -77,7 +78,6 @@ function ProtaKelas({ kelasId }: { kelasId: number }) {
   const ps = sem === 1 ? calc.ps1 : calc.ps2
   const noJadwal = !Object.keys(state.jp).length
   const period = sem === 1 ? state.s1 : state.s2
-  const fmt = (d: string) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${d}T12:00:00`))
   const th = 'px-3 py-2 text-left text-xs font-bold text-slate-500'
   const td = 'px-3 py-2 text-sm text-slate-700'
 
@@ -97,7 +97,7 @@ function ProtaKelas({ kelasId }: { kelasId: number }) {
     {tab !== 'minggu' && noJadwal && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Jadwal pelajaran belum diisi, jadi JP per minggu masih 0. <Link to="/aktivitas/jadwal" className="font-bold underline">Isi jadwal</Link> dulu.</p>}
 
     {tab === 'minggu' && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <p className="border-b border-slate-100 px-4 py-3 text-sm text-slate-600">Semester {sem === 1 ? 'Ganjil' : 'Genap'}: {fmt(period.mulai)} – {fmt(period.akhir)} · {period.hariSekolah} hari sekolah</p>
+      <p className="border-b border-slate-100 px-4 py-3 text-sm text-slate-600">Semester {sem === 1 ? 'Ganjil' : 'Genap'}: {tanggalID(period.mulai, 'pendek')} – {tanggalID(period.akhir, 'pendek')} · {period.hariSekolah} hari sekolah</p>
       <ScrollHint region label="Tabel minggu efektif per bulan"><table className="w-full min-w-[520px]"><thead className="bg-slate-50"><tr><th scope="col" className={th}>Bulan</th><th scope="col" className={`${th} text-right`}>Minggu</th><th scope="col" className={`${th} text-right`}>Efektif</th><th scope="col" className={`${th} text-right`}>Tidak efektif</th><th scope="col" className={th}>Keterangan</th></tr></thead>
         <tbody className="divide-y divide-slate-100">{months.map(m => <tr key={m.label}><td className={`${td} font-semibold`}>{m.label}</td><td className={`${td} text-right`}>{m.minggu}</td><td className={`${td} text-right font-bold text-emerald-700`}>{m.efektif}</td><td className={`${td} text-right ${m.tidakEfektif ? 'font-bold text-red-600' : 'text-slate-400'}`}>{m.tidakEfektif}</td><td className={`${td} text-xs text-slate-500`}>{m.ket || '—'}</td></tr>)}
           <tr className="bg-slate-50 font-extrabold"><td className={td}>Jumlah</td><td className={`${td} text-right`}>{months.reduce((a, m) => a + m.minggu, 0)}</td><td className={`${td} text-right text-emerald-700`}>{months.reduce((a, m) => a + m.efektif, 0)}</td><td className={`${td} text-right`}>{months.reduce((a, m) => a + m.tidakEfektif, 0)}</td><td/></tr></tbody></table></ScrollHint>

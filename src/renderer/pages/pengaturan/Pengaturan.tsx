@@ -1,3 +1,4 @@
+import { waktuID } from '../../../shared/format'
 import GradeOptions from '../../components/GradeOptions'
 import AvatarPicker from '../../components/AvatarPicker'
 import { saveClassPeriod } from '../../../lib/grade-periods'
@@ -193,7 +194,7 @@ function Backup() {
   }
   return <div className="space-y-4">
     <div><h3 className="font-extrabold">Data & cadangan</h3><p className="mt-1 text-sm text-slate-500">Data tersimpan di browser ini. Buat cadangan sebelum pindah perangkat.</p></div>
-    <p className="text-sm text-slate-600">Terakhir: {history ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short'}).format(new Date(history.startedAt)) : 'belum ada'}</p>
+    <p className="text-sm text-slate-600">Terakhir: {history ? waktuID(history.startedAt) : 'belum ada'}</p>
     <div className="grid gap-3 md:grid-cols-2">
       <button disabled={busy} onClick={() => run('create')} className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-left text-emerald-800 disabled:opacity-50"><Download size={20}/><span><strong className="block">Buat cadangan</strong><small>Simpan ke file .bgy</small></span></button>
       <button disabled={busy} onClick={() => run('restore')} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-left text-slate-700 disabled:opacity-50"><Upload size={20}/><span><strong className="block">Pulihkan data</strong><small>Dari file .bgy</small></span></button>

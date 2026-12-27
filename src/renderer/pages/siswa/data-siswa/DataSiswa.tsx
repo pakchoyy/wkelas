@@ -1,7 +1,9 @@
+import Toast from '../../../components/Toast'
+import { labelKelas } from '../../../../shared/format'
 import { useState, useEffect } from 'react'
 import EmptyState from '../../../components/EmptyState'
 import { Link, useLocation } from 'react-router-dom'
-import { Plus, Upload, Settings2, Search, Pencil, Trash2, X, Users, ChevronDown, CheckCircle2, AlertCircle, Cake } from 'lucide-react'
+import { Plus, Upload, Settings2, Search, Pencil, Trash2, X, Users, ChevronDown, Cake } from 'lucide-react'
 import { db } from '../../../../lib/db'
 import { useSiswaList, useFieldDefs } from '../../../hooks/useSiswa'
 import { useAppStore } from '../../../stores/appStore'
@@ -39,33 +41,21 @@ export default function DataSiswa() {
   useEffect(() => {
     if (siswa.length === 0) return
     let cancelled = false
-    ;(async () => {
-      const entries = await Promise.all(
-        siswa.map(async (s) => {
-          const vals = await window.electronAPI.fieldVal.get(s.id)
-          const map: Record<number, string> = {}
-          for (const v of vals) {
-            if (v.nilai) map[v.field_id] = v.nilai
-          }
-          return [s.id, map] as const
-        })
-      )
-      if (!cancelled) setFieldValues(Object.fromEntries(entries))
-    })()
+    void db.siswa_field_values.where('siswa_id').anyOf(siswa.map(s => s.id)).toArray().then(vals => {
+      if (cancelled) return
+      const map: Record<number, Record<number, string>> = {}
+      for (const v of vals) if (v.nilai) (map[v.siswa_id] ??= {})[v.field_id] = v.nilai
+      setFieldValues(map)
+    })
     return () => { cancelled = true }
   }, [siswa])
 
   useEffect(() => {
     db.kelas.get(kelasId).then((kelas) => {
-      if (kelas) setKelasLabel(`${/^kelas\s/i.test(kelas.nama_kelas) ? kelas.nama_kelas : `Kelas ${kelas.nama_kelas}`} · ${kelas.tahun_ajaran} · Semester ${kelas.semester}`)
+      if (kelas) setKelasLabel(`${labelKelas(kelas.nama_kelas)} · ${kelas.tahun_ajaran} · Semester ${kelas.semester}`)
     })
   }, [kelasId])
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3500)
-    return () => clearTimeout(timer)
-  }, [toast])
 
   const filtered = siswa.filter((s) => {
     const q = search.toLowerCase().trim()
@@ -293,7 +283,7 @@ export default function DataSiswa() {
         onCancel={() => setHapusSemuaOpen(false)}
         onConfirm={handleHapusSemua}
       />
-      {toast && <div className="fixed inset-x-0 top-6 z-[500] flex justify-center pointer-events-none px-4"><div className={`pointer-events-auto flex items-center gap-3 rounded-2xl border px-5 py-3.5 shadow-xl text-sm font-semibold ${toast.type === 'success' ? 'bg-white border-emerald-200 text-emerald-800' : 'bg-white border-red-200 text-red-800'}`}>{toast.type === 'success' ? <span className="w-8 h-8 rounded-full bg-emerald-100 grid place-items-center"><CheckCircle2 size={18}/></span> : <span className="w-8 h-8 rounded-full bg-red-100 grid place-items-center"><AlertCircle size={18}/></span>}<span>{toast.text}</span><button aria-label="Tutup pemberitahuan" onClick={() => setToast(null)} className="ml-3 opacity-50 hover:opacity-100"><X size={15}/></button></div></div>}
+      <Toast toast={toast} onClose={() => setToast(null)}/>
     </div>
   )
 }

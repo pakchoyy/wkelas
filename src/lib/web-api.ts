@@ -1,3 +1,5 @@
+import { todayISO } from '../shared/utils'
+import { unduhBlob } from './unduh'
 import { deleteSubject } from './subject-storage'
 import { saveCalendar } from './calendar-storage'
 import { ensureIndonesianHolidays } from './holiday-storage'
@@ -323,19 +325,13 @@ const electronAPI: ElectronAPI = {
     create: async (password?: string) => {
       const text = await createBackupText(db)
       const blob = new Blob([password ? await encryptBackup(text, password) : text], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `bgy-backup-${new Date().toISOString().split('T')[0]}.bgy`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      const filename = `bgy-backup-${todayISO()}.bgy`
+      unduhBlob(blob, filename)
       // Device-local metadata must not be imported as another device's history.
       try {
-        localStorage.setItem(BACKUP_HISTORY_KEY, JSON.stringify({startedAt:new Date().toISOString(),filename:a.download,fingerprint:await backupFingerprint(text)}))
+        localStorage.setItem(BACKUP_HISTORY_KEY, JSON.stringify({startedAt:new Date().toISOString(),filename,fingerprint:await backupFingerprint(text)}))
       } catch { /* Download was initiated even if browser metadata is unavailable. */ }
-      return { success: true, path: a.download }
+      return { success: true, path: filename }
     },
     restore: async (askPassword?: () => Promise<string | null>) => {
       return new Promise<any>((resolve) => {

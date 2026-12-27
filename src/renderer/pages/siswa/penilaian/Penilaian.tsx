@@ -1,3 +1,4 @@
+import Toast from '../../../components/Toast'
 import { Link } from 'react-router-dom'
 import EmptyState from '../../../components/EmptyState'
 import { editSubject, addRecommendedSubjects } from '../../../../lib/subject-storage'
@@ -5,7 +6,7 @@ import {useUnsavedChanges} from '../../../hooks/useUnsavedChanges'
 import { classWeightKey, saveGradeWeights, ensureDefaultGradeColumns } from '../../../../lib/grade-periods'
 import { calculateGrade, DEFAULT_WEIGHTS, readGradeWeights, validateGradeWeights, orderedGradeColumns, nextDailyLabel } from '../../../../shared/grades'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, BookOpen, CheckCircle2, CircleHelp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Save, ScrollText, Search, Settings2, TrendingUp, Trash2, X } from 'lucide-react'
+import { BookOpen, CheckCircle2, CircleHelp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Save, ScrollText, Search, Settings2, TrendingUp, Trash2, X } from 'lucide-react'
 import { useSiswaList } from '../../../hooks/useSiswa'
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
@@ -14,7 +15,7 @@ import Modal from '../../../components/Modal'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 import { getPhaseForGrade } from '../../../../shared/mapelRecommendations'
 import DateInput from '../../../components/DateInput'
-import { angkaID } from '../../../../shared/format'
+import { angkaID, labelKelas } from '../../../../shared/format'
 import ScrollHint from '../../../components/ScrollHint'
 
 type Toast = { type: 'success' | 'error'; text: string }
@@ -70,7 +71,7 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
   useUnsavedChanges(dirty.size > 0 || bobotDirty,pending > 0 || bobotSaving)
 
   const siswa = useMemo(() => rawSiswa.filter((s) => s.nama.toLowerCase().includes(search.toLowerCase())).sort((a, b) => a.nama.localeCompare(b.nama, 'id')), [rawSiswa, search])
-  useEffect(() => { db.kelas.get(kelasId).then((k) => { if (!k) return; setTingkat(k.tingkat); setKelasLabel(`${/^kelas\s/i.test(k.nama_kelas) ? k.nama_kelas : `Kelas ${k.nama_kelas}`} · ${k.tahun_ajaran} · Semester ${k.semester}`) }) }, [kelasId])
+  useEffect(() => { db.kelas.get(kelasId).then((k) => { if (!k) return; setTingkat(k.tingkat); setKelasLabel(`${labelKelas(k.nama_kelas)} · ${k.tahun_ajaran} · Semester ${k.semester}`) }) }, [kelasId])
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -81,7 +82,6 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
     })().catch(() => { if (!cancelled) setSaveError('Bobot nilai gagal dimuat atau tidak valid. Muat ulang halaman sebelum melanjutkan.') })
     return () => { cancelled = true }
   }, [kelasId])
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3500); return () => clearTimeout(t) }, [toast])
 
   const loadMapel = useCallback(async () => {
     const list = await window.electronAPI.mapel.list(kelasId)
@@ -274,7 +274,7 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
     </Modal>}
     <ConfirmDialog open={!!deleteTarget} title={deleteTarget?.type === 'mapel' ? 'Hapus Mata Pelajaran' : 'Hapus Komponen Penilaian'} message={deleteTarget?.type === 'mapel' ? `Hapus ${deleteTarget?.name}? Semua komponen dan nilai semua periode ikut terhapus. Mapel yang masih dipakai jadwal/rencana tidak dapat dihapus.` : `Hapus ${deleteTarget?.name}? Semua nilai siswa pada komponen ini akan ikut terhapus.`} onCancel={() => setDeleteTarget(null)} onConfirm={confirmDelete}/>
     <ConfirmDialog open={confirmCloseBobot} title="Tutup tanpa simpan?" message="Perubahan bobot belum disimpan dan akan hilang." confirmText="Tutup" cancelText="Batal" danger={false} onCancel={() => setConfirmCloseBobot(false)} onConfirm={() => { setConfirmCloseBobot(false); setShowBobot(false) }} />
-    {toast && <div className="fixed inset-x-0 top-6 z-[500] flex justify-center pointer-events-none px-4"><div className={`pointer-events-auto flex items-center gap-3 rounded-2xl border bg-white px-5 py-3.5 shadow-xl text-sm font-semibold ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>{toast.type === 'success' ? <span className="w-8 h-8 rounded-full bg-emerald-100 grid place-items-center"><CheckCircle2 size={18}/></span> : <span className="w-8 h-8 rounded-full bg-red-100 grid place-items-center"><AlertCircle size={18}/></span>}<span>{toast.text}</span><button aria-label="Tutup pemberitahuan" onClick={() => setToast(null)} className="ml-3 opacity-50"><X size={15}/></button></div></div>}
+    <Toast toast={toast} onClose={() => setToast(null)}/>
   </div>
 }
 

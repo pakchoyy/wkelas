@@ -1,3 +1,4 @@
+import { waktuID } from '../../../shared/format'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bell, UserCog, ChevronRight, Crown, FileText, KeyRound, LayoutDashboard, LogOut, Megaphone, Pencil, Plus, RefreshCw, Search, ShieldAlert, Trash2, Upload, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -42,7 +43,7 @@ export default function AdminFilePakChoy() {
 }
 
 // ---------------- Mode cloud (Supabase, butuh login admin) ----------------
-const adminDate = (value:string|null) => value ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)) : 'Belum pernah'
+const adminDate = (value:string|null) => value ? waktuID(value) : 'Belum pernah'
 function AdminCloud({client}:{client:NonNullable<ReturnType<typeof primaryClient>>}) {
   const { user, admin, checking } = useChoySession(client)
   const [section,setSection] = useState<Section>('ringkasan')

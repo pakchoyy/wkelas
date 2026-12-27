@@ -1,4 +1,5 @@
-import { bacaExcel } from '../../lib/spreadsheet'
+import Toast from '../../components/Toast'
+import { bacaExcel, unduhExcel } from '../../lib/spreadsheet'
 import LessonBellToggle from '../../components/LessonBellToggle'
 import { resolveScheduleTime, excelTime, schedulePreset, defaultTime } from '../../../shared/schedule'
 import { importSchedule, markScheduleBreak } from '../../../lib/schedule-storage'
@@ -177,13 +178,10 @@ export default function Jadwal() {
     setToast({ text: 'Kegiatan khusus dihapus dari dropdown' })
   }
 
-  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), 3000); return () => clearTimeout(timer) }, [toast])
 
   const downloadTemplate = async () => {
-    const XLSX = await import('xlsx')
     const rows = [['Hari', 'Jam Ke', 'Mulai', 'Selesai', 'Mata Pelajaran', 'Guru', 'Ruang'], ['Senin', 1, '07:00', '07:35', 'Matematika', '', 'Kelas']]
-    const sheet = XLSX.utils.aoa_to_sheet(rows); sheet['!cols'] = [{ wch: 12 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 24 }, { wch: 20 }, { wch: 14 }]
-    const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, sheet, 'Jadwal'); XLSX.writeFile(workbook, 'template-jadwal-pelajaran.xlsx')
+    await unduhExcel('template-jadwal-pelajaran.xlsx', [{ nama: 'Jadwal', isi: rows, lebar: [12, 9, 10, 10, 24, 20, 14] }])
   }
 
   const uploadTemplate = async (file?: File) => {
@@ -230,7 +228,7 @@ export default function Jadwal() {
     <fieldset disabled={importing} className="min-w-0">
       {importing && <p role="status">Mengimpor jadwal...</p>}
       {importResult && <div role="status" className="mb-4 rounded-xl border bg-white p-4 text-sm"><strong>{importResult.ok} ditambahkan · {importResult.dilewati} dilewati · {importResult.gagal} gagal</strong><div className="mt-2 max-h-48 overflow-y-auto">{importResult.pesan.map((message,index) => <p key={index}>{message}</p>)}</div></div>}
-      {toast && <div className={`fixed left-1/2 top-20 w-[calc(100%_-_2rem)] max-w-md z-[100] -translate-x-1/2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-xl ${toast.error ? 'bg-red-600' : 'bg-teal-700'}`}>{toast.text}</div>}
+      <Toast toast={toast} onClose={() => setToast(null)}/>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h1 className="text-xl font-bold">Jadwal pelajaran</h1>
         <div className="flex flex-wrap gap-2 [&>button]:px-2 [&>label]:px-2 [&>*]:text-xs sm:[&>*]:text-sm"><button onClick={downloadTemplate} className="action-mint min-h-11 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600"><Download size={16}/><span className="sm:hidden">Template</span><span className="hidden sm:inline">Template Excel</span></button><label className="action-teal min-h-11 flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600"><Upload size={16}/><span className="sm:hidden">Unggah</span><span className="hidden sm:inline">Unggah Excel</span><input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { uploadTemplate(e.target.files?.[0]); e.currentTarget.value = '' }}/></label><button onClick={openSettings}

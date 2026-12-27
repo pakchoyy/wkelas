@@ -1,4 +1,6 @@
-import { bacaExcel, pesanGagalBaca } from '../../../lib/spreadsheet'
+import { amanBerkas, labelKelas } from '../../../../shared/format'
+import { unduhBlob } from '../../../../lib/unduh'
+import { bacaExcel, pesanGagalBaca, unduhExcel, type LembarExcel } from '../../../lib/spreadsheet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import EmptyState from '../../../components/EmptyState'
 import { Link } from 'react-router-dom'
@@ -90,7 +92,7 @@ function KatrolKelas({ kelasId }: { kelasId: number }) {
 
   return <div className="mx-auto max-w-6xl space-y-4 pb-40 lg:pb-24">
     <div><div className="flex items-center gap-2"><TrendingUp size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900">Katrol nilai rapor</h1></div>
-      <p className="mt-1 text-sm text-slate-500">{/^kelas\b/i.test(data.kelas.nama_kelas) ? data.kelas.nama_kelas : `Kelas ${data.kelas.nama_kelas}`} · {ta} · Semester {sem}. {savedAt ? `Tersimpan otomatis di perangkat ini, ${new Date(savedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.')}.` : 'Perubahan tersimpan otomatis.'}</p></div>
+      <p className="mt-1 text-sm text-slate-500">{labelKelas(data.kelas.nama_kelas)} · {ta} · Semester {sem}. {savedAt ? `Tersimpan otomatis di perangkat ini, ${new Date(savedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.')}.` : 'Perubahan tersimpan otomatis.'}</p></div>
 
     <ol aria-label="Langkah" className="flex items-center">{LANGKAH.map((x, i) => { const n = i + 1, done = n < step, cur = n === step; return <li key={x.judul} className="flex flex-1 items-center last:flex-none">
       <button type="button" onClick={() => (n < 5 || adaNilai) && go(n)} aria-current={cur ? 'step' : undefined} aria-label={`Langkah ${n}: ${x.judul}${done ? ' (selesai)' : ''}`} className="flex min-h-11 flex-col items-center gap-0.5">
@@ -276,11 +278,9 @@ function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolD
     } catch (e) { info(pesanGagalBaca(e)) }
   }
   const template = async () => {
-    const XLSX = await import('xlsx')
     const head = ['No', 'Nama', ...mk.harian.map((_, i) => `NH ${i + 1}`), 'ASTS', 'ASAS', 'Sikap', 'Keaktifan']
     const body = data.siswa.map((s, i) => [i + 1, s.nama, ...mk.harian.map(k => data.values[`${s.id}-${k.id}`] ?? ''), mk.uts ? data.values[`${s.id}-${mk.uts.id}`] ?? '' : '', mk.uas ? data.values[`${s.id}-${mk.uas.id}`] ?? '' : '', st.sikap[s.id!] || '', st.aktif[`${s.id}-${mk.mapel.id}`] || ''])
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...body]), mk.mapel.nama.slice(0, 31))
-    XLSX.writeFile(wb, `Template-${mk.mapel.nama.replace(/[^\w]+/g, '-')}.xlsx`)
+    await unduhExcel(`Template-${amanBerkas(mk.mapel.nama)}.xlsx`, [{ nama: mk.mapel.nama.slice(0, 31), isi: [head, ...body] }])
   }
   const a = analisis(h.rows)
   const resCols = ['Rata NH', ...(cfg.pakai.hadir ? ['Hadir'] : []), 'Sblm katrol', 'Nilai rapor', 'Predikat', 'Peringkat', 'Ket']
@@ -364,7 +364,7 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={busy} onClick={() => void pakai()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"><Check size={16}/>Pakai sebagai nilai rapor</button>
       <button type="button" onClick={() => void exportExcel(data, hasil, cfg)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><FileSpreadsheet size={15}/>Excel</button>
-      <button type="button" onClick={() => { const csv = tsv().map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'Leger-katrol.csv'; a.click() }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><Download size={15}/>CSV</button>
+      <button type="button" onClick={() => { const csv = tsv().map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'); unduhBlob(new Blob(['﻿' + csv], { type: 'text/csv' }), 'Leger-katrol.csv') }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><Download size={15}/>CSV</button>
       <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(tsv().map(r => r.join('\t')).join('\n')); info('Leger disalin. Tempel di Excel.') } catch { info('Gagal menyalin.') } }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><ClipboardCopy size={15}/>Salin</button>
     </div>
     <p className="text-xs text-slate-500">"Pakai sebagai nilai rapor" mengisi kolom nilai di e-Rapor. Deskripsi capaian tetap dari TP, dan tiap nilai bisa dikembalikan ke hitungan di tab Nilai rapor.</p>
@@ -402,10 +402,9 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
 }
 
 async function exportExcel(data: KatrolData, hasil: Map<number, ReturnType<typeof hitungMapel>>, cfg: KatrolCfg) {
-  const XLSX = await import('xlsx')
-  const wb = XLSX.utils.book_new()
+  const lembar: LembarExcel[] = []
   const lg = leger(data, hasil)
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[`Ringkasan nilai rapor ${data.kelas.nama_kelas} ${data.periode.replace(':', ' semester ')}`], [], ['No', 'Nama', ...data.mapel.map(m => m.mapel.nama), 'Jumlah', 'Rata-rata', 'Peringkat'], ...lg.map((r, i) => [i + 1, r.siswa.nama, ...r.nilai.map(v => v ?? ''), r.jumlah || '', r.rata === null ? '' : Math.round(r.rata * 100) / 100, r.rank ?? ''])]), 'Ringkasan')
+  lembar.push({ nama: 'Ringkasan', isi: [[`Ringkasan nilai rapor ${data.kelas.nama_kelas} ${data.periode.replace(':', ' semester ')}`], [], ['No', 'Nama', ...data.mapel.map(m => m.mapel.nama), 'Jumlah', 'Rata-rata', 'Peringkat'], ...lg.map((r, i) => [i + 1, r.siswa.nama, ...r.nilai.map(v => v ?? ''), r.jumlah || '', r.rata === null ? '' : Math.round(r.rata * 100) / 100, r.rank ?? ''])] })
   const used = new Set<string>(['Ringkasan', 'Pengaturan'])
   for (const m of data.mapel) {
     const h = hasil.get(m.mapel.id!); if (!h) continue
@@ -413,12 +412,12 @@ async function exportExcel(data: KatrolData, hasil: Map<number, ReturnType<typeo
     while (used.has(name)) name = `${name.slice(0, 28)} ${n++}`
     used.add(name)
     const rows = h.rows.map((r, i) => [i + 1, data.siswa[i].nama, r.mentah.harian ?? '', r.nilai.asts ?? '', r.nilai.asas ?? '', r.mentah.hadir ?? '', r.mentah.sikap ?? '', r.mentah.aktif ?? '', r.asli === null ? '' : Math.round(r.asli * 100) / 100, r.final ?? '', r.predikat ?? '', r.rank ?? '', r.tuntas === null ? '' : r.tuntas ? 'Tuntas' : 'Perlu bimbingan'])
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['No', 'Nama', 'Rata NH', 'ASTS', 'ASAS', 'Kehadiran', 'Sikap', 'Keaktifan', 'Sebelum katrol', 'Nilai rapor', 'Predikat', 'Peringkat', 'Keterangan'], ...rows]), name)
+    lembar.push({ nama: name, isi: [['No', 'Nama', 'Rata NH', 'ASTS', 'ASAS', 'Kehadiran', 'Sikap', 'Keaktifan', 'Sebelum katrol', 'Nilai rapor', 'Predikat', 'Peringkat', 'Keterangan'], ...rows] })
   }
   const modeLabel = { A: 'Tidak dikatrol', B: 'Katrol nilai ujian saja', C: 'Katrol nilai rapor' }[cfg.mode]
   const metodeLabel = { minmax: `Atur terendah & tertinggi (${cfg.hmin}–${cfg.hmax})`, tambah: `Tambah ${cfg.poin} poin`, kktp: 'Naikkan ke KKTP', akar: 'Rumus akar' }[cfg.metode]
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Pengaturan', 'Nilai'], ['KKTP', cfg.kktp], ['Predikat A/B/C', `${cfg.predikat.A}/${cfg.predikat.B}/${cfg.predikat.C}`], ...KOMPONEN.filter(([k]) => cfg.pakai[k]).map(([k, n]) => [`Bobot ${n}`, `${cfg.bobotPersen[k]}%`]), ['Nilai kosong dibagi ke nilai lain', cfg.normal ? 'Ya' : 'Tidak'], ['Katrol', modeLabel], ...(cfg.mode !== 'A' ? [['Cara menaikkan', metodeLabel], ['Nilai tidak boleh turun', cfg.jagaTurun ? 'Ya' : 'Tidak']] : []), ['Kehadiran', cfg.hadirMode === 'pertemuan' ? `Dari ${cfg.pertemuan} pertemuan` : `Potong poin S${cfg.pS}/I${cfg.pI}/A${cfg.pA}`], ['Pembulatan', cfg.desimal ? '1 desimal' : 'Bulat'], ['Peringkat', cfg.rankMode === 'sama' ? 'Nilai sama = peringkat sama' : 'Diurutkan ASAS lalu harian']]), 'Pengaturan')
-  XLSX.writeFile(wb, `Katrol-${data.kelas.nama_kelas.replace(/[^\w]+/g, '-')}.xlsx`)
+  lembar.push({ nama: 'Pengaturan', isi: [['Pengaturan', 'Nilai'], ['KKTP', cfg.kktp], ['Predikat A/B/C', `${cfg.predikat.A}/${cfg.predikat.B}/${cfg.predikat.C}`], ...KOMPONEN.filter(([k]) => cfg.pakai[k]).map(([k, n]) => [`Bobot ${n}`, `${cfg.bobotPersen[k]}%`]), ['Nilai kosong dibagi ke nilai lain', cfg.normal ? 'Ya' : 'Tidak'], ['Katrol', modeLabel], ...(cfg.mode !== 'A' ? [['Cara menaikkan', metodeLabel], ['Nilai tidak boleh turun', cfg.jagaTurun ? 'Ya' : 'Tidak']] : []), ['Kehadiran', cfg.hadirMode === 'pertemuan' ? `Dari ${cfg.pertemuan} pertemuan` : `Potong poin S${cfg.pS}/I${cfg.pI}/A${cfg.pA}`], ['Pembulatan', cfg.desimal ? '1 desimal' : 'Bulat'], ['Peringkat', cfg.rankMode === 'sama' ? 'Nilai sama = peringkat sama' : 'Diurutkan ASAS lalu harian']] })
+  await unduhExcel(`Katrol-${amanBerkas(data.kelas.nama_kelas)}.xlsx`, lembar)
 }
 
 // KKTP dan rentang nilai yang berbeda untuk satu mapel (seperti Katrol Nilai BGY v26.2x).

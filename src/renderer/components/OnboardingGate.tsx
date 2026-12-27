@@ -1,3 +1,4 @@
+import { waktuID } from '../../shared/format'
 import { catatKirim, jagaKirim } from '../../shared/email-guard'
 import GradeOptions from './GradeOptions'
 import { useEffect, useRef, useState } from 'react'
@@ -130,7 +131,7 @@ function SetupWizard({ userId, onComplete }: { userId?: string; onComplete: () =
     const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/`, queryParams: { prompt: 'select_account', login_hint: target } } })
     if (error) setError('Login Google belum bisa dibuka. Pakai link email.')
   }
-  const cloudDate = cloudAt ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(cloudAt)) : ''
+  const cloudDate = cloudAt ? waktuID(cloudAt) : ''
   const finish = async (skip = false) => {
     if (saveLock.current) return
     saveLock.current = true

@@ -1,3 +1,5 @@
+import { tanggalID } from '../../../../shared/format'
+import { unduhExcel } from '../../../lib/spreadsheet'
 import { useMemo, useState } from 'react'
 import { Cake, FileSpreadsheet } from 'lucide-react'
 import Modal from '../../../components/Modal'
@@ -25,11 +27,9 @@ export default function UmurSiswa({ kelasId, siswa, fields, fieldValues, onClose
     onFieldAdded()
   }
   const excel = async () => {
-    const XLSX = await import('xlsx')
     const data = rows.map((r, i) => ({ No: i + 1, Nama: r.s.nama, NIS: r.s.nis || '', 'Tanggal lahir': r.lahir, Tahun: r.u?.tahun ?? '', Bulan: r.u?.bulan ?? '', Hari: r.u?.hari ?? '', Umur: teksUmur(r.u) }))
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Umur'); XLSX.writeFile(wb, `umur-siswa-per-${per}.xlsx`)
+    await unduhExcel(`umur-siswa-per-${per}.xlsx`, [{ nama: 'Umur', isi: data }])
   }
-  const fmt = (iso: string) => iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'
   return <Modal title="Umur siswa" onClose={onClose} maxWidth="max-w-2xl" footer={<><button onClick={onClose} className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold">Tutup</button>{kolom && <button onClick={() => void excel()} disabled={!terisi.length} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white disabled:opacity-40"><FileSpreadsheet size={16}/>Unduh Excel</button>}</>}>
     {!kolom ? <div className="space-y-3 text-sm text-slate-700">
       <p>Umur dihitung dari kolom <strong>Tanggal lahir</strong> di Data Siswa. Kolom itu belum ada di kelas ini.</p>
@@ -41,7 +41,7 @@ export default function UmurSiswa({ kelasId, siswa, fields, fieldValues, onClose
       <p className="text-xs text-slate-600">{terisi.length} dari {siswa.length} siswa punya tanggal lahir{terisi.length ? ` · rata-rata ${Math.floor(rata / 12)} tahun ${Math.round(rata % 12)} bulan` : ''}.</p>
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">{rows.map(r => <li key={r.s.id} className="flex items-center gap-3 px-3 py-2.5">
         <Cake size={16} className="shrink-0 text-teal-600" aria-hidden="true"/>
-        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{r.s.nama}</p><p className="text-xs text-slate-500">Lahir {fmt(r.lahir)}</p></div>
+        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{r.s.nama}</p><p className="text-xs text-slate-500">Lahir {(r.lahir ? tanggalID(r.lahir, 'pendek') : '-')}</p></div>
         <p className={`shrink-0 text-right text-sm tabular-nums ${r.u ? 'font-bold text-slate-900' : 'italic text-slate-400'}`}>{r.u ? <>{r.u.tahun} th {r.u.bulan} bl<span className="block text-xs font-normal text-slate-500">{r.u.hari} hari</span></> : 'Belum diisi'}</p>
       </li>)}</ul>
     </div>}

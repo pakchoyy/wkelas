@@ -1,3 +1,4 @@
+import { todayISO } from '../../../shared/utils'
 import { useEffect, useState } from 'react'
 import { Bell, CheckCircle2, Plus, Trash2, UploadCloud } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -15,7 +16,7 @@ export default function AdminContentPanel({ client, kind }: { client: SupabaseCl
   const [error,setError] = useState('')
   const [showForm,setShowForm] = useState(false)
   const [announcementForm,setAnnouncementForm] = useState({judul:'',isi:'',jenis:'info',target:'semua'})
-  const [versionForm,setVersionForm] = useState({versi:'',changelog:'',platform:'all',tipe:'stable',tanggal_rilis:new Date().toISOString().slice(0,10),url_download:''})
+  const [versionForm,setVersionForm] = useState({versi:'',changelog:'',platform:'all',tipe:'stable',tanggal_rilis:todayISO(),url_download:''})
   const load = async () => {
     setLoading(true); setError('')
     const table = kind === 'pengumuman' ? 'announcements' : 'app_versions'

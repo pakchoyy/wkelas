@@ -1,14 +1,12 @@
+import { amanBerkas, tanggalID } from '../../../../shared/format'
+import { unduhExcel } from '../../../lib/spreadsheet'
 import { useMemo, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { FileSpreadsheet, Printer } from 'lucide-react'
 import { kokurikulerOtomatis, type RaporData } from '../../../../lib/rapor-storage'
 import { getPhaseForGrade } from '../../../../shared/mapelRecommendations'
 
-const tanggalIndo = (iso?: string) => {
-  if (!iso) return '....................'
-  const d = new Date(`${iso}T00:00:00`)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-}
+const tanggalIndo = (iso?: string) => iso ? tanggalID(iso) : '....................'
 
 // Rapor hasil belajar Kurikulum Merdeka (tata letak umum). Satu siswa per halaman cetak.
 export default function RaporCetak({ data }: { data: RaporData }) {
@@ -72,7 +70,6 @@ function RaporHalaman({ data, r }: { data: RaporData; r: RaporData['rows'][numbe
 
 export function useLegerExport(data: RaporData) {
   return useMemo(() => async () => {
-    const XLSX = await import('xlsx')
     const mapel = data.mapel.map(m => m.mapel)
     const head = ['No', 'Nama', 'NIS', ...mapel.map(m => m.nama_rapor || m.nama), 'Jumlah', 'Rata-rata', 'S', 'I', 'A']
     const body = data.rows.map((r, i) => {
@@ -81,9 +78,7 @@ export function useLegerExport(data: RaporData) {
       const sum = nums.reduce((a, b) => a + b, 0)
       return [i + 1, r.siswa.nama, r.siswa.nis || '', ...vals, sum || '', nums.length ? Math.round(sum / nums.length * 100) / 100 : '', r.hadir.sakit, r.hadir.izin, r.hadir.alpa]
     })
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[`Leger ${data.kelas.nama_kelas} ${data.periode.replace(':', ' semester ')}`], [], head, ...body]), 'Leger')
-    XLSX.writeFile(wb, `Leger-${data.kelas.nama_kelas.replace(/[^\w]+/g, '-')}.xlsx`)
+    await unduhExcel(`Leger-${amanBerkas(data.kelas.nama_kelas)}.xlsx`, [{ nama: 'Leger', isi: [[`Leger ${data.kelas.nama_kelas} ${data.periode.replace(':', ' semester ')}`], [], head, ...body] }])
   }, [data])
 }
 

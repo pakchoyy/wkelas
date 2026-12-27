@@ -1,5 +1,6 @@
-import { bacaExcel, pesanGagalBaca } from '../../../lib/spreadsheet'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { amanBerkas, labelKelas } from '../../../../shared/format'
+import { bacaExcel, pesanGagalBaca, unduhExcel } from '../../../lib/spreadsheet'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import EmptyState from '../../../components/EmptyState'
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges'
 import { mayLeave } from '../../../../shared/unsaved-changes'
@@ -42,13 +43,11 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
   const setTab = (t: Tab) => setParams(p => { const n = new URLSearchParams(p); n.set('tab', t); return n }, { replace: true })
   const [msg, setMsg] = useState('')
   const tabsRef = useRef<HTMLDivElement>(null)
-  const [pill, setPill] = useState({ x: 0, w: 0 })
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = tabsRef.current?.querySelector<HTMLElement>(`#rapor-tab-${tab}`)
     if (!el) return
-    setPill({ x: el.offsetLeft, w: el.offsetWidth })
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [tab, data])
+  }, [tab, !data])
   // Hanya hasil muat terakhir yang dipakai, supaya data lama tidak menimpa yang baru.
   const muatKe = useRef(0), memuat = useRef(0)
   const reload = useCallback(() => { const n = ++muatKe.current; memuat.current++; return loadRapor(kelasId).finally(() => { memuat.current-- }).then(d => { if (n === muatKe.current) { setData(d); setError('') } }).catch(e => setError(e instanceof Error ? e.message : 'Data rapor belum bisa dimuat.')) }, [kelasId])
@@ -73,11 +72,11 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
   return <div className="mx-auto max-w-6xl space-y-4 pb-16">
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div><div className="flex items-center gap-2"><BookMarked size={21} className="text-teal-700"/><h1 className="text-xl font-extrabold text-slate-900 [text-wrap:balance]">e-Rapor</h1></div>
-        <p className="mt-1 text-sm text-slate-500">{/^kelas\b/i.test(data.kelas.nama_kelas) ? data.kelas.nama_kelas : `Kelas ${data.kelas.nama_kelas}`} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
+        <p className="mt-1 text-sm text-slate-500">{labelKelas(data.kelas.nama_kelas)} · Tahun ajaran {ta} · Semester {sem}. Nilai diambil dari halaman <Link to="/siswa/penilaian" className="font-semibold text-teal-700 underline">Penilaian</Link>, kehadiran dari Presensi.</p></div>
       {msg && <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><CheckCircle2 key={msg + stamp} size={17} aria-hidden="true" className="pop-in shrink-0 text-emerald-600"/>{msg}</p>}
     </div>
     <ScrollHint compact className="-mx-1 snap-x snap-mandatory px-1 [scrollbar-width:none]"><div ref={tabsRef} role="tablist" className="relative flex w-max gap-1 rounded-xl bg-slate-200/70 p-1">
-      <span aria-hidden="true" className="tab-indicator absolute left-0 top-1 bottom-1 rounded-lg bg-white shadow-sm" style={{ width: pill.w, transform: `translateX(${pill.x}px)`, opacity: pill.w ? 1 : 0 }}/>
+      <SegmentPill/>
       {TABS.map(([k, l, short], i) => <button key={k} id={`rapor-tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="rapor-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const nk = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(nk); document.getElementById(`rapor-tab-${nk}`)?.focus() }} className={`relative z-10 min-h-11 snap-start scroll-mx-2 whitespace-nowrap rounded-lg px-3 text-sm font-bold transition-colors ${tab === k ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{l}</span></button>)}
     </div></ScrollHint>
     <div id="rapor-panel" role="tabpanel" aria-labelledby={`rapor-tab-${tab}`}>
@@ -279,11 +278,9 @@ function NilaiRapor({ data, kelasId, done, simpan }: { data: RaporData; kelasId:
   const rows = data.rows.map(r => ({ r, b: r.baris.find(b => b.mapel.id === mapelId) })).filter(x => x.b)
   const stat = data.mapel.map(m => { const bs = data.rows.map(r => r.baris.find(b => b.mapel.id === m.mapel.id)).filter(Boolean) as RaporData['rows'][number]['baris']; return { m: m.mapel, st: statistikMapel(bs.map(b => b.nilai), bs.map(b => !!(b.tertinggi || b.terendah)), data.setting.kktp_tuntas) } })
   const template = async () => {
-    const XLSX = await import('xlsx')
     const head = ['No', 'NIS', 'Nama', ...data.mapel.map(m => m.mapel.nama_rapor || m.mapel.nama)]
     const body = data.rows.map((r, i) => [i + 1, r.siswa.nis || '', r.siswa.nama, ...data.mapel.map(m => r.baris.find(b => b.mapel.id === m.mapel.id)?.nilai ?? '')])
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...body]), 'Nilai Rapor')
-    XLSX.writeFile(wb, `Nilai-Rapor-${data.kelas.nama_kelas.replace(/[^\w]+/g, '-')}.xlsx`)
+    await unduhExcel(`Nilai-Rapor-${amanBerkas(data.kelas.nama_kelas)}.xlsx`, [{ nama: 'Nilai Rapor', isi: [head, ...body] }])
   }
   const impor = async (file: File) => {
     try {

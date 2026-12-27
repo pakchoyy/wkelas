@@ -1,3 +1,5 @@
+import { tanggalID, labelKelas } from '../../../../shared/format'
+import { unduhExcel } from '../../../lib/spreadsheet'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FileSpreadsheet, Printer } from 'lucide-react'
@@ -7,7 +9,6 @@ import { schoolDayStatus } from '../../../../shared/school-day'
 import { barisAbsen, hariBulan, keteranganLibur, type Ev } from '../../../../shared/absen-bulanan'
 
 // Absen harian satu bulan, siap cetak untuk laporan ke sekolah (gaya buku absen).
-const tgl = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 const pct = (n: number, d: number) => d ? `${(n / d * 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : '0,00%'
 
 export default function AbsenBulanan({ kelasId, bulan, judulBulan, siswa, records, hariSekolah, semester }: { kelasId: number; bulan: string; judulBulan: string; siswa: any[]; records: any[]; hariSekolah: number; semester: number }) {
@@ -35,18 +36,15 @@ export default function AbsenBulanan({ kelasId, bulan, judulBulan, siswa, record
   const tot = rows.reduce((a, r) => ({ S: a.S + r.S, I: a.I + r.I, A: a.A + r.A }), { S: 0, I: 0, A: 0 })
   const kapasitas = efektif * siswa.length
   const akhir = hari[hari.length - 1]?.iso || `${bulan}-28`
-  const namaKelas = /^kelas\s/i.test(info.kelas) ? info.kelas : `Kelas ${info.kelas}`
+  const namaKelas = labelKelas(info.kelas)
 
   const excel = async () => {
-    const XLSX = await import('xlsx')
     const head = ['No', 'NIS', 'NISN', 'Nama', 'L/P', ...hari.map(h => h.tgl), 'S', 'I', 'A', 'Jumlah']
     const aoa: (string | number)[][] = [[`ABSEN HARIAN ${namaKelas.toUpperCase()} ${info.sekolah.toUpperCase()}`], [`BULAN ${judulBulan.toUpperCase()}`], [`Semester ${semester === 1 ? 'Ganjil' : 'Genap'}`, '', '', '', '', `Tahun pelajaran ${info.tahun}`], [], head]
     rows.forEach((r, i) => { const s = siswa[i]; aoa.push([i + 1, s.nis || '', nisn[s.id] || '', s.nama, (/^p/i.test(s.jenis_kelamin || '') ? 'P' : 'L'), ...hari.map((h, j) => h.aktif ? r.sel[j] : 'L'), r.S, r.I, r.A, r.jumlah]) })
     aoa.push(['', '', '', 'Jumlah', '', ...hari.map(() => ''), tot.S, tot.I, tot.A, tot.S + tot.I + tot.A], [], ['Hari efektif', efektif], ['Persentase S', pct(tot.S, kapasitas)], ['Persentase I', pct(tot.I, kapasitas)], ['Persentase A', pct(tot.A, kapasitas)], ['Persentase jumlah', pct(tot.S + tot.I + tot.A, kapasitas)], [], ['Keterangan: • hadir, S sakit, I izin, A alpa, T terlambat, L libur'])
-    libur.forEach(e => aoa.push([`${tgl(e.tanggal_mulai)}${e.tanggal_selesai && e.tanggal_selesai !== e.tanggal_mulai ? ' – ' + tgl(e.tanggal_selesai) : ''}`, e.judul]))
-    const ws = XLSX.utils.aoa_to_sheet(aoa)
-    ws['!cols'] = [{ wch: 4 }, { wch: 8 }, { wch: 11 }, { wch: 28 }, { wch: 4 }, ...hari.map(() => ({ wch: 3 })), { wch: 4 }, { wch: 4 }, { wch: 4 }, { wch: 7 }]
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, judulBulan.slice(0, 31)); XLSX.writeFile(wb, `absen-harian-${bulan}.xlsx`)
+    libur.forEach(e => aoa.push([`${tanggalID(e.tanggal_mulai)}${e.tanggal_selesai && e.tanggal_selesai !== e.tanggal_mulai ? ' – ' + tanggalID(e.tanggal_selesai) : ''}`, e.judul]))
+    await unduhExcel(`absen-harian-${bulan}.xlsx`, [{ nama: judulBulan, isi: aoa, lebar: [4, 8, 11, 28, 4, ...hari.map(() => 3), 4, 4, 4, 7] }])
   }
 
   const td = 'border border-black px-0.5 text-center'
@@ -67,9 +65,9 @@ export default function AbsenBulanan({ kelasId, bulan, judulBulan, siswa, record
       <tr className="bg-rose-200"><td colSpan={5 + hari.length} className={`${td} font-bold`}>Jumlah</td><td className={td}>{tot.S}</td><td className={td}>{tot.I}</td><td className={td}>{tot.A}</td><td className={`${td} font-bold`}>{tot.S + tot.I + tot.A}</td></tr>
     </tbody></table>
     <div className="mt-2 grid grid-cols-3 gap-4 break-inside-avoid">
-      <div><p className="font-bold">Keterangan</p><p>Hari efektif: {efektif} hari</p><p>• hadir · S sakit · I izin · A alpa · T terlambat · merah: libur</p>{libur.map(e => <p key={e.tanggal_mulai + e.judul}>{tgl(e.tanggal_mulai)}{e.tanggal_selesai && e.tanggal_selesai !== e.tanggal_mulai ? ` – ${tgl(e.tanggal_selesai)}` : ''}: {e.judul}</p>)}</div>
+      <div><p className="font-bold">Keterangan</p><p>Hari efektif: {efektif} hari</p><p>• hadir · S sakit · I izin · A alpa · T terlambat · merah: libur</p>{libur.map(e => <p key={e.tanggal_mulai + e.judul}>{tanggalID(e.tanggal_mulai)}{e.tanggal_selesai && e.tanggal_selesai !== e.tanggal_mulai ? ` – ${tanggalID(e.tanggal_selesai)}` : ''}: {e.judul}</p>)}</div>
       <table className="h-fit w-auto border-collapse self-start justify-self-center"><tbody>{([['S', tot.S], ['I', tot.I], ['A', tot.A], ['Jumlah', tot.S + tot.I + tot.A]] as const).map(([k, v]) => <tr key={k}><td className="border border-black px-2">{k}</td><td className="border border-black px-2 text-right">{pct(v, kapasitas)}</td></tr>)}</tbody></table>
-      <div className="grid grid-cols-2 gap-2 text-center"><div><p>Mengetahui,</p><p>Kepala Sekolah</p>{info.ttd ? <img src={info.ttd} alt="" className="mx-auto h-12 w-auto object-contain"/> : <div className="h-12"/>}<p className="font-bold underline">{info.kepsek || '……………………'}</p><p>NIP. {info.nipKepsek || '-'}</p></div><div><p>{info.tempat ? `${info.tempat}, ` : ''}{tgl(akhir)}</p><p>Wali Kelas</p><div className="h-12"/><p className="font-bold underline">{info.guru || '……………………'}</p><p>NIP. {info.nipGuru || '-'}</p></div></div>
+      <div className="grid grid-cols-2 gap-2 text-center"><div><p>Mengetahui,</p><p>Kepala Sekolah</p>{info.ttd ? <img src={info.ttd} alt="" className="mx-auto h-12 w-auto object-contain"/> : <div className="h-12"/>}<p className="font-bold underline">{info.kepsek || '……………………'}</p><p>NIP. {info.nipKepsek || '-'}</p></div><div><p>{info.tempat ? `${info.tempat}, ` : ''}{tanggalID(akhir)}</p><p>Wali Kelas</p><div className="h-12"/><p className="font-bold underline">{info.guru || '……………………'}</p><p>NIP. {info.nipGuru || '-'}</p></div></div>
     </div>
   </article>
 

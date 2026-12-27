@@ -1,3 +1,4 @@
+import { unduhExcel } from '../../lib/spreadsheet'
 import { classWeightKey } from '../../../lib/grade-periods'
 import EmptyState from '../../components/EmptyState'
 import { calculateGrade, readGradeWeights } from '../../../shared/grades'
@@ -11,10 +12,9 @@ import { compareJournalRows } from '../../../shared/journal-report'
 import { matchesReportPeriod, reportTable } from '../../../shared/report-data'
 import ScrollHint from '../../components/ScrollHint'
 import DateInput from '../../components/DateInput'
-import { angkaID } from '../../../shared/format'
+import { angkaID, tanggalID, labelKelas } from '../../../shared/format'
 import { ListSkeleton } from '../../components/PageSkeleton'
 const angkaIDopt = (n: number | null | undefined) => n == null ? undefined : angkaID(n)
-const tglIndo = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) }
 
 type TabLaporan = 'presensi' | 'nilai' | 'perilaku' | 'jurnal' | 'kalender'
 
@@ -72,12 +72,9 @@ export default function Laporan() {
     if (exportLock.current || loading || loadError || invalidPeriod || !reportRows.length) return
     exportLock.current = true; setExporting(true); setExportMessage(null)
     try {
-    const XLSX = await import('xlsx')
     const report=[['LAPORAN '+tab.toUpperCase()],['Sekolah',identity.sekolah],['Kelas',identity.kelas],['Semester',identity.semester],['Tahun Pelajaran',identity.tahun],['Wali Kelas',identity.guru],['Periode',tab==='nilai' ? `${identity.tahun} Semester ${identity.semester}` : `${periodeMulai||'Semua'} s/d ${periodeSelesai||'Semua'}`],[],...reportTable(tab, reportRows)]
     if (tab === 'nilai') report.push([], ['* Nilai sementara: komponen belum lengkap. Nilai kosong tidak dianggap 0; bobot dihitung dari komponen yang tersedia.'])
-    const sheet = XLSX.utils.aoa_to_sheet(report)
-    sheet['!cols'] = reportTable(tab, []).at(0)!.map(label => ({ wch: Math.max(18, String(label).length + 4) }))
-    const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, sheet, tab); XLSX.writeFile(workbook, `laporan-${tab}.xlsx`)
+    await unduhExcel(`laporan-${tab}.xlsx`, [{ nama: tab, isi: report, lebar: reportTable(tab, []).at(0)!.map(label => Math.max(18, String(label).length + 4)) }])
     setExportMessage({ok:true,text:'File Excel siap diunduh. Periksa folder Unduhan atau notifikasi unduhan browser.'})
     } catch { setExportMessage({ok:false,text:'Excel belum berhasil dibuat. Coba lagi; data laporan tidak berubah.'}) }
     finally { exportLock.current = false; setExporting(false) }
@@ -91,7 +88,7 @@ export default function Laporan() {
     { id: 'kalender', label: 'Kalender' },
   ]
 
-  useEffect(()=>{db.kelas.get(kelasId).then(async(kelas)=>{if(!kelas)return;const guru=await db.guru.get(kelas.guru_id);const namaKelas=/^kelas\s/i.test(kelas.nama_kelas)?kelas.nama_kelas:`Kelas ${kelas.nama_kelas}`;setIdentity({sekolah:guru?.nama_sekolah||'-',kelas:namaKelas,semester:String(kelas.semester),tahun:kelas.tahun_ajaran,guru:guru?.nama||'-',logo:guru?.foto_url||''})})},[kelasId])
+  useEffect(()=>{db.kelas.get(kelasId).then(async(kelas)=>{if(!kelas)return;const guru=await db.guru.get(kelas.guru_id);const namaKelas=labelKelas(kelas.nama_kelas);setIdentity({sekolah:guru?.nama_sekolah||'-',kelas:namaKelas,semester:String(kelas.semester),tahun:kelas.tahun_ajaran,guru:guru?.nama||'-',logo:guru?.foto_url||''})})},[kelasId])
 
   useEffect(() => {
     let cancelled = false
@@ -132,7 +129,7 @@ export default function Laporan() {
     <div><style>{`@media print{aside,header,button,.no-print{display:none!important}main{overflow:visible!important;padding:0!important}.report{box-shadow:none!important;border:1px solid #999!important}.report .overflow-x-auto{overflow:visible!important}.report table{min-width:0!important;font-size:9px!important}.report th,.report td{padding:5px!important}body{background:white!important}}`}</style>
       <div className="mb-4 no-print flex items-center gap-2"><BarChart3 size={21} className="text-emerald-600"/><div><h2 className="text-xl font-bold">Pusat laporan</h2><p className="mt-1 text-sm text-slate-500">Pilih jenis laporan, tentukan periode, lalu ekspor atau cetak.</p></div></div>
       <div className="report mb-4 rounded-xl border border-slate-200 bg-white p-4"><div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4">{identity.logo&&<img src={identity.logo} alt="" width={80} height={80} className="size-14 shrink-0 rounded-xl object-contain ring-1 ring-slate-200 sm:size-20"/>}<div className={`min-w-0 flex-1 text-center ${identity.logo ? 'pr-0 sm:pr-20' : ''}`}><h1 className="break-words font-extrabold uppercase">Laporan {tabs.find(item=>item.id===tab)?.label}</h1><p className="mt-1 text-sm font-semibold">{identity.sekolah}</p><p className="mt-1 text-xs text-slate-600">{identity.kelas} · Semester {identity.semester} · {identity.tahun}<br className="sm:hidden"/><span className="hidden sm:inline"> · </span>Wali Kelas: {identity.guru}</p></div></div></div>
-      <p className="mb-4 text-center text-sm text-slate-600">Periode: {tab === 'nilai' ? identity.tahun + ' · Semester ' + identity.semester : (!periodeMulai && !periodeSelesai ? 'semua tanggal' : `${periodeMulai ? tglIndo(periodeMulai) : 'awal'} s/d ${periodeSelesai ? tglIndo(periodeSelesai) : 'sekarang'}`)}</p>
+      <p className="mb-4 text-center text-sm text-slate-600">Periode: {tab === 'nilai' ? identity.tahun + ' · Semester ' + identity.semester : (!periodeMulai && !periodeSelesai ? 'semua tanggal' : `${periodeMulai ? tanggalID(periodeMulai) : 'awal'} s/d ${periodeSelesai ? tanggalID(periodeSelesai) : 'sekarang'}`)}</p>
       {tab === 'nilai' && <p className="mb-3 text-xs text-slate-600">* Nilai sementara: komponen penilaian belum lengkap.</p>}
       {exportMessage && <p role={exportMessage.ok ? 'status' : 'alert'} className={`no-print mb-3 rounded-xl border p-3 text-sm font-semibold ${exportMessage.ok?'border-emerald-200 bg-emerald-50 text-emerald-800':'border-red-200 bg-red-50 text-red-700'}`}>{exportMessage.text}</p>}
 

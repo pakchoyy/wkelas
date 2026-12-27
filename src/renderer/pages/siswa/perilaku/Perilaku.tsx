@@ -1,7 +1,9 @@
+import Toast from '../../../components/Toast'
+import { tanggalID } from '../../../../shared/format'
 import DateNavigator from '../../../components/DateNavigator'
 import EmptyState from '../../../components/EmptyState'
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, AlertTriangle, CalendarDays, CheckCircle2, ChevronDown, Heart, Pencil, Search, Trash2, X } from 'lucide-react'
+import { AlertTriangle, CalendarDays, ChevronDown, Heart, Pencil, Search, Trash2 } from 'lucide-react'
 import { useSiswaList } from '../../../hooks/useSiswa'
 import { useAppStore } from '../../../stores/appStore'
 import { todayISO } from '../../../../shared/utils'
@@ -16,7 +18,6 @@ const categories = {
 }
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase()
 const addDays = (date: string, amount: number) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + amount); return todayISO(d) }
-const longDate = (date: string) => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`))
 
 export default function Perilaku() {
   const kelasId = useAppStore((s) => s.kelasAktifId) || 1
@@ -51,7 +52,6 @@ function PerilakuKelas({kelasId}: {kelasId:number}) {
     return () => { cancelled = true }
   }, [siswa])
   useEffect(() => { db.pengaturan.get(`presensi_${kelasId}`).then((x) => { if (x?.value) try { setHariSekolah(JSON.parse(x.value).hariSekolah || 5) } catch {} }); window.electronAPI.kalender.list(kelasId).then(setHolidays) }, [kelasId])
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3500); return () => clearTimeout(t) }, [toast])
   const nameOf = (id: number) => siswa.find((s) => s.id === id)?.nama || 'Siswa'
   const todayRecords = records.filter((r) => r.tanggal === tanggal)
   const filteredSiswa = siswa.filter((s) => s.nama.toLowerCase().includes(search.toLowerCase()))
@@ -81,7 +81,7 @@ function PerilakuKelas({kelasId}: {kelasId:number}) {
   return <div className="max-w-5xl mx-auto pb-16">{loadError && <p role="alert" className="mb-3 text-red-700">{loadError}</p>}
     <h1 className="mb-3 flex items-center gap-2 text-xl font-extrabold text-slate-900"><Heart size={21} className="text-teal-700"/>Catatan perilaku</h1>
     <div className="flex max-w-full gap-1 rounded-xl p-1 w-fit mb-4"><button aria-pressed={tab === 'hari'} onClick={() => setTab('hari')} className={`tab-mint min-h-11 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold ${tab === 'hari' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}>Catatan hari ini</button><button aria-pressed={tab === 'riwayat'} onClick={() => setTab('riwayat')} className={`tab-mint min-h-11 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold ${tab === 'riwayat' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}>Riwayat & rekap</button></div>
-    {tab === 'hari' && <div className="mb-3"><DateNavigator direct value={tanggal} label={longDate(tanggal)} onChange={setTanggal} onPrevious={()=>setTanggal(addDays(tanggal,-1))} onNext={()=>setTanggal(addDays(tanggal,1))} nextDisabled={tanggal>=todayISO()} max={todayISO()}/></div>}
+    {tab === 'hari' && <div className="mb-3"><DateNavigator direct value={tanggal} label={tanggalID(tanggal, 'hari')} onChange={setTanggal} onPrevious={()=>setTanggal(addDays(tanggal,-1))} onNext={()=>setTanggal(addDays(tanggal,1))} nextDisabled={tanggal>=todayISO()} max={todayISO()}/></div>}
 
     {tab === 'hari' ? <>{!isSchoolDay ? <div className="rounded-2xl bg-amber-50 border border-amber-200 text-center px-5 py-12"><CalendarDays size={34} className="mx-auto text-amber-500 mb-3"/><div className="font-extrabold text-amber-900">{holiday?.judul || 'Hari Libur Sekolah'}</div><p className="text-sm text-amber-700 mt-1">Daftar siswa tidak ditampilkan karena tanggal ini bukan hari efektif belajar.</p></div> : <>
       <p className="mb-3 text-xs text-slate-500">Pilih siswa untuk menambah catatan.</p>
@@ -93,7 +93,7 @@ function PerilakuKelas({kelasId}: {kelasId:number}) {
       </div>})}</div>}
     </>}</> : <HistoryView records={history} siswa={siswa} search={search} setSearch={setSearch} filter={filterJenis} setFilter={setFilterJenis} onDelete={setDeleteItem} onEdit={openEdit}/>} 
     <ConfirmDialog open={!!deleteItem} undo={{ table: 'perilaku', id: deleteItem?.id, label: 'Catatan perilaku', onRestored: () => void load() }} title="Hapus catatan perilaku" message={`Hapus catatan ${deleteItem?.kategori || ''} milik ${deleteItem ? nameOf(deleteItem.siswa_id) : ''}?`} onCancel={() => setDeleteItem(null)} onConfirm={remove}/>
-    {toast && <div className="fixed inset-x-0 top-6 z-[500] flex justify-center pointer-events-none px-4"><div className={`pointer-events-auto flex items-center gap-3 rounded-2xl border bg-white px-5 py-3.5 shadow-xl text-sm font-semibold ${toast.type === 'success' ? 'border-emerald-200 text-emerald-800' : 'border-red-200 text-red-800'}`}>{toast.type === 'success' ? <CheckCircle2 size={19}/> : <AlertCircle size={19}/>}<span>{toast.text}</span><button aria-label="Tutup pemberitahuan" onClick={() => setToast(null)}><X size={15}/></button></div></div>}
+    <Toast toast={toast} onClose={() => setToast(null)}/>
   </div>
 }
 

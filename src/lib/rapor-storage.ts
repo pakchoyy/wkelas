@@ -1,7 +1,7 @@
 import type { Table } from 'dexie'
 import { db, type MataPelajaran, type PenilaianKolom, type RaporNilai, type RaporSiswa, type RaporTp, type Siswa } from './db'
 import { ensureGradePeriods } from './grade-periods'
-import { calculateGrade, gradePeriod, readGradeWeights, gradeWeightKey } from '../shared/grades'
+import { calculateGrade, gradePeriod, readGradeWeights, gradeWeightKey, jenisUjian } from '../shared/grades'
 import { aspekKey, deskripsiAspek, paragrafKokurikuler, type CapaianKokurikuler, deskripsiCapaian, mapelUntukSiswa, nilaiRapor, predikat, readRaporSetting, rekapKehadiran, rentangSemester, raporSettingKey, type RaporSetting, type TpScore } from '../shared/rapor'
 import { encodeDropdown } from '../shared/dropdown'
 
@@ -87,12 +87,12 @@ export function susunRapor(mentah: RaporMentah) {
     for (const v of fieldVals) if (v.siswa_id === s.id && slugById.has(v.field_id)) identitas[slugById.get(v.field_id)!] = v.nilai || ''
     const baris = mapelUntukSiswa(perMapel.map(p => ({ ...p, agama: p.mapel.agama })), identitas.agama).map(({ mapel: m, tp, kolom }) => {
       const val = (k?: PenilaianKolom) => k ? values[`${s.id}-${k.id}`] ?? null : null
-      const asts = val(kolom.find(k => k.label.trim().toUpperCase() === 'UTS' || k.label.trim().toUpperCase() === 'ASTS'))
-      const asas = val(kolom.find(k => k.label.trim().toUpperCase() === 'UAS' || k.label.trim().toUpperCase() === 'ASAS'))
-      const harian = kolom.filter(k => !['UTS', 'UAS', 'ASTS', 'ASAS'].includes(k.label.trim().toUpperCase()))
+      const asts = val(kolom.find(k => jenisUjian(k.label) === 'UTS'))
+      const asas = val(kolom.find(k => jenisUjian(k.label) === 'UAS'))
+      const harian = kolom.filter(k => !jenisUjian(k.label))
       // Kolom harian yang tertaut ke TP memakai deskripsi TP; kolom lain tetap dihitung nilainya.
       const scores: TpScore[] = harian.map(k => { const t = tp.find(x => x.id === k.tp_id); return { kode: t?.kode || k.label, deskripsi: t?.deskripsi || '', nilai: val(k) } })
-      const bobotAkhir = calculateGrade(kolom.map(k => ({ ...k, label: k.label.toUpperCase() === 'ASTS' ? 'UTS' : k.label.toUpperCase() === 'ASAS' ? 'UAS' : k.label })), values, s.id!, weights).akhir
+      const bobotAkhir = calculateGrade(kolom.map(k => ({ ...k, label: jenisUjian(k.label) ?? k.label })), values, s.id!, weights).akhir
       const hitung = nilaiRapor({ tp: scores, asts, asas, bobotAkhir }, setting.rumus)
       const desc = deskripsiCapaian(scores, setting.kktp)
       const o = overrides.find(x => x.siswa_id === s.id && x.mata_pelajaran_id === m.id)
@@ -173,7 +173,7 @@ export async function linkTpColumns(mapelId: number, periode: string) {
   return db.transaction('rw', [db.rapor_tp, db.penilaian_kolom], async () => {
     const tp = (await db.rapor_tp.where({ mata_pelajaran_id: mapelId }).filter(t => t.periode === periode).toArray()).sort((a, b) => a.urutan - b.urutan)
     const kolom = (await db.penilaian_kolom.where({ mata_pelajaran_id: mapelId }).filter(k => k.periode === periode).toArray()).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || a.id! - b.id!)
-    const harian = kolom.filter(k => !['UTS', 'UAS', 'ASTS', 'ASAS'].includes(k.label.trim().toUpperCase()))
+    const harian = kolom.filter(k => !jenisUjian(k.label))
     const linked = new Set(harian.map(k => k.tp_id).filter(Boolean))
     const free = harian.filter(k => !k.tp_id || !tp.some(t => t.id === k.tp_id))
     let created = 0

@@ -1,3 +1,7 @@
+import Toast from '../../components/Toast'
+import { tanggalID } from '../../../shared/format'
+import { unduhBlob } from '../../../lib/unduh'
+import { unduhExcel } from '../../lib/spreadsheet'
 import {useUnsavedChanges} from '../../hooks/useUnsavedChanges'
 import EmptyState from '../../components/EmptyState'
 import { compareJournalRows, journalReportBody, journalWordHtml } from '../../../shared/journal-report'
@@ -74,10 +78,9 @@ function JurnalKelas({kelasId}: {kelasId:number}) {
       setIdentity({ kelas: kelas.nama_kelas, semester: String(kelas.semester), tahun: kelas.tahun_ajaran, sekolah: guru?.nama_sekolah || '-', guru: guru?.nama || '-' })
     })
   }, [kelasId])
-  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), 3000); return () => clearTimeout(timer) }, [toast])
 
   const rows = useMemo(() => data.filter((item) => item.tanggal?.startsWith(month)).sort(compareJournalRows), [data, month])
-  const monthName = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(`${month}-01T12:00:00`))
+  const monthName = tanggalID(month, 'bulan')
   const weekStart=monday(weekAnchor)
   const isHoliday=(date:string)=>holidays.some((item)=>['libur_nasional','libur_sekolah'].includes(item.jenis)&&date>=item.tanggal_mulai&&date<=(item.tanggal_selesai||item.tanggal_mulai))
   const weeklyRows=jadwal.flatMap((slot)=>{ const tanggal=iso(shift(weekStart,slot.hari-1)); if(isHoliday(tanggal)) return []; const subject=slot.nama_mapel_custom||mapel.find((item)=>item.id===slot.mata_pelajaran_id)?.nama||'Pelajaran'; const journal=data.find((item)=>item.tanggal===tanggal&&String(item.jam_ke)===String(slot.jam_ke)); return [{slot,tanggal,subject,journal}] }).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.slot.jam_ke-b.slot.jam_ke)
@@ -181,15 +184,13 @@ function JurnalKelas({kelasId}: {kelasId:number}) {
 
 
   const exportExcel = async () => {
-    const XLSX = await import('xlsx')
     const report = [['JURNAL HARIAN MENGAJAR GURU'], ['Sekolah', identity.sekolah, '', 'Bulan', monthName], ['Kelas', identity.kelas, '', 'Semester', identity.semester], ['Tahun Pelajaran', identity.tahun, '', 'Guru', identity.guru], [], ['No', 'Hari / Tanggal', 'Jam', 'Mata Pelajaran', 'Materi', 'Kegiatan Pembelajaran', 'Kendala', 'Refleksi'], ...rows.map((item, index) => [index + 1, dateLabel(item.tanggal), item.jam_ke || '', item.mata_pelajaran || '', item.materi || '', item.kegiatan || '', item.kendala || '', item.refleksi || ''])]
-    const sheet = XLSX.utils.aoa_to_sheet(report); sheet['!cols'] = [{ wch: 5 }, { wch: 24 }, { wch: 9 }, { wch: 20 }, { wch: 28 }, { wch: 36 }, { wch: 24 }, { wch: 28 }]
-    const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, sheet, 'Jurnal Harian'); XLSX.writeFile(workbook, `jurnal-harian-${identity.kelas}-${month}.xlsx`); setToast({ text: 'Laporan Excel berhasil dibuat' })
+    await unduhExcel(`jurnal-harian-${identity.kelas}-${month}.xlsx`, [{ nama: 'Jurnal Harian', isi: report, lebar: [5, 24, 9, 20, 28, 36, 24, 28] }]); setToast({ text: 'Laporan Excel berhasil dibuat' })
   }
   const exportWord = () => {
     if (pending || Object.keys(drafts).length) { setQuickError('Simpan semua isian sebelum ekspor.'); return }
     const content = journalWordHtml(journalReportBody(identity,monthName,rows))
-    const url = URL.createObjectURL(new Blob(['\ufeff', content], { type: 'application/msword' })); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `jurnal-harian-${identity.kelas}-${month}.doc`; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url),1000); setShowExport(false); setToast({ text: 'Dokumen Word berhasil dibuat' })
+    unduhBlob(new Blob(['\ufeff', content], { type: 'application/msword' }), `jurnal-harian-${identity.kelas}-${month}.doc`); setShowExport(false); setToast({ text: 'Dokumen Word berhasil dibuat' })
   }
   const exportPdf = () => { if (pending || Object.keys(drafts).length) {setQuickError('Simpan semua isian sebelum mencetak.');return}; setShowExport(false); window.print() }
 
@@ -216,7 +217,7 @@ function JurnalKelas({kelasId}: {kelasId:number}) {
 
     {quickError && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{quickError} Isian yang gagal tetap tersedia; fokuskan kembali kolom lalu keluar untuk mencoba lagi.<button onClick={() => setQuickError('')} className="ml-2 min-h-11 underline">Tutup pesan</button></div>}
 
-    {toast && <div className={`fixed left-1/2 top-20 w-[calc(100%_-_2rem)] max-w-md z-[100] -translate-x-1/2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-xl ${toast.error ? 'bg-red-600' : 'bg-teal-700'}`}>{toast.text}</div>}
+    <Toast toast={toast} onClose={() => setToast(null)}/>
     <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="flex items-center gap-2"><ClipboardList size={21} className="text-emerald-600"/><h1 className="text-xl font-extrabold text-slate-900">Jurnal harian mengajar</h1></div><p className="mt-1 text-sm text-slate-500">Pilih hari, lalu isi jurnal sesuai pelajaran.</p><div className="mt-2"><SaveStatusBadge/></div></div><div className="flex flex-wrap gap-2"><div className="relative"><button onClick={() => setShowExport((open) => !open)} disabled={!rows.length || pending > 0 || Object.keys(drafts).length > 0} className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-white min-h-11 px-4 py-2.5 text-sm font-bold text-emerald-700 disabled:opacity-40"><FileOutput size={17}/>Ekspor</button>{showExport && <div className="absolute left-0 sm:left-auto sm:right-0 top-full z-30 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl"><button onClick={() => { exportExcel(); setShowExport(false) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-emerald-50"><FileSpreadsheet size={16} className="text-emerald-600"/>Excel (.xlsx)</button><button onClick={exportWord} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-teal-50"><FileText size={16} className="text-teal-600"/>Word (.doc)</button><button onClick={exportPdf} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-red-50"><Printer size={16} className="text-red-600"/>PDF (cetak)</button></div>}</div><button onClick={() => openAgendaNew(selectedWeekday)} className="flex items-center gap-2 rounded-xl border border-teal-200 bg-white min-h-11 px-4 py-2.5 text-sm font-bold text-teal-700"><Plus size={17}/>Agenda rutin</button><button onClick={openNew} className="flex items-center gap-2 rounded-xl bg-teal-700 min-h-11 px-4 py-2.5 text-sm font-bold text-white"><Plus size={17}/>Tambah jurnal</button>{data.length > 0 && <MoreMenu items={[{ label: `Hapus semua jurnal (${data.length})`, danger: true, icon: <Trash2 size={16}/>, disabled: pending > 0 || Object.keys(drafts).length > 0 || !data.length, onClick: () => setConfirmDeleteAll(true) }]}/>}</div></div>
 
     <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"><strong className="text-slate-800">{identity.sekolah}</strong><span className="text-slate-500">{identity.kelas} · Semester {identity.semester} · {identity.tahun}</span><span className="lg:ml-auto text-slate-500">Wali Kelas: <strong className="text-slate-700">{identity.guru}</strong></span></section>

@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast'
 import TeachingWeekNavigator from '../../components/TeachingWeekNavigator'
 import { createJournalDraft } from '../../../lib/journal-storage'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -30,11 +31,6 @@ const emptyForm = (tanggal = todayISO()): FormState => ({
   tanggal, mata_pelajaran_id: '', topik: '', tujuan_pembelajaran: '', kegiatan: '',
   media: '', penilaian: ''
 })
-
-const toISO = (date: Date) => {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-  return local.toISOString().slice(0, 10)
-}
 
 const fromISO = (value: string) => {
   const [year, month, day] = value.split('-').map(Number)
@@ -72,7 +68,7 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
   const [selectedJadwal, setSelectedJadwal] = useState<Jadwal | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm())
   const [showForm, setShowForm] = useState(false)
-  const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null)
+  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null)
   const baseline = useRef('')
   const dirty = showForm && JSON.stringify(form) !== baseline.current
   useUnsavedChanges(dirty, busy)
@@ -98,14 +94,9 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
   }
 
   useEffect(() => {
-    load().catch(() => setToast({message:'Rencana gagal dimuat. Muat ulang halaman.',error:true}))
+    load().catch(() => setToast({text:'Rencana gagal dimuat. Muat ulang halaman.',error:true}))
   }, [kelasId])
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), 2600)
-    return () => window.clearTimeout(timer)
-  }, [toast])
 
   const weekStart = useMemo(() => mondayOf(anchorDate), [anchorDate])
   const days = useMemo(() => Array.from({ length: hariSekolah }, (_, index) => addDays(weekStart, index)), [weekStart, hariSekolah])
@@ -149,7 +140,7 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
         status: 'draft'
       })
       setShowForm(false)
-      try { await load(); setToast({message:editing ? 'Rencana berhasil diperbarui' : 'Rencana berhasil disimpan'}) } catch { setToast({message:'Rencana tersimpan, tetapi daftar gagal dimuat ulang.',error:true}) }
+      try { await load(); setToast({text:editing ? 'Rencana berhasil diperbarui' : 'Rencana berhasil disimpan'}) } catch { setToast({text:'Rencana tersimpan, tetapi daftar gagal dimuat ulang.',error:true}) }
     } catch {
       setFormError('Rencana gagal disimpan. Isian tetap tersedia; silakan coba lagi.')
     } finally {lock.current=false;setBusy(false)}
@@ -159,7 +150,7 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
     if (!editing || lock.current) return
     setConfirmDeleteId(null)
     lock.current=true;setBusy(true);setFormError('')
-    try {await window.electronAPI.rencana.delete(editing.id);setShowForm(false);await load();setToast({message:'Rencana berhasil dihapus'})}
+    try {await window.electronAPI.rencana.delete(editing.id);setShowForm(false);await load();setToast({text:'Rencana berhasil dihapus'})}
     catch {setFormError('Rencana gagal dihapus atau daftar gagal dimuat ulang.')}
     finally {lock.current=false;setBusy(false)}
   }
@@ -169,14 +160,14 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
     lock.current=true;setBusy(true);setFormError('')
     try {
       await createJournalDraft(db,planJournalDraft(kelasId,{...form,mata_pelajaran_id:form.mata_pelajaran_id ? Number(form.mata_pelajaran_id) : null},selectedJadwal,mapel))
-      setShowForm(false);setToast({message:'Draft Jurnal berhasil dibuat'})
+      setShowForm(false);setToast({text:'Draft Jurnal berhasil dibuat'})
     } catch(error) {setFormError(error instanceof Error ? error.message : 'Draft Jurnal gagal dibuat.')}
     finally {lock.current=false;setBusy(false)}
   }
 
   return (
     <div className="space-y-4">
-      {toast && <div className={`fixed left-1/2 top-20 w-[calc(100%_-_2rem)] max-w-md z-[100] -translate-x-1/2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-xl ${toast.error ? 'bg-red-600' : 'bg-teal-700'}`}>{toast.message}</div>}
+      <Toast toast={toast} onClose={() => setToast(null)}/>
 
       <div className="flex items-center gap-2"><NotebookPen size={21} className="text-emerald-600"/><div><h1 className="text-xl font-bold">Rencana mengajar</h1><p className="hidden md:block mt-1 text-sm text-slate-500">Isi rencana langsung dari jadwal pelajaran minggu ini.</p></div></div>
 
@@ -185,7 +176,7 @@ function RencanaKelas({kelasId}:{kelasId:number}) {
 
       <div className="grid grid-cols-1 gap-3 pb-2 md:grid-cols-2 xl:grid-cols-3">
         {days.map((date, dayIndex) => {
-          const dateISO = toISO(date)
+          const dateISO = todayISO(date)
           const slots = jadwal.filter((item) => item.hari === dayIndex + 1).sort((a, b) => a.jam_ke - b.jam_ke)
           const isToday = dateISO === todayISO()
           const holiday = holidays.find((item) => ['libur_nasional','libur_sekolah'].includes(item.jenis) && dateISO >= item.tanggal_mulai && dateISO <= (item.tanggal_selesai || item.tanggal_mulai))

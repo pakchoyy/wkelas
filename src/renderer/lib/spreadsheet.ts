@@ -54,18 +54,25 @@ function cellToString(value: unknown): string {
   return String(value).trim()
 }
 
-export async function downloadTemplate(fields: SiswaFieldDefinition[]): Promise<void> {
+// Isi lembar: baris berupa larik (judul bebas) atau objek (nama kunci jadi judul kolom).
+export type LembarExcel = { nama: string; isi: unknown[][] | Record<string, unknown>[]; lebar?: number[] }
+export async function unduhExcel(namaBerkas: string, lembar: LembarExcel[]): Promise<void> {
   const XLSX = await getXLSX()
-  const header = studentTemplateHeaders(fields)
-  const sheet = XLSX.utils.aoa_to_sheet([header])
-  sheet['!cols'] = [
-    { wch: 22 }, { wch: 12 }, { wch: 6 }, { wch: 10 },
-    ...header.slice(4).map(() => ({ wch: 20 })),
-  ]
   const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, sheet, 'Siswa')
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Petunjuk'],['Isi siswa pada sheet Siswa. NIS sebaiknya disimpan sebagai teks agar nol awal tetap ada.'],['JK: L atau P. Tanggal: YYYY-MM-DD. Baris dengan NIS yang sudah ada akan dilewati.']]), 'Petunjuk')
-  XLSX.writeFile(wb, 'template-import-siswa.xlsx')
+  for (const { nama, isi, lebar } of lembar) {
+    const ws = Array.isArray(isi[0]) ? XLSX.utils.aoa_to_sheet(isi as unknown[][]) : XLSX.utils.json_to_sheet(isi as Record<string, unknown>[])
+    if (lebar) ws['!cols'] = lebar.map(wch => ({ wch }))
+    XLSX.utils.book_append_sheet(wb, ws, nama.slice(0, 31))
+  }
+  XLSX.writeFile(wb, namaBerkas)
+}
+
+export async function downloadTemplate(fields: SiswaFieldDefinition[]): Promise<void> {
+  const header = studentTemplateHeaders(fields)
+  await unduhExcel('template-import-siswa.xlsx', [
+    { nama: 'Siswa', isi: [header], lebar: [22, 12, 6, 10, ...header.slice(4).map(() => 20)] },
+    { nama: 'Petunjuk', isi: [['Petunjuk'],['Isi siswa pada sheet Siswa. NIS sebaiknya disimpan sebagai teks agar nol awal tetap ada.'],['JK: L atau P. Tanggal: YYYY-MM-DD. Baris dengan NIS yang sudah ada akan dilewati.']] },
+  ])
 }
 
 export interface ImportResult {

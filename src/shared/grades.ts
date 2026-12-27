@@ -41,3 +41,9 @@ export function calculateGrade(columns: { id?: number; label: string }[], values
   const total = parts.reduce((sum,p) => sum + p.weight,0)
   return { harian, uts, uas, akhir: total ? parts.reduce((sum,p) => sum + p.value! * p.weight,0) / total : null, lengkap: (weights.harian === 0 || daily.length > 0 && dailyValues.length === daily.length) && (weights.uts === 0 || uts !== null) && (weights.uas === 0 || uas !== null) }
 }
+
+// UTS dan ASTS sama, begitu juga UAS dan ASAS. null = kolom harian.
+export function jenisUjian(label: string): 'UTS' | 'UAS' | null {
+  const l = label.trim().toUpperCase()
+  return l === 'UTS' || l === 'ASTS' ? 'UTS' : l === 'UAS' || l === 'ASAS' ? 'UAS' : null
+}

@@ -1,3 +1,4 @@
+import { waktuID } from '../../shared/format'
 import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { CloudDownload, CloudUpload, Cloud, Lock } from 'lucide-react'
@@ -8,7 +9,7 @@ import { useAuthStore } from '../stores/authStore'
 import ConfirmDialog from './ConfirmDialog'
 import { canUse } from '../../shared/subscription'
 
-const when = (value: string) => value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : 'belum pernah'
+const when = (value: string) => value ? waktuID(value) : 'belum pernah'
 
 export default function CloudSyncCard() {
   const { mode, plan, user } = useAuthStore()

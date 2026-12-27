@@ -1,3 +1,6 @@
+import { amanBerkas } from '../../../shared/format'
+import { unduhBlob } from '../../../lib/unduh'
+import { unduhExcel } from '../../lib/spreadsheet'
 import { useEffect, useMemo, useState } from 'react'
 import EmptyState from '../../components/EmptyState'
 import { Check, Copy, Download, FileText, Target } from 'lucide-react'
@@ -54,11 +57,9 @@ function TpKelas({ kelasId }: { kelasId: number }) {
     try { await navigator.clipboard.writeText(chosen.map(i => i.text.trim()).join('\n')); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* izin clipboard ditolak */ }
   }
   const exportExcel = async () => {
-    const XLSX = await import('xlsx')
     const src = TP_SOURCES.find(s => s.value === cp)
     const rows = [['Tujuan Pembelajaran'], [`${mapel} · Kelas ${kelas} · Semester ${sem}`], [src?.detail || ''], [], ['No', 'Tujuan Pembelajaran', 'Jumlah karakter'], ...chosen.map((i, n) => [n + 1, i.text.trim(), i.text.trim().length])]
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'TP')
-    XLSX.writeFile(wb, `TP-${mapel.replace(/[^\w]+/g, '-')}-Kelas${kelas}-Sem${sem}.xlsx`)
+    await unduhExcel(`TP-${amanBerkas(mapel)}-Kelas${kelas}-Sem${sem}.xlsx`, [{ nama: 'TP', isi: rows }])
   }
 
   // Word (.doc berbasis HTML) agar bisa langsung dibuka dan diedit di Microsoft Word / WPS.
@@ -67,8 +68,7 @@ function TpKelas({ kelasId }: { kelasId: number }) {
     const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     const rows = chosen.map((i, n) => `<tr><td style="text-align:center">${n + 1}</td><td>${esc(i.text.trim())}</td></tr>`).join('')
     const html = `<html><head><meta charset="utf-8"><title>Tujuan Pembelajaran</title></head><body style="font-family:Arial;font-size:11pt"><h2 style="text-align:center">TUJUAN PEMBELAJARAN</h2><p style="text-align:center">${esc(mapel)} · Kelas ${kelas} · Semester ${sem}<br>${esc(src?.detail || '')}</p><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%"><tr><th style="width:40px">No</th><th>Tujuan Pembelajaran</th></tr>${rows}</table></body></html>`
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' }))
-    a.download = `TP-${mapel.replace(/[^\w]+/g, '-')}-Kelas${kelas}-Sem${sem}.doc`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+    unduhBlob(new Blob(['\ufeff' + html], { type: 'application/msword' }), `TP-${amanBerkas(mapel)}-Kelas${kelas}-Sem${sem}.doc`)
   }
 
   const seg = (active: boolean) => `relative z-10 min-h-11 rounded-lg px-3 text-sm font-bold transition-colors ${active ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`
