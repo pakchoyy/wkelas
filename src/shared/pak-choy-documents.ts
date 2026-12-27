@@ -20,9 +20,6 @@ export function documentExtension(file:{name:string;size:number}) {
   if (file.size<=0 || file.size>DOCUMENT_MAX_BYTES) throw new Error('Ukuran berkas harus lebih dari 0 dan maksimal 20 MB.')
   return extension
 }
-export function documentForGrade(doc:Pick<ChoyDocument,'published'|'target_grades'>,grade:number) {
-  return doc.published && Number.isInteger(grade) && grade>=1 && grade<=12 && (!doc.target_grades.length || doc.target_grades.includes(grade))
-}
 export const documentAudience = (grades:number[])=>grades.length ? `Kelas ${grades.join(', ')}` : 'Semua kelas'
 export const isLinkItem = (doc:Pick<ChoyDocument,'link_url'>)=>!!doc.link_url
 export const documentSize = (bytes:number|null)=>!bytes ? '' : bytes<1024*1024 ? `${Math.max(1,Math.ceil(bytes/1024))} KB` : `${(bytes/(1024*1024)).toFixed(1)} MB`

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { nilaiRapor, deskripsiCapaian, predikat, rekapKehadiran, rentangSemester, kalimatKokurikuler, mapelUntukSiswa, readRaporSetting, persen } from '../src/shared/rapor.ts'
+import { nilaiRapor, deskripsiCapaian, predikat, rekapKehadiran, rentangSemester, mapelUntukSiswa, readRaporSetting, persen } from '../src/shared/rapor.ts'
 
 const tp = (n) => n.map((nilai, i) => ({ kode: `TP${i + 1}`, deskripsi: `materi ${i + 1}`, nilai }))
 
@@ -33,7 +33,6 @@ test('rekap kehadiran per semester', () => {
 })
 
 test('kokurikuler, mapel agama, pengaturan, persen', () => {
-  assert.equal(kalimatKokurikuler('dpl_7', 'hidup bersih dan sehat', 'mahir', 'Memahami manfaat berolahraga'), 'Pada dimensi kesehatan, ananda mahir dalam hidup bersih dan sehat melalui kegiatan memahami manfaat berolahraga.')
   const mapel = [{ n: 'PAI', agama: 'Islam' }, { n: 'Kristen', agama: 'Kristen' }, { n: 'MTK', agama: null }]
   assert.deepEqual(mapelUntukSiswa(mapel, 'islam').map(m => m.n), ['PAI', 'MTK'])
   assert.equal(mapelUntukSiswa(mapel, null).length, 3, 'agama kosong: tampil semua agar guru sadar')

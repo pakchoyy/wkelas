@@ -4,11 +4,6 @@ export type AccountPlan = 'free' | 'pro'
 // Fitur lain tetap gratis: pekerjaan harian dan cadangan file manual tidak pernah dikunci.
 export type ProFeature = 'sinkron_cloud' | 'multi_kelas'
 
-export const PRO_FEATURES: Record<ProFeature, string> = {
-  sinkron_cloud: 'Sinkron otomatis HP dan laptop + cadangan cloud',
-  multi_kelas: 'Kelola banyak kelas dan naik kelas ke tahun ajaran baru',
-}
-
 export function canUse(_feature: ProFeature, plan: AccountPlan | null | undefined, mode?: string | null): boolean {
   return plan === 'pro' && (mode === undefined || mode === 'login')
 }

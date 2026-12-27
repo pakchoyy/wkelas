@@ -1,1 +1,1 @@
-export { nowISO, todayISO, formatDate } from './utils.ts'
+export { nowISO, todayISO } from './utils.ts'

@@ -38,7 +38,6 @@ export default function PerangkatAjar() {
   }
   const load = async () => { try {const [mine,official,cloud]=await Promise.all([window.electronAPI.dokumenSaya.list(),db.perangkat_ajar_cache.filter(item=>(item.status||'draft')==='terbit').reverse().sortBy('updated_at'),Promise.all(backendClients().map((client,backend)=>listChoyDocuments(client).then(docs=>docs.filter(doc=>doc.published).map(doc=>({doc,backend}))).catch(()=>[] as {doc:ChoyDocument;backend:number}[]))).then(lists=>lists.flat())]);setDocs(mine);setOfficialDocs(official);setCloudDocs(cloud);const first=backendClients()[0];if(first)listChoyFolders(first).then(setFolders,()=>setFolders([]))} catch {setError('Daftar dokumen gagal dimuat. Muat ulang halaman.')} finally {setLoading(false)} }
   const openCloud = async (item:{doc:ChoyDocument;backend:number}) => { try { if(isLinkItem(item.doc)) { openChoyLink(item.doc); return } const client0=backendClients()[item.backend]; if(!client0) throw new Error('x'); await downloadChoyDocument(client0,item.doc) } catch { setError('Berkas gagal dibuka. Periksa koneksi lalu coba lagi.') } }
-  const downloadCloud = async (item:{doc:ChoyDocument;backend:number}) => { try { const client=backendClients()[item.backend]; if(!client) throw new Error('Backend tidak tersedia'); await downloadChoyDocument(client,item.doc) } catch { setError('Berkas gagal diunduh. Periksa koneksi lalu coba lagi.') } }
   useEffect(() => {load()},[])
   const upload = async (event: React.FormEvent) => {
     event.preventDefault()

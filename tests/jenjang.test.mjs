@@ -1,13 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getGradeNumber, getPhaseForGrade, getRecommendedMapel, isValidGrade, jenjangOf, nextClassName } from '../src/shared/mapelRecommendations.ts'
+import { getGradeNumber, getPhaseForGrade, getRecommendedMapel, isValidGrade, nextClassName } from '../src/shared/mapelRecommendations.ts'
 
 test('tingkat 1–12 dan fase Kurikulum Merdeka', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(g => getPhaseForGrade(String(g))), ['A', 'A', 'B', 'B', 'C', 'C', 'D', 'D', 'D', 'E', 'F', 'F'])
   assert.equal(getGradeNumber('10'), 10)
   assert.equal(getGradeNumber('Kelas 12'), 12)
   assert.equal(getGradeNumber('13'), 1, 'di luar 1–12 kembali ke 1')
-  assert.deepEqual([3, 8, 11].map(g => jenjangOf(g)), ['SD', 'SMP', 'SMA'])
   assert.ok(isValidGrade('12') && isValidGrade('7') && !isValidGrade('0') && !isValidGrade('13') && !isValidGrade('1a'))
 })
 

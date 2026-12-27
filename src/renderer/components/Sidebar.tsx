@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { useAuthStore } from '../stores/authStore'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { AlertTriangle, BarChart3, BookMarked, Star, TrendingUp, BookOpen, Calendar, CalendarDays, CalendarRange, CheckSquare, ChevronDown, ClipboardCheck, ClipboardList, Files, FolderOpen, HeartHandshake, Info, Sparkles, LayoutDashboard, NotebookPen, ScrollText, Settings, Target, Users } from 'lucide-react'
 
 type MenuItem = { to: string; icon: typeof Users; label: string; unggulan?: boolean }
@@ -53,7 +53,6 @@ export default function Sidebar({onNavigate}: {onNavigate?: () => void}) {
   const [opened, setOpened] = useState<string[]>(activeGroup ? [activeGroup] : ['Siswa'])
   useEffect(() => { if (activeGroup) setOpened(current => current.includes(activeGroup) ? current : [...current,activeGroup]) },[location.pathname,activeGroup])
   const isOpen = (label: string) => opened.includes(label)
-  const navigate = useNavigate()
   const loggedIn = useAuthStore((s) => s.mode === 'login' && !!s.user?.email)
   const pro = useAuthStore((s) => s.plan === 'pro')
   const toggle = (label: string) => setOpened((current) => current.includes(label) ? current.filter((item) => item !== label) : [...current, label])

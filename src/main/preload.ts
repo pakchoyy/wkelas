@@ -1,9 +1,4 @@
 export interface ElectronAPI {
-  db: {
-    query: (sql: string, params?: any[]) => Promise<any[]>
-    queryOne: (sql: string, params?: any[]) => Promise<any>
-    exec: (sql: string, params?: any[]) => Promise<any>
-  }
   siswa: {
     list: (kelasId: number) => Promise<any[]>
     create: (data: any) => Promise<any>
@@ -69,11 +64,6 @@ export interface ElectronAPI {
     delete: (id: number) => Promise<any>
     deleteAll: (kelasId: number) => Promise<any>
   }
-  catatan: {
-    list: () => Promise<any[]>
-    save: (data: any) => Promise<any>
-    delete: (id: number) => Promise<any>
-  }
   todo: {
     list: () => Promise<any[]>
     save: (data: any) => Promise<any>
@@ -86,9 +76,6 @@ export interface ElectronAPI {
     create: (data: any) => Promise<any>
     upload: (data: any) => Promise<any>
     delete: (id: number) => Promise<any>
-  }
-  dialog: {
-    openFile: (filters?: any[]) => Promise<any>
   }
   backup: {
     create: (password?: string) => Promise<any>

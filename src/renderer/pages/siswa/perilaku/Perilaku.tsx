@@ -1,7 +1,7 @@
 import DateNavigator from '../../../components/DateNavigator'
 import EmptyState from '../../../components/EmptyState'
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, AlertTriangle, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Heart, Pencil, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CalendarDays, CheckCircle2, ChevronDown, Heart, Pencil, Search, Trash2, X } from 'lucide-react'
 import { useSiswaList } from '../../../hooks/useSiswa'
 import { useAppStore } from '../../../stores/appStore'
 import { todayISO } from '../../../../shared/utils'

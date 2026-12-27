@@ -100,24 +100,3 @@ export async function readStudentFile(file: File): Promise<string[][]> {
   const sheet = workbook.Sheets[workbook.SheetNames[0]]
   return XLSX.utils.sheet_to_json<unknown[]>(sheet,{header:1,defval:'',raw:false}).map(rowToStrings)
 }
-
-export function importSiswaCSV(
-  text: string,
-  fields: SiswaFieldDefinition[],
-  kelasId: number
-): Promise<ImportResult> {
-  return importRows(parseCSV(text), fields, kelasId)
-}
-
-export async function importSiswaXLSX(
-  buffer: ArrayBuffer,
-  fields: SiswaFieldDefinition[],
-  kelasId: number
-): Promise<ImportResult> {
-  assertImportSize(buffer.byteLength)
-  const XLSX = await getXLSX()
-  const wb = XLSX.read(buffer, { type: 'array' })
-  const sheet = wb.Sheets[wb.SheetNames[0]]
-  const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: false })
-  return importRows(raw.map(rowToStrings), fields, kelasId)
-}

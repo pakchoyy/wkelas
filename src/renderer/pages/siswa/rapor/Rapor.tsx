@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import EmptyState from '../../../components/EmptyState'
+import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges'
+import { mayLeave } from '../../../../shared/unsaved-changes'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, Check, CheckCircle2, ChevronDown, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
@@ -44,7 +46,9 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
     setPill({ x: el.offsetLeft, w: el.offsetWidth })
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [tab, data])
-  const reload = useCallback(() => loadRapor(kelasId).then(d => { setData(d); setError('') }).catch(e => setError(e instanceof Error ? e.message : 'Data rapor belum bisa dimuat.')), [kelasId])
+  // Hanya hasil muat terakhir yang dipakai, supaya data lama tidak menimpa yang baru.
+  const muatKe = useRef(0)
+  const reload = useCallback(() => { const n = ++muatKe.current; return loadRapor(kelasId).then(d => { if (n === muatKe.current) { setData(d); setError('') } }).catch(e => setError(e instanceof Error ? e.message : 'Data rapor belum bisa dimuat.')) }, [kelasId])
   useEffect(() => { void reload() }, [reload])
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 2500); return () => clearTimeout(t) }, [msg])
   const [stamp, setStamp] = useState(0)
@@ -192,8 +196,14 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
   const [info, setInfo] = useState('')
   const [meta, setMeta] = useState({ kelompok: '', agama: '', urutan: '', nama: '' })
   const autoBank = useRef<(() => Promise<void>) | null>(null)
+  // Editan yang belum disimpan: pindah mapel, tab, atau halaman meminta konfirmasi dulu.
+  const [dirty, setDirty] = useState(false)
+  useUnsavedChanges(dirty)
+  const ubahList: typeof setList = v => { setDirty(true); setList(v) }
+  const ubahMeta = (patch: Partial<typeof meta>) => { setDirty(true); setMeta({ ...meta, ...patch }) }
+  const pilihMapel = (id: number) => { if (id !== mapelId && mayLeave(m => window.confirm(m), m => window.alert(m))) setMapelId(id) }
   useEffect(() => {
-    setList(cur?.tp.map(t => ({ id: t.id, kode: t.kode, deskripsi: t.deskripsi, sumber: t.sumber })) || []); setInfo('')
+    setList(cur?.tp.map(t => ({ id: t.id, kode: t.kode, deskripsi: t.deskripsi, sumber: t.sumber })) || []); setInfo(''); setDirty(false)
     // Mapel tanpa TP: langsung isi dari bank TP sebagai draf (bisa diubah/dihapus sebelum disimpan).
     if (cur && !cur.tp.length) setTimeout(() => void autoBank.current?.(), 0)
     setMeta({ kelompok: cur?.mapel.kelompok || '', agama: cur?.mapel.agama || '', urutan: cur?.mapel.urutan_rapor?.toString() || '', nama: cur?.mapel.nama_rapor || '' })
@@ -216,29 +226,30 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
     const clean = list.filter(t => t.deskripsi.trim()).map((t, i) => ({ ...t, kode: `TP${i + 1}` }))
     await saveTpList(kelasId, data.periode, mapelId!, clean)
     await saveMapelRapor(mapelId!, { kelompok: (meta.kelompok || null) as any, agama: meta.agama || null, urutan_rapor: meta.urutan ? Number(meta.urutan) : null, nama_rapor: meta.nama.trim() || null })
+    setDirty(false)
     if (link) { const r = await linkTpColumns(mapelId!, data.periode); done(`TP disimpan. ${r.total} TP tertaut ke kolom nilai, ${r.created} kolom baru dibuat di Penilaian.`) }
     else done('TP disimpan.')
   }
   return <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-    <nav aria-label="Mata pelajaran" className={`${card} h-fit p-2`}><ul className="space-y-1">{data.mapel.map(m => <li key={m.mapel.id}><button type="button" onClick={() => setMapelId(m.mapel.id!)} aria-current={m.mapel.id === mapelId} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-semibold ${m.mapel.id === mapelId ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50'}`}><span>{m.mapel.nama}</span><span className="text-xs text-slate-400">{m.tp.length} TP</span></button></li>)}</ul></nav>
+    <nav aria-label="Mata pelajaran" className={`${card} h-fit p-2`}><ul className="space-y-1">{data.mapel.map(m => <li key={m.mapel.id}><button type="button" onClick={() => pilihMapel(m.mapel.id!)} aria-current={m.mapel.id === mapelId} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-semibold ${m.mapel.id === mapelId ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50'}`}><span>{m.mapel.nama}</span><span className="text-xs text-slate-400">{m.tp.length} TP</span></button></li>)}</ul></nav>
     <section className={`${card} space-y-3`}>
       <div className="grid gap-3 sm:grid-cols-4">
-        <label className={`${label} sm:col-span-2`}>Nama di rapor<input value={meta.nama} placeholder={cur?.mapel.nama} onChange={e => setMeta({ ...meta, nama: e.target.value })} className="field mt-1.5"/></label>
-        <label className={label}>Kelompok<select value={meta.kelompok} onChange={e => setMeta({ ...meta, kelompok: e.target.value })} className="field mt-1.5"><option value="">Umum</option><option value="agama">Agama</option><option value="mulok">Muatan lokal</option></select></label>
-        <label className={label}>Urutan<input type="number" value={meta.urutan} onChange={e => setMeta({ ...meta, urutan: e.target.value })} className="field mt-1.5"/></label>
-        {meta.kelompok === 'agama' && <label className={`${label} sm:col-span-2`}>Untuk siswa beragama<select value={meta.agama} onChange={e => setMeta({ ...meta, agama: e.target.value })} className="field mt-1.5"><option value="">Semua</option>{['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map(a => <option key={a}>{a}</option>)}</select></label>}
+        <label className={`${label} sm:col-span-2`}>Nama di rapor<input value={meta.nama} placeholder={cur?.mapel.nama} onChange={e => ubahMeta({ nama: e.target.value })} className="field mt-1.5"/></label>
+        <label className={label}>Kelompok<select value={meta.kelompok} onChange={e => ubahMeta({ kelompok: e.target.value })} className="field mt-1.5"><option value="">Umum</option><option value="agama">Agama</option><option value="mulok">Muatan lokal</option></select></label>
+        <label className={label}>Urutan<input type="number" value={meta.urutan} onChange={e => ubahMeta({ urutan: e.target.value })} className="field mt-1.5"/></label>
+        {meta.kelompok === 'agama' && <label className={`${label} sm:col-span-2`}>Untuk siswa beragama<select value={meta.agama} onChange={e => ubahMeta({ agama: e.target.value })} className="field mt-1.5"><option value="">Semua</option>{['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map(a => <option key={a}>{a}</option>)}</select></label>}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
         <div className="relative flex gap-1 rounded-xl bg-slate-200/70 p-1"><SegmentPill/>{TP_SOURCES.map(s => <button key={s.value} type="button" aria-pressed={cp === s.value} onClick={() => setCp(s.value)} className={`relative z-10 min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${cp === s.value ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`}>{s.label}</button>)}</div>
-        <button type="button" onClick={() => void fromBank()} className={secondary}><Sparkles size={16}/>Ambil dari bank TP</button>
-        <button type="button" onClick={() => setList(l => [...l, { kode: '', deskripsi: '', sumber: 'manual' }])} className={secondary}><Plus size={16}/>Tambah TP</button>
+        <button type="button" onClick={() => { setDirty(true); void fromBank() }} className={secondary}><Sparkles size={16}/>Ambil dari bank TP</button>
+        <button type="button" onClick={() => ubahList(l => [...l, { kode: '', deskripsi: '', sumber: 'manual' }])} className={secondary}><Plus size={16}/>Tambah TP</button>
       </div>
       {info && <p role="status" aria-live="polite" className="rounded-lg bg-teal-50 p-2.5 text-sm text-teal-900">{info}</p>}
       {!list.length ? <EmptyState title="Belum ada TP">Ambil dari bank atau tambah sendiri.</EmptyState>
         : <ol className="space-y-2">{list.map((t, i) => { const long = t.deskripsi.trim().length > ERAPOR_MAX; return <li key={i} className="flex gap-2">
           <span className="mt-2.5 w-10 shrink-0 text-sm font-extrabold text-slate-500">TP{i + 1}</span>
-          <div className="flex-1"><textarea value={t.deskripsi} rows={2} aria-label={`Deskripsi TP ${i + 1}`} onChange={e => setList(l => l.map((x, j) => j === i ? { ...x, deskripsi: e.target.value } : x))} className={`field ${long ? 'border-amber-400' : ''}`}/>{long && <p className="text-xs font-bold text-amber-700">{t.deskripsi.trim().length}/{ERAPOR_MAX} karakter, perlu diringkas</p>}</div>
-          <button type="button" aria-label={`Hapus TP ${i + 1}`} onClick={() => setList(l => l.filter((_, j) => j !== i))} className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={17}/></button>
+          <div className="flex-1"><textarea value={t.deskripsi} rows={2} aria-label={`Deskripsi TP ${i + 1}`} onChange={e => ubahList(l => l.map((x, j) => j === i ? { ...x, deskripsi: e.target.value } : x))} className={`field ${long ? 'border-amber-400' : ''}`}/>{long && <p className="text-xs font-bold text-amber-700">{t.deskripsi.trim().length}/{ERAPOR_MAX} karakter, perlu diringkas</p>}</div>
+          <button type="button" aria-label={`Hapus TP ${i + 1}`} onClick={() => ubahList(l => l.filter((_, j) => j !== i))} className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={17}/></button>
         </li> })}</ol>}
       <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
         <button type="button" onClick={() => void save(true)} className={primary}><Save size={16}/>Simpan & buat kolom nilai</button>
@@ -368,9 +379,16 @@ function HadirRow({ r, idx, opt, mirip, sem2, onSave }: { r: RaporData['rows'][n
   const [v, setV] = useState({ sakit: d?.sakit?.toString() ?? '', izin: d?.izin?.toString() ?? '', alpa: d?.alpa?.toString() ?? '', catatan: d?.catatan_wali ?? '', tinggi: d?.tinggi_cm?.toString() ?? '', berat: d?.berat_kg?.toString() ?? '' })
   useEffect(() => { setV(x => ({ ...x, catatan: d?.catatan_wali ?? '' })) }, [d?.catatan_wali])
   const [open, setOpen] = useState(false)
-  const meta: CatatanMeta = (d?.catatan_meta as CatatanMeta) || metaBaru()
+  // Pilihan sikap langsung tampil; ketukan berikutnya memakai pilihan terbaru, bukan yang di database.
+  const [meta, setMeta] = useState<CatatanMeta>(() => (d?.catatan_meta as CatatanMeta) || metaBaru())
+  const terbaru = useRef(meta), antre = useRef(0)
+  useEffect(() => { if (antre.current) return; terbaru.current = (d?.catatan_meta as CatatanMeta) || metaBaru(); setMeta(terbaru.current) }, [d?.catatan_meta])
+  const simpanMeta = async (m: CatatanMeta, catatan: string | null) => {
+    terbaru.current = m; setMeta(m); antre.current++
+    try { await onSave({ catatan_meta: m, catatan_wali: catatan }) } finally { antre.current-- }
+  }
   const blurNum = (k: 'sakit' | 'izin' | 'alpa', key: string) => () => { if ((d?.[k]?.toString() ?? '') !== (v as any)[key]) void onSave({ [k]: num((v as any)[key]) }) }
-  const ubahMeta = (patch: Partial<CatatanMeta>) => { const m = { ...meta, ...patch, edit: false }; void onSave({ catatan_meta: m, catatan_wali: adaPilihan(m) ? susunCatatan(r.siswa.nama, m, idx, opt) : d?.catatan_wali ?? null }) }
+  const ubahMeta: UbahMeta = patch => { const m = { ...terbaru.current, ...(typeof patch === 'function' ? patch(terbaru.current) : patch), edit: false }; void simpanMeta(m, adaPilihan(m) ? susunCatatan(r.siswa.nama, m, idx, opt) : d?.catatan_wali ?? null) }
   return <li className={`${card} grid gap-3 md:grid-cols-[200px_1fr] ${mirip ? 'ring-2 ring-amber-300' : ''}`}>
     <div><p className="font-bold text-slate-900">{r.siswa.nama}</p>{mirip && <p className="mt-1 text-xs font-bold text-amber-800">Mirip no. {mirip.join(', ')}</p>}</div>
     <div className="space-y-2">
@@ -379,7 +397,7 @@ function HadirRow({ r, idx, opt, mirip, sem2, onSave }: { r: RaporData['rows'][n
         <label className="text-xs font-bold text-slate-600">Tinggi (cm)<input type="number" value={v.tinggi} onChange={e => setV({ ...v, tinggi: e.target.value })} onBlur={() => { if ((d?.tinggi_cm?.toString() ?? '') !== v.tinggi) void onSave({ tinggi_cm: num(v.tinggi) }) }} className="field mt-1 text-center"/></label>
         <label className="text-xs font-bold text-slate-600">Berat (kg)<input type="number" value={v.berat} onChange={e => setV({ ...v, berat: e.target.value })} onBlur={() => { if ((d?.berat_kg?.toString() ?? '') !== v.berat) void onSave({ berat_kg: num(v.berat) }) }} className="field mt-1 text-center"/></label>
       </div>
-      <textarea rows={3} value={v.catatan} placeholder="Catatan wali kelas…" aria-label={`Catatan wali kelas ${r.siswa.nama}`} onChange={e => setV({ ...v, catatan: e.target.value })} onBlur={() => { if ((d?.catatan_wali ?? '') !== v.catatan) void onSave({ catatan_wali: v.catatan.trim() || null, catatan_meta: { ...meta, edit: true } }) }} className="field text-sm"/>
+      <textarea rows={3} value={v.catatan} placeholder="Catatan wali kelas…" aria-label={`Catatan wali kelas ${r.siswa.nama}`} onChange={e => setV({ ...v, catatan: e.target.value })} onBlur={() => { if ((d?.catatan_wali ?? '') !== v.catatan) void simpanMeta({ ...terbaru.current, edit: true }, v.catatan.trim() || null) }} className="field text-sm"/>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className={secondary}><Sparkles size={15}/>{open ? 'Tutup bantuan' : 'Bantu susun'}</button>
         {adaPilihan(meta) && <button type="button" onClick={() => ubahMeta({ seed: (meta.seed || 0) + 1 })} className={secondary}><RotateCcw size={15}/>Kalimat lain</button>}
@@ -391,14 +409,15 @@ function HadirRow({ r, idx, opt, mirip, sem2, onSave }: { r: RaporData['rows'][n
   </li>
 }
 
-function CatatanBantu({ meta, gaya, onChange }: { meta: CatatanMeta; gaya: Gaya; onChange: (p: Partial<CatatanMeta>) => void }) {
+type UbahMeta = (patch: Partial<CatatanMeta> | ((kini: CatatanMeta) => Partial<CatatanMeta>)) => void
+function CatatanBantu({ meta, gaya, onChange }: { meta: CatatanMeta; gaya: Gaya; onChange: UbahMeta }) {
   const [semua, setSemua] = useState({ pos: false, neg: false })
   const [manual, setManual] = useState({ mp: meta.mp, mn: meta.mn })
   const chips = (jenis: 'pos' | 'neg') => {
     const list = jenis === 'pos' ? POS : NEG, sel = meta[jenis]
     const { urut, sembunyi: hid } = chipUntuk(jenis, gaya), ur = urut.filter(i => !hid.includes(i) || sel.includes(i))
     const tampil = ur.filter((i, p) => semua[jenis] || p < 10 || sel.includes(i)), sisa = ur.length - tampil.length
-    return <div className="flex flex-wrap gap-1.5">{tampil.map(i => { const on = sel.includes(i); return <button key={i} type="button" aria-pressed={on} onClick={() => onChange({ [jenis]: on ? sel.filter(x => x !== i) : [...sel, i] } as Partial<CatatanMeta>)} className={`inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-sm font-semibold ${on ? (jenis === 'pos' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-amber-600 bg-amber-50 text-amber-900') : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}>{on && <Check size={14} aria-hidden="true"/>}{list[i][0]}</button> })}
+    return <div className="flex flex-wrap gap-1.5">{tampil.map(i => { const on = sel.includes(i); return <button key={i} type="button" aria-pressed={on} onClick={() => onChange(m => ({ [jenis]: m[jenis].includes(i) ? m[jenis].filter(x => x !== i) : [...m[jenis], i] }))} className={`inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-sm font-semibold ${on ? (jenis === 'pos' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-amber-600 bg-amber-50 text-amber-900') : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}>{on && <Check size={14} aria-hidden="true"/>}{list[i][0]}</button> })}
       {(sisa > 0 || semua[jenis]) && <button type="button" onClick={() => setSemua(x => ({ ...x, [jenis]: !x[jenis] }))} className="min-h-10 rounded-full px-3 text-sm font-bold text-teal-800 underline underline-offset-2">{semua[jenis] ? 'Sembunyikan' : `Lihat ${sisa} pilihan lain`}</button>}</div>
   }
   const seg = (on: boolean) => `relative z-10 min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${on ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'}`

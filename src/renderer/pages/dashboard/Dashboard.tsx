@@ -41,7 +41,6 @@ export default function Dashboard() {
   const holiday = !schoolDay.active ? { judul: schoolDay.reason } : null
   // Jam berurutan dengan mapel sama digabung: "Bahasa Indonesia · Jam 2–4 · 07.30–09.00".
   const blocks = useMemo(() => { const out: any[] = []; for (const x of data.jadwal) { const nama = x.nama_mapel_custom || data.mapel.find((m: any) => m.id === x.mata_pelajaran_id)?.nama || 'Mata pelajaran'; const prev = out[out.length - 1]; if (prev && prev.nama === nama && prev.jamTo + 1 === x.jam_ke) { prev.jamTo = x.jam_ke; prev.selesai = x.jam_selesai } else out.push({ id: x.id, nama, jamFrom: x.jam_ke, jamTo: x.jam_ke, mulai: x.jam_mulai, selesai: x.jam_selesai, ruang: x.ruang }) } return out }, [data.jadwal, data.mapel])
-  const subjectName=(slot:any)=>slot.nama_mapel_custom||data.mapel.find((item:any)=>item.id===slot.mata_pelajaran_id)?.nama||'Mata pelajaran'
 
   const unavailable = loading || !!error
   const belumPresensi = !unavailable && !holiday && data.siswa.length > 0 && data.presensi.length === 0

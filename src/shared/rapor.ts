@@ -113,14 +113,6 @@ export const DPL: { kode: string; nama: string; sub: string[] }[] = [
 ]
 export const CAPAIAN_KOKURIKULER = ['mulai', 'berkembang', 'cakap', 'mahir'] as const
 export type CapaianKokurikuler = typeof CAPAIAN_KOKURIKULER[number]
-const CAPAIAN_KATA: Record<CapaianKokurikuler, string> = { mulai: 'mulai menunjukkan kemampuan', berkembang: 'berkembang', cakap: 'cakap', mahir: 'mahir' }
-
-export function kalimatKokurikuler(kodeDimensi: string, subdimensi: string, capaian: CapaianKokurikuler, tujuan: string) {
-  const dim = DPL.find(d => d.kode === kodeDimensi)?.nama || kodeDimensi
-  const t = tujuan.trim() ? ` melalui kegiatan ${lower(tujuan)}` : ''
-  return `Pada dimensi ${dim}, ananda ${CAPAIAN_KATA[capaian]} dalam ${subdimensi}${t}.`
-}
-
 // Mapel agama dicetak hanya untuk siswa seagama. Mapel tanpa agama berlaku untuk semua.
 export function mapelUntukSiswa<T extends { agama?: string | null }>(mapel: T[], agamaSiswa?: string | null): T[] {
   const norm = (s?: string | null) => (s || '').trim().toLowerCase().replace('budha', 'buddha')

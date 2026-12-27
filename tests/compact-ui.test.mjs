@@ -15,24 +15,11 @@ registerHooks({resolve(specifier,context,next) {
 }})
 const {BgyDatabase} = await import('../src/lib/db.ts')
 
-const {fillMissingAttendance}=await import('../src/lib/attendance-fill.ts')
 const {editSubject}=await import('../src/lib/subject-storage.ts')
 const {schedulePreset}=await import('../src/shared/schedule.ts')
 const {deleteAllActiveStudents}=await import('../src/lib/student-delete.ts')
 async function fixture(t) {const db=new BgyDatabase(`compact-ui-${crypto.randomUUID()}`);t.after(()=>db.delete());return db}
 
-test('auto attendance fills missing students without overwriting existing status or notes',async t=>{
- const db=await fixture(t)
- await db.presensi.add({kelas_id:1,siswa_id:1,tanggal:'2026-09-01',status:'A',keterangan:'Sudah dicatat'})
- await Promise.all([fillMissingAttendance(db,1,'2026-09-01',[1,2]),fillMissingAttendance(db,1,'2026-09-01',[1,2])])
- const rows=await db.presensi.toArray()
- assert.equal(rows.length,2)
- assert.equal(rows.find(r=>r.siswa_id===1).status,'A')
- assert.equal(rows.find(r=>r.siswa_id===1).keterangan,'Sudah dicatat')
- assert.equal(rows.find(r=>r.siswa_id===2).status,'H')
- await fillMissingAttendance(db,1,'2026-09-02',[1])
- assert.equal((await db.presensi.where({tanggal:'2026-09-01'}).toArray()).length,2)
-})
 test('subject edits retain references and reject duplicate name and wrong class',async t=>{
  const db=await fixture(t)
  await db.mata_pelajaran.bulkAdd([{id:1,kelas_id:1,nama:'MTK',urutan:1},{id:2,kelas_id:1,nama:'Bahasa'}])

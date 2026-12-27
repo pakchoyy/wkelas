@@ -25,7 +25,6 @@ function IlustrasiAvatar({ name, size, gaya = 'ilustrasi' }: { name?: string | n
 // Avatar guru: ilustrasi datar (SVG) yang tajam di semua layar, atau inisial / foto.
 export default function TeacherAvatar({ kind, name, size = 32, photo }: { kind: AvatarKind; name?: string | null; size?: number; photo?: string | null }) {
   if (kind === 'foto' && photo) return <img src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
-  if (kind === 'ilustrasi' || kind === 'pak' || kind === 'bu' || kind === 'bu-hijab') return <IlustrasiAvatar name={name} size={size} />
   if (kind === 'lorelei' || kind === 'peeps') return <IlustrasiAvatar name={name} size={size} gaya={kind} />
   if (kind === 'inisial') return <span aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.4 }} className="grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-500 to-teal-700 font-extrabold tracking-tight text-white">{initials(name)}</span>
   return <IlustrasiAvatar name={name} size={size} />

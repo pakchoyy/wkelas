@@ -109,7 +109,8 @@
 [data-theme="dark"] .empty-state { --empty-bg: #1f2024; }
 /* Baris daftar bergantian biru-putih (Data Siswa, Perilaku, dll.) */
 [data-ui="g2"]:not([data-theme="dark"]) .divide-y > :nth-child(even) { background-color: #eef4fb; }
-[data-ui="g2"]:not([data-theme="dark"]) tbody > tr:nth-child(even) > td { background-color: #f3f7fc; }
+/* Sel yang punya warna sendiri (libur, di bawah KKTP, jumlah) dan lembar cetak tidak disentuh. */
+[data-ui="g2"]:not([data-theme="dark"]) tbody > tr:nth-child(even) > td:is(:not([class*="bg-"]), .bg-white):not(:is(.rapor-paper, .rapor-print, .absen-paper, .absen-print) *) { background-color: #f3f7fc; }
 [data-ui="g2"][data-theme="dark"] .divide-y > :nth-child(even) { background-color: #2b2d33; }
 /* Kartu aksi cepat dan tautan kartu dalam grid: warna lembut bergantian */
 [data-ui="g2"]:not([data-theme="dark"]) .grid > a.border:nth-child(4n+1), [data-ui="g2"]:not([data-theme="dark"]) .grid > button.border:nth-child(4n+1) { background: #dbe8f5; }
@@ -136,7 +137,6 @@
 /* Kartu di laptop yang belum kena gaya: aside, ul, nav, form, label berbingkai */
 [data-ui="g2"] :is(aside, ul, nav, form, label).bg-white.border.rounded-2xl,
 [data-ui="g2"] :is(section, article, div, ul, aside).rounded-xl.border.bg-white:not(.grid > *) { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; }
-[data-ui="g2"] .lg\:rounded-2xl.lg\:border.lg\:bg-white { }
 @media (min-width: 1024px) { [data-ui="g2"] .lg\:border.lg\:bg-white { border: 2px solid #111 !important; box-shadow: 4px 4px 0 #111; } }
 [data-ui="g2"][data-theme="dark"] :is(aside, ul, nav, form, label, section, article, div).rounded-xl.border.bg-white { border: 1px solid #3a3c44 !important; box-shadow: none; }
 /* Sidebar laptop: garis kanan tipis, bukan tebal */

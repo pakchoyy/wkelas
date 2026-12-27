@@ -16,7 +16,6 @@ export const JATIM_SOURCE = 'Kalender Pendidikan Jatim 2026/2027 (Dispendik Jati
 export type JatimSeed = { mulai: string; selesai?: string; judul: string; jenis: 'libur_nasional' | 'libur_sekolah' | 'kts' | 'kpp' | 'pengganti' }
 
 export const JATIM_PERIOD = { s1Mulai: '2026-07-13', s1Akhir: '2026-12-31', s2Mulai: '2027-01-01', s2Akhir: '2027-06-30' }
-export const JATIM_EXPECTED = { 5: { ganjil: 115, genap: 102 }, 6: { ganjil: 136, genap: 123 } }
 
 export const JATIM_SEEDS: JatimSeed[] = [
   // --- Libur Hari Besar (LHB) ---

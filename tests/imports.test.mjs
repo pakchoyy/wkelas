@@ -15,7 +15,7 @@ registerHooks({resolve(specifier,context,next) {
 }})
 const {BgyDatabase} = await import('../src/lib/db.ts')
 const {importStudentRows} = await import('../src/lib/student-import.ts')
-const {saveSchedule,importSchedule,updateScheduleTime,markScheduleBreak} = await import('../src/lib/schedule-storage.ts')
+const {saveSchedule,importSchedule,markScheduleBreak} = await import('../src/lib/schedule-storage.ts')
 const {defaultTime,resolveScheduleTime,excelTime} = await import('../src/shared/schedule.ts')
 async function fixture(t) {
   const db = new BgyDatabase(`import-test-${crypto.randomUUID()}`)
@@ -87,15 +87,6 @@ test('invalid, overlapping, out of range and break slots do not save',async t =>
   await db.pengaturan.put({key:'jadwal_1',value:JSON.stringify({jumlahJam:10,istirahat:[3]})})
   await assert.rejects(saveSchedule(db,slot({jam_ke:3,jam_mulai:'08:20',jam_selesai:'08:55'})),/istirahat/)
   assert.equal(await db.jadwal.count(),1)
-})
-test('row time edit changes all days atomically and rejects overlaps',async t => {
-  const db = await fixture(t)
-  await saveSchedule(db,slot()); await saveSchedule(db,slot({hari:2}))
-  await updateScheduleTime(db,1,2,{mulai:'07:45',selesai:'08:15'})
-  assert.ok((await db.jadwal.toArray()).every(r => r.jam_mulai==='07:45'))
-  await saveSchedule(db,slot({jam_ke:3,jam_mulai:'08:20',jam_selesai:'08:55'}))
-  await assert.rejects(updateScheduleTime(db,1,2,{mulai:'07:45',selesai:'08:30'}),/bertabrakan/)
-  assert.equal((await db.jadwal.toArray())[0].jam_selesai,'08:15')
 })
 test('marking a row as break removes that row schedules and preserves other rows',async t => {
   const db = await fixture(t)

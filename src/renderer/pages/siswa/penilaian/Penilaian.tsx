@@ -5,15 +5,14 @@ import {useUnsavedChanges} from '../../../hooks/useUnsavedChanges'
 import { classWeightKey, saveGradeWeights, ensureDefaultGradeColumns } from '../../../../lib/grade-periods'
 import { calculateGrade, DEFAULT_WEIGHTS, readGradeWeights, validateGradeWeights, orderedGradeColumns, nextDailyLabel } from '../../../../shared/grades'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { AlertCircle, BookOpen, CheckCircle2, CircleHelp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Save, ScrollText, Search, Settings2, Sparkles, TrendingUp, Trash2, X } from 'lucide-react'
+import { AlertCircle, BookOpen, CheckCircle2, CircleHelp, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Save, ScrollText, Search, Settings2, TrendingUp, Trash2, X } from 'lucide-react'
 import { useSiswaList } from '../../../hooks/useSiswa'
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
 import type { MataPelajaran, PenilaianKolom } from '../../../../shared/types'
 import Modal from '../../../components/Modal'
 import ConfirmDialog from '../../../components/ConfirmDialog'
-import { getPhaseForGrade, getRecommendedMapel } from '../../../../shared/mapelRecommendations'
+import { getPhaseForGrade } from '../../../../shared/mapelRecommendations'
 import DateInput from '../../../components/DateInput'
 import { angkaID } from '../../../../shared/format'
 import ScrollHint from '../../../components/ScrollHint'
@@ -217,7 +216,6 @@ function PenilaianKelas({kelasId}:{kelasId:number}) {
     } catch(error) { setToast({ type: 'error', text: error instanceof Error ? error.message : 'Data gagal dihapus.' }) }
   }
   const openKomponen = (item?: PenilaianKolom) => { setEditKomponen(item || null); setJumlahKolom(4); setKomponenForm(item ? { label: item.label, bobot: '1', tanggal: item.tanggal || '', catatan: item.catatan || '' } : { label: nextDailyLabel(komponen), bobot: '1', tanggal: '', catatan: '' }); setShowKomponen(true) }
-  const selectedMapel = mapelList.find((m) => m.id === mapelId)
   const saveBobot = async () => {
     if (bobotLock.current || !weightKey) return
     bobotLock.current = true; setBobotSaving(true); setBobotError('')

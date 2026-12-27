@@ -104,9 +104,12 @@ export async function loadRapor(kelasId: number) {
 export type RaporData = Awaited<ReturnType<typeof loadRapor>>
 
 export async function saveRaporNilai(kelasId: number, periode: string, siswaId: number, mapelId: number, patch: Partial<Pick<RaporNilai, 'nilai' | 'deskripsi_tertinggi' | 'deskripsi_terendah' | 'dikunci'>>) {
-  const existing = await db.rapor_nilai.get({ siswa_id: siswaId, mata_pelajaran_id: mapelId, periode } as any) as RaporNilai | undefined
-  if (existing) await db.rapor_nilai.update(existing.id!, { ...patch, updated_at: now() })
-  else await db.rapor_nilai.add({ kelas_id: kelasId, siswa_id: siswaId, mata_pelajaran_id: mapelId, periode, dikunci: 0, ...patch, updated_at: now() })
+  // Transaksi: dua simpan beruntun tidak membuat baris ganda.
+  await db.transaction('rw', db.rapor_nilai, async () => {
+    const existing = await db.rapor_nilai.get({ siswa_id: siswaId, mata_pelajaran_id: mapelId, periode } as any) as RaporNilai | undefined
+    if (existing) await db.rapor_nilai.update(existing.id!, { ...patch, updated_at: now() })
+    else await db.rapor_nilai.add({ kelas_id: kelasId, siswa_id: siswaId, mata_pelajaran_id: mapelId, periode, dikunci: 0, ...patch, updated_at: now() })
+  })
 }
 export async function resetRaporNilai(siswaId: number, mapelId: number, periode: string) {
   const existing = await db.rapor_nilai.get({ siswa_id: siswaId, mata_pelajaran_id: mapelId, periode } as any) as RaporNilai | undefined
@@ -114,9 +117,12 @@ export async function resetRaporNilai(siswaId: number, mapelId: number, periode:
 }
 
 export async function saveRaporSiswa(kelasId: number, periode: string, siswaId: number, patch: Partial<RaporSiswa>) {
-  const existing = await db.rapor_siswa.get({ siswa_id: siswaId, periode } as any) as RaporSiswa | undefined
-  if (existing) await db.rapor_siswa.update(existing.id!, { ...patch, updated_at: now() })
-  else await db.rapor_siswa.add({ kelas_id: kelasId, siswa_id: siswaId, periode, ...patch, updated_at: now() })
+  // Transaksi: dua simpan beruntun tidak membuat baris ganda.
+  await db.transaction('rw', db.rapor_siswa, async () => {
+    const existing = await db.rapor_siswa.get({ siswa_id: siswaId, periode } as any) as RaporSiswa | undefined
+    if (existing) await db.rapor_siswa.update(existing.id!, { ...patch, updated_at: now() })
+    else await db.rapor_siswa.add({ kelas_id: kelasId, siswa_id: siswaId, periode, ...patch, updated_at: now() })
+  })
 }
 
 // TP: simpan daftar untuk satu mapel (ganti semua), lalu tautkan ke kolom nilai harian.

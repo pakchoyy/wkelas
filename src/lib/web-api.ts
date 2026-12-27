@@ -16,11 +16,6 @@ function nowISO() {
 }
 
 const electronAPI: ElectronAPI = {
-  db: {
-    query: (_sql: string, _params?: any[]) => { throw new Error('raw SQL not supported in web mode') },
-    queryOne: (_sql: string, _params?: any[]) => { throw new Error('raw SQL not supported in web mode') },
-    exec: (_sql: string, _params?: any[]) => { throw new Error('raw SQL not supported in web mode') },
-  },
   siswa: {
     list: async (kelasId: number) => {
       return db.siswa.where({ kelas_id: kelasId }).filter(s => !s.deleted_at).toArray()
@@ -246,24 +241,6 @@ const electronAPI: ElectronAPI = {
     },
     deleteAll: async (kelasId: number) => deleteAllJournalsForClass(db, kelasId),
   },
-  catatan: {
-    list: async () => {
-      return db.catatan_guru.filter(c => !c.deleted_at).reverse().sortBy('created_at')
-    },
-    save: async (data: any) => {
-      const now = nowISO()
-      if (data.id) {
-        await db.catatan_guru.update(data.id, { ...data, updated_at: now })
-        return db.catatan_guru.get(data.id)
-      }
-      const id = await db.catatan_guru.add({ ...data, created_at: now, updated_at: now, is_pinned: data.is_pinned || 0, warna: data.warna || '#ffffff' })
-      return db.catatan_guru.get(id)
-    },
-    delete: async (id: number) => {
-      await db.catatan_guru.update(id, { deleted_at: nowISO() })
-      return { success: true }
-    },
-  },
   todo: {
     list: async () => {
       return db.todo.filter(t => !t.deleted_at).toArray()
@@ -340,20 +317,6 @@ const electronAPI: ElectronAPI = {
     delete: async (id: number) => {
       await db.dokumen_saya.update(id, { deleted_at: nowISO() })
       return { success: true }
-    },
-  },
-  dialog: {
-    openFile: async (_filters?: any[]) => {
-      return new Promise<any>((resolve) => {
-        const input = document.createElement('input')
-        input.type = 'file'
-        input.onchange = () => {
-          const file = input.files?.[0]
-          if (!file) { resolve(null); return }
-          resolve({ filePath: file.name, fileName: file.name, format: file.name.split('.').pop() || '', size: file.size })
-        }
-        input.click()
-      })
     },
   },
   backup: {

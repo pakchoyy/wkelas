@@ -236,10 +236,6 @@ export async function seedDemoData(): Promise<void> {
   } finally { db.close() }
 }
 
-export function resetToMainDb(): void {
-  activateMainDb()
-}
-
 export async function clearDemoDb(): Promise<void> {
   const db = new BgyDatabase(DEMO_DB_NAME)
   try {

@@ -1,6 +1,5 @@
 // Logika murni untuk folder Dokumen Pak Choy (tanpa akses jaringan, mudah diuji).
 export type ChoyFolder = { id: string; parent_id: string | null; name: string; sort_order: number; created_at: string }
-export const MAX_FOLDER_DEPTH = 6
 
 export function validateFolderName(name: string): string {
   const clean = name.trim().replace(/\s+/g, ' ')

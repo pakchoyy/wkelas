@@ -29,20 +29,6 @@ export async function saveSchedule(database: BgyDatabase, data: any) {
   })
 }
 
-export async function updateScheduleTime(database: BgyDatabase, kelasId: number, jam: number, time: {mulai:string;selesai:string}) {
-  validateTime(time.mulai,time.selesai)
-  await database.transaction('rw',[database.jadwal,database.pengaturan],async () => {
-    const records = await database.jadwal.where({kelas_id:kelasId}).toArray()
-    const affected = records.filter(r => r.jam_ke === jam)
-    if (affected.some(r => records.some(other => other.hari === r.hari && other.jam_ke !== jam && time.mulai < other.jam_selesai && time.selesai > other.jam_mulai))) throw new Error('Waktu bertabrakan dengan jam pelajaran lain.')
-    const key = `jadwal_${kelasId}`
-    const stored = await database.pengaturan.get(key)
-    const cfg = stored ? JSON.parse(stored.value) : {}
-    await database.jadwal.where({kelas_id:kelasId}).filter(r => r.jam_ke === jam).modify({jam_mulai:time.mulai,jam_selesai:time.selesai,updated_at:new Date().toISOString()})
-    await database.pengaturan.put({key,value:JSON.stringify({...cfg,waktuJam:{...cfg.waktuJam,[jam]:time}}),updated_at:new Date().toISOString()})
-  })
-}
-
 export async function markScheduleBreak(database: BgyDatabase, kelasId: number, jam: number) {
   return database.transaction('rw',[database.jadwal,database.pengaturan],async () => {
     const key = `jadwal_${kelasId}`

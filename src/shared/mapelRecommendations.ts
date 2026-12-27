@@ -20,11 +20,6 @@ export function getGradeNumber(tingkat?: string): number {
   return n >= 1 && n <= MAX_GRADE ? n : 1
 }
 
-export function jenjangOf(tingkat?: string | number): Jenjang {
-  const g = getGradeNumber(String(tingkat ?? ''))
-  return g <= 6 ? 'SD' : g <= 9 ? 'SMP' : 'SMA'
-}
-
 // Fase Kurikulum Merdeka: A (1–2), B (3–4), C (5–6), D (7–9), E (10), F (11–12).
 export function getPhaseForGrade(tingkat?: string): Fase {
   const g = getGradeNumber(tingkat)

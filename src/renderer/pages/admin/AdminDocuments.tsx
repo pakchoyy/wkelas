@@ -43,7 +43,6 @@ export default function AdminDocuments({ client, items, onChanged }: { client: S
     catch (error) { setMessage(error instanceof Error ? error.message : 'Belum berhasil. Coba lagi.') }
     finally { lock.current = false; setBusy(false) }
   }
-  const refreshAll = async () => { await Promise.all([loadFolders(), onChanged()]) }
 
   const path = folderPath(folders, current)
   const subfolders = childFolders(folders, current)
