@@ -180,3 +180,26 @@ export function teksKktp(umum: number, mapel: { nama: string; kktp: number }[]):
   const khusus = mapel.filter(m => m.kktp !== umum)
   return khusus.length ? `${umum} (${khusus.map(m => `${m.nama} ${m.kktp}`).join(', ')})` : String(umum)
 }
+
+// ---- Hasil katrol vs nilai yang sedang tercatat di e-Rapor
+export type TargetKatrol = { siswaId: number; mapelId: number; nilai: number }
+/** Jejak nilai yang pernah dipakai dari katrol, dan nilai manual yang sengaja dibiarkan guru. */
+export type JejakKatrol = { dipakai: Record<string, number>; biarkan: Record<string, number> }
+/** `manual` = angka yang diketik guru (null bila ikut hitungan), `tampil` = angka yang tercetak. */
+export type NilaiTercatat = { manual: number | null; tampil: number | null; dikunci: boolean }
+export const kunciNilai = (siswaId: number, mapelId: number) => `${siswaId}-${mapelId}`
+
+/** aman: boleh langsung diperbarui. manual: diubah, dikunci, atau dikembalikan ke hitungan oleh guru, jadi perlu ditanya dulu. */
+export function bandingKatrol(target: TargetKatrol[], tercatat: Map<string, NilaiTercatat>, jejak: JejakKatrol | null) {
+  const aman: TargetKatrol[] = [], manual: TargetKatrol[] = [], sama: TargetKatrol[] = []
+  for (const t of target) {
+    const kunci = kunciNilai(t.siswaId, t.mapelId)
+    const r = tercatat.get(kunci)
+    if (!r) continue // mapel ini tidak ada di rapor siswa tersebut, misalnya agama lain
+    if (r.tampil === t.nilai) { if (r.manual !== null) sama.push(t); continue }
+    const terakhir = jejak?.dipakai[kunci]
+    const pilihanGuru = r.dikunci || (r.manual === null ? terakhir !== undefined : r.manual !== terakhir)
+    ;(pilihanGuru ? manual : aman).push(t)
+  }
+  return { aman, manual, sama }
+}

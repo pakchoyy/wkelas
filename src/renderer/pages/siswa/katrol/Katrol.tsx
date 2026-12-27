@@ -8,8 +8,10 @@ import { createPortal } from 'react-dom'
 import Modal from '../../../components/Modal'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ClipboardCopy, Download, FileSpreadsheet, Plus, Sparkles, TrendingUp, Upload } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
-import { loadKatrol, saveKatrolState, simpanPredikat, saveNilai, tambahKolomHarian, pastikanUjian, pakaiSebagaiNilaiRapor, type KatrolData, type KatrolState } from '../../../../lib/katrol-storage'
-import { KOMPONEN, analisis, bulatkanBobot, cfgMapel, hitungMapel, teksKktp, totalBobot, angka, type KatrolCfg, type Komponen, type Metode, type ModeKatrol, type SiswaInput } from '../../../../shared/katrol-rapor'
+import { loadKatrol, saveKatrolState, simpanPredikat, saveNilai, tambahKolomHarian, pastikanUjian, hitungKatrol, targetKatrol, bacaJejak, type HasilKatrol, type KatrolData, type KatrolState } from '../../../../lib/katrol-storage'
+import { KOMPONEN, analisis, bulatkanBobot, cfgMapel, teksKktp, totalBobot, angka, type KatrolCfg, type Komponen, type Metode, type ModeKatrol, type JejakKatrol } from '../../../../shared/katrol-rapor'
+import { loadRapor, type RaporData } from '../../../../lib/rapor-storage'
+import { usePakaiKatrol } from '../../../components/PakaiKatrol'
 import { ListSkeleton } from '../../../components/PageSkeleton'
 import ScrollHint from '../../../components/ScrollHint'
 
@@ -61,26 +63,7 @@ function KatrolKelas({ kelasId }: { kelasId: number }) {
   const setCfg = (patch: Partial<KatrolCfg>) => setSt(s => s && ({ ...s, cfg: { ...s.cfg, ...patch } }))
   const go = (n: number) => { setSt(s => s && ({ ...s, step: n })); document.getElementById('main-content')?.scrollTo({ top: 0 }) }
 
-  const inputs = useMemo(() => {
-    if (!data || !st) return new Map<number, SiswaInput[]>()
-    const m = new Map<number, SiswaInput[]>()
-    for (const mk of data.mapel) {
-      const v = (sid: number, kid?: number) => kid ? data.values[`${sid}-${kid}`] ?? null : null
-      m.set(mk.mapel.id!, data.siswa.map(s => ({
-        harian: mk.harian.map(k => v(s.id!, k.id)), formatif: mk.formatif.map(k => v(s.id!, k.id)),
-        asts: v(s.id!, mk.uts?.id), asas: v(s.id!, mk.uas?.id),
-        s: data.hadir[s.id!]?.s ?? null, i: data.hadir[s.id!]?.i ?? null, a: data.hadir[s.id!]?.a ?? null,
-        sikap: st.sikap[s.id!] || null, aktif: st.aktif[`${s.id}-${mk.mapel.id}`] || null,
-      })))
-    }
-    return m
-  }, [data, st])
-  const hasil = useMemo(() => {
-    const m = new Map<number, ReturnType<typeof hitungMapel>>()
-    if (!cfg) return m
-    for (const [id, rows] of inputs) m.set(id, hitungMapel(rows, cfgMapel(cfg, id)))
-    return m
-  }, [inputs, cfg])
+  const hasil: HasilKatrol = useMemo(() => data && st ? hitungKatrol(data, st) : new Map(), [data, st])
   const adaNilai = [...hasil.values()].some(h => h.rows.some(r => r.final !== null))
 
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>
@@ -187,7 +170,7 @@ function Langkah3({ cfg, setCfg, hari }: { cfg: KatrolCfg; setCfg: (p: Partial<K
 
 type Col = { key: string; label: string; edit: 'nilai' | 'sikap' | 'aktif' | null; kolomId?: number; ujian?: 'UTS' | 'UAS' }
 
-function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolData; st: KatrolState; setSt: React.Dispatch<React.SetStateAction<KatrolState | null>>; hasil: Map<number, ReturnType<typeof hitungMapel>>; cfg: KatrolCfg; reload: (keep?: boolean) => Promise<void>; info: (m: string) => void }) {
+function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolData; st: KatrolState; setSt: React.Dispatch<React.SetStateAction<KatrolState | null>>; hasil: HasilKatrol; cfg: KatrolCfg; reload: (keep?: boolean) => Promise<void>; info: (m: string) => void }) {
   const mapelId = data.mapel.some(m => m.mapel.id === st.mapelAktif) ? st.mapelAktif! : data.mapel[0]?.mapel.id
   const mk = data.mapel.find(m => m.mapel.id === mapelId)
   const [local, setLocal] = useState<Record<string, string>>({})
@@ -322,7 +305,7 @@ function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolD
   </div>
 }
 
-function leger(data: KatrolData, hasil: Map<number, ReturnType<typeof hitungMapel>>) {
+function leger(data: KatrolData, hasil: HasilKatrol) {
   const rows = data.siswa.map((s, i) => {
     const nilai = data.mapel.map(m => hasil.get(m.mapel.id!)?.rows[i]?.final ?? null)
     const ada = nilai.filter((x): x is number => x !== null)
@@ -335,7 +318,7 @@ function leger(data: KatrolData, hasil: Map<number, ReturnType<typeof hitungMape
   return rows.map((r, i) => ({ ...r, rank: rank.get(i) ?? null }))
 }
 
-function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil: Map<number, ReturnType<typeof hitungMapel>>; cfg: KatrolCfg; kelasId: number; info: (m: string) => void }) {
+function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil: HasilKatrol; cfg: KatrolCfg; kelasId: number; info: (m: string) => void }) {
   const lg = leger(data, hasil)
   const per = data.mapel.map(m => ({ m: m.mapel, a: analisis(hasil.get(m.mapel.id!)?.rows || []) }))
   const sebaran = { A: 0, B: 0, C: 0, D: 0 } as Record<string, number>
@@ -344,15 +327,12 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
   const pendamping = data.siswa.map((s, i) => ({ s, mapel: data.mapel.filter(m => hasil.get(m.mapel.id!)?.rows[i]?.tuntas === false).map(m => m.mapel.nama) })).filter(x => x.mapel.length)
   // Mapel yang batas tuntasnya beda dari umum, untuk keterangan di bawah leger.
   const batas = teksKktp(cfg.kktp, data.mapel.map(m => ({ nama: m.mapel.nama, kktp: cfgMapel(cfg, m.mapel.id!).kktp })))
-  const [busy, setBusy] = useState(false)
-  const pakai = async () => {
-    setBusy(true)
-    try {
-      const rows = data.siswa.flatMap((s, i) => data.mapel.map(m => ({ siswaId: s.id!, mapelId: m.mapel.id!, nilai: hasil.get(m.mapel.id!)?.rows[i]?.final ?? null }))).filter((r): r is { siswaId: number; mapelId: number; nilai: number } => r.nilai !== null)
-      const n = await pakaiSebagaiNilaiRapor(kelasId, data.periode, rows)
-      info(`${n} nilai dipakai sebagai nilai rapor di e-Rapor.`)
-    } finally { setBusy(false) }
-  }
+  // Nilai yang sedang tercatat di e-Rapor, untuk pengingat dan supaya nilai manual tidak tertimpa diam-diam.
+  const [catatan, setCatatan] = useState<{ rapor: RaporData; jejak: JejakKatrol | null } | null>(null)
+  const muatCatatan = useCallback(async () => { const [rapor, jejak] = await Promise.all([loadRapor(kelasId), bacaJejak(kelasId, data.periode)]); setCatatan({ rapor, jejak }) }, [kelasId, data.periode])
+  useEffect(() => { muatCatatan().catch(() => info('Nilai e-Rapor belum bisa dibaca. Muat ulang halaman.')) }, [muatCatatan])
+  const target = useMemo(() => targetKatrol(data, hasil), [data, hasil])
+  const pakai = usePakaiKatrol({ kelasId, target, rapor: catatan?.rapor ?? null, jejak: catatan?.jejak ?? null, selesai: m => { info(m); void muatCatatan() } })
   // Satu kolom nilai rapor urut daftar siswa, siap ditempel ke kolom nilai e-Rapor resmi.
   const salinMapel = async (mid: number, nama: string) => {
     const rows = hasil.get(mid)?.rows || []
@@ -363,8 +343,9 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
   const max = Math.max(100, ...per.map(p => p.a.rataRapor || 0))
   const predColor: Record<string, string> = { A: 'bg-emerald-600', B: 'bg-teal-500', C: 'bg-amber-500', D: 'bg-red-500' }
   return <div className="space-y-3">
+    {pakai.pengingat}{pakai.dialog}
     <div className="flex flex-wrap gap-2">
-      <button type="button" disabled={busy} onClick={() => void pakai()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"><Check size={16}/>Pakai sebagai nilai rapor</button>
+      <button type="button" disabled={pakai.busy || !pakai.siap} onClick={pakai.jalankan} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800 disabled:opacity-50"><Check size={16}/>Pakai sebagai nilai rapor</button>
       <button type="button" onClick={() => void exportExcel(data, hasil, cfg)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><FileSpreadsheet size={15}/>Excel</button>
       <button type="button" onClick={() => { const csv = tsv().map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'); unduhBlob(new Blob(['﻿' + csv], { type: 'text/csv' }), 'Leger-katrol.csv') }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><Download size={15}/>CSV</button>
       <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(tsv().map(r => r.join('\t')).join('\n')); info('Leger disalin. Tempel di Excel.') } catch { info('Gagal menyalin.') } }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><ClipboardCopy size={15}/>Salin</button>
@@ -403,7 +384,7 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
   </div>
 }
 
-async function exportExcel(data: KatrolData, hasil: Map<number, ReturnType<typeof hitungMapel>>, cfg: KatrolCfg) {
+async function exportExcel(data: KatrolData, hasil: HasilKatrol, cfg: KatrolCfg) {
   const lembar: LembarExcel[] = []
   const lg = leger(data, hasil)
   lembar.push({ nama: 'Ringkasan', isi: [[`Ringkasan nilai rapor ${data.kelas.nama_kelas} ${data.periode.replace(':', ' semester ')}`], [], ['No', 'Nama', ...data.mapel.map(m => m.mapel.nama), 'Jumlah', 'Rata-rata', 'Peringkat'], ...lg.map((r, i) => [i + 1, r.siswa.nama, ...r.nilai.map(v => v ?? ''), r.jumlah || '', r.rata === null ? '' : Math.round(r.rata * 100) / 100, r.rank ?? ''])] })

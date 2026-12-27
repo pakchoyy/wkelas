@@ -2,8 +2,8 @@ import { db, type MataPelajaran, type PenilaianKolom, type Siswa } from './db'
 import { ensureGradePeriods } from './grade-periods'
 import { gradePeriod, nextDailyLabel } from '../shared/grades'
 import { rentangSemester } from '../shared/rapor'
-import { DEFAULT_CFG, katrolKey, type KatrolCfg } from '../shared/katrol-rapor'
-import { saveRaporNilai, loadRaporSetting, saveRaporSetting } from './rapor-storage'
+import { DEFAULT_CFG, cfgMapel, hitungMapel, katrolKey, kunciNilai, type JejakKatrol, type KatrolCfg, type NilaiTercatat, type SiswaInput, type TargetKatrol } from '../shared/katrol-rapor'
+import { saveRaporNilai, loadRaporSetting, saveRaporSetting, type RaporData } from './rapor-storage'
 
 // Pengaturan wizard + sikap & keaktifan disimpan di tabel pengaturan (ikut cadangan dan sinkron Pro).
 export type KatrolState = { step: number; cfg: KatrolCfg; sikap: Record<string, string>; aktif: Record<string, string>; mapelAktif?: number; savedAt?: string }
@@ -76,10 +76,52 @@ export async function pastikanUjian(mapelId: number, label: 'UTS' | 'UAS') {
   return window.electronAPI.kolom.create({ mata_pelajaran_id: mapelId, label, bobot: 1, urutan: label === 'UTS' ? 900 : 901 })
 }
 
+// Hasil katrol tiap mapel, urut siswa. Dipakai halaman Katrol dan pengingat di e-Rapor.
+export type HasilKatrol = Map<number, ReturnType<typeof hitungMapel>>
+export function hitungKatrol(data: Pick<KatrolData, 'mapel' | 'siswa' | 'values' | 'hadir'>, st: Pick<KatrolState, 'cfg' | 'sikap' | 'aktif'>): HasilKatrol {
+  return new Map(data.mapel.map(mk => {
+    const id = mk.mapel.id!
+    const v = (sid: number, kid?: number) => kid ? data.values[`${sid}-${kid}`] ?? null : null
+    const rows: SiswaInput[] = data.siswa.map(s => ({
+      harian: mk.harian.map(k => v(s.id!, k.id)), formatif: mk.formatif.map(k => v(s.id!, k.id)),
+      asts: v(s.id!, mk.uts?.id), asas: v(s.id!, mk.uas?.id),
+      s: data.hadir[s.id!]?.s ?? null, i: data.hadir[s.id!]?.i ?? null, a: data.hadir[s.id!]?.a ?? null,
+      sikap: st.sikap[s.id!] || null, aktif: st.aktif[`${s.id}-${id}`] || null,
+    }))
+    return [id, hitungMapel(rows, cfgMapel(st.cfg, id))]
+  }))
+}
+export function targetKatrol(data: Pick<KatrolData, 'siswa'>, hasil: HasilKatrol): TargetKatrol[] {
+  return [...hasil].flatMap(([mapelId, h]) => h.rows.flatMap((r, i) => r.final === null ? [] : [{ siswaId: data.siswa[i].id!, mapelId, nilai: Math.round(r.final) }]))
+}
+
+const jejakKey = (kelasId: number, periode: string) => `katrol_dipakai_${kelasId}_${periode}`
+/** null = guru belum pernah memakai hasil katrol di semester ini. */
+export async function bacaJejak(kelasId: number, periode: string): Promise<JejakKatrol | null> {
+  const row = await db.pengaturan.get(jejakKey(kelasId, periode))
+  try { const v = JSON.parse(row?.value || 'null'); return v ? { dipakai: v.dipakai || {}, biarkan: v.biarkan || {} } : null } catch { return null }
+}
+export function nilaiTercatat(rapor: RaporData): Map<string, NilaiTercatat> {
+  return new Map(rapor.rows.flatMap(r => r.baris.map(b => [kunciNilai(r.siswa.id!, b.mapel.id!), { manual: b.override?.nilai ?? null, tampil: b.nilai, dikunci: !!b.override?.dikunci }] as const)))
+}
+/** Hasil katrol terbaru untuk pengingat di e-Rapor; null bila katrol belum pernah dipakai. */
+export async function muatPembanding(kelasId: number, periode: string) {
+  const jejak = await bacaJejak(kelasId, periode)
+  if (!jejak) return null
+  const data = await loadKatrol(kelasId)
+  return { jejak, target: targetKatrol(data, hitungKatrol(data, data.state)) }
+}
+
 // Hasil katrol jadi nilai rapor (bisa dikembalikan ke hitungan di tab Nilai rapor e-Rapor).
-export async function pakaiSebagaiNilaiRapor(kelasId: number, periode: string, rows: { siswaId: number; mapelId: number; nilai: number }[]) {
-  for (const r of rows) await saveRaporNilai(kelasId, periode, r.siswaId, r.mapelId, { nilai: Math.round(r.nilai) })
-  return rows.length
+// tulis: nilai yang disimpan. sama: sudah sama, cukup dicatat asalnya. biarkan: nilai manual yang dipilih guru untuk tetap.
+export async function pakaiSebagaiNilaiRapor(kelasId: number, periode: string, { tulis, sama, biarkan }: Record<'tulis' | 'sama' | 'biarkan', TargetKatrol[]>) {
+  await db.transaction('rw', db.rapor_nilai, db.pengaturan, async () => {
+    const jejak = await bacaJejak(kelasId, periode) ?? { dipakai: {}, biarkan: {} }
+    for (const r of tulis) await saveRaporNilai(kelasId, periode, r.siswaId, r.mapelId, { nilai: r.nilai })
+    for (const r of [...tulis, ...sama]) { const k = kunciNilai(r.siswaId, r.mapelId); jejak.dipakai[k] = r.nilai; delete jejak.biarkan[k] }
+    for (const r of biarkan) jejak.biarkan[kunciNilai(r.siswaId, r.mapelId)] = r.nilai
+    await db.pengaturan.put({ key: jejakKey(kelasId, periode), value: JSON.stringify(jejak), updated_at: new Date().toISOString() })
+  })
 }
 
 // Simpan KKTP & predikat dari Katrol ke pengaturan e-Rapor (satu sumber).

@@ -14,6 +14,8 @@ import { DPL, LABEL_KOK, aspekKey, deskripsiAspek, cocokkanImpor, persen, type C
 import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../../../shared/tp-bank'
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
 import { EKSKUL_LIST, TEMA_KOKURIKULER, deskripsiEkskul } from '../../../../shared/ekskul-deskripsi'
+import { muatPembanding } from '../../../../lib/katrol-storage'
+import { usePakaiKatrol } from '../../../components/PakaiKatrol'
 import RaporCetak from './RaporCetak'
 import ProgressRing from '../../../components/ProgressRing'
 import { showUndo } from '../../../components/UndoToast'
@@ -301,6 +303,7 @@ function NilaiRapor({ data, kelasId, done, simpan }: { data: RaporData; kelasId:
     } catch (e) { done(pesanGagalBaca(e)) }
   }
   return <div className="space-y-3">
+    <PengingatKatrol data={data} kelasId={kelasId} done={done}/>
     <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3"><h2 className="font-extrabold text-slate-900">Status penilaian</h2>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void template()} className={secondary}>Unduh template</button>
@@ -313,6 +316,15 @@ function NilaiRapor({ data, kelasId, done, simpan }: { data: RaporData; kelasId:
     <p className="text-sm text-slate-500">Nilai dan deskripsi dihitung otomatis. Ubah bila perlu; yang diubah ditandai dan bisa dikembalikan ke hitungan.</p>
     {!rows.length ? <div className={card}><EmptyState jenis="siswa" title="Belum ada siswa">Tambahkan di Data Siswa.</EmptyState></div> : <ul className="space-y-2">{rows.map(({ r, b }) => <NilaiRow key={`${r.siswa.id}-${mapelId}`} nama={r.siswa.nama} b={b!} onSave={patch => simpan(saveRaporNilai(kelasId, data.periode, r.siswa.id!, mapelId!, patch))} onReset={() => simpan(resetRaporNilai(r.siswa.id!, mapelId!, data.periode), 'Dikembalikan ke hitungan.')}/>)}</ul>}
   </div>
+}
+
+// Hanya muncul bila guru pernah memakai hasil katrol dan sekarang angkanya berbeda.
+function PengingatKatrol({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
+  const [banding, setBanding] = useState<Awaited<ReturnType<typeof muatPembanding>>>(null)
+  const muat = useCallback(() => muatPembanding(kelasId, data.periode).then(setBanding).catch(() => setBanding(null)), [kelasId, data.periode])
+  useEffect(() => { void muat() }, [muat])
+  const { pengingat, dialog } = usePakaiKatrol({ kelasId, rapor: data, target: banding?.target ?? [], jejak: banding?.jejak ?? null, selesai: m => { done(m); void muat() } })
+  return <>{pengingat}{dialog}</>
 }
 
 function NilaiRow({ nama, b, onSave, onReset }: { nama: string; b: RaporData['rows'][number]['baris'][number]; onSave: (p: any) => Promise<void>; onReset: () => Promise<void> }) {
