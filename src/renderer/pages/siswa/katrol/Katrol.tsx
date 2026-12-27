@@ -1,3 +1,4 @@
+import { bacaExcel, pesanGagalBaca } from '../../../lib/spreadsheet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import EmptyState from '../../../components/EmptyState'
 import { Link } from 'react-router-dom'
@@ -243,9 +244,8 @@ function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolD
   const addNh = async () => { await tambahKolomHarian(mk.mapel.id!, [...mk.harian, ...mk.formatif]); await reload(); info('Kolom nilai harian ditambahkan (juga di Penilaian).') }
   const upload = async (file: File) => {
     try {
-      const XLSX = await import('xlsx')
-      const wb = XLSX.read(await file.arrayBuffer())
-      const aoa = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' })
+      const { XLSX, sheet } = await bacaExcel(file)
+      const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' })
       const hi = aoa.findIndex(r => r.some(c => /^nama/i.test(String(c).trim())))
       if (hi < 0) { info('Baris judul (Nama, NH 1, ASTS, ASAS …) tidak ditemukan. Pakai template.'); return }
       const head = aoa[hi].map(c => String(c).trim().toLowerCase())
@@ -273,7 +273,7 @@ function Langkah4({ data, st, setSt, hasil, cfg, reload, info }: { data: KatrolD
       }
       setSt(x => x && ({ ...x, sikap, aktif })); await reload()
       info(`${cocok} siswa diimpor ke ${mk.mapel.nama}.${gagal.length ? ` ${gagal.length} nama tidak cocok: ${gagal.slice(0, 3).join(', ')}.` : ''}`)
-    } catch { info('File tidak bisa dibaca. Pakai Excel (.xlsx) atau CSV.') }
+    } catch (e) { info(pesanGagalBaca(e)) }
   }
   const template = async () => {
     const XLSX = await import('xlsx')

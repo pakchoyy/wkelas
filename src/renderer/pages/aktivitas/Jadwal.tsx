@@ -1,3 +1,4 @@
+import { bacaExcel } from '../../lib/spreadsheet'
 import LessonBellToggle from '../../components/LessonBellToggle'
 import { resolveScheduleTime, excelTime, schedulePreset, defaultTime } from '../../../shared/schedule'
 import { importSchedule, markScheduleBreak } from '../../../lib/schedule-storage'
@@ -189,10 +190,8 @@ export default function Jadwal() {
     if (!file || importLock.current) return
     importLock.current = true; setImporting(true); setImportResult(null)
     try {
-      if (file.size > 2 * 1024 * 1024) throw new Error('File terlalu besar. Maksimal 2 MB untuk impor.')
-      const XLSX = await import('xlsx')
-      const workbook = XLSX.read(await file.arrayBuffer(), {type:'array'})
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[workbook.SheetNames[0]], {defval:''})
+      const { XLSX, sheet } = await bacaExcel(file)
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {defval:''})
       if (!rows.length) throw new Error('File kosong. Gunakan template yang disediakan.')
       const parsed: {line:number;data:any}[] = []; const errors: string[] = []
       rows.forEach((row,index) => {

@@ -1,3 +1,4 @@
+import { bacaExcel, pesanGagalBaca } from '../../../lib/spreadsheet'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import EmptyState from '../../../components/EmptyState'
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges'
@@ -6,7 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, Check, CheckCircle2, ChevronDown, Circle, Lock, Plus, RotateCcw, Save, Sparkles, Trash2, Unlock } from 'lucide-react'
 import { useAppStore } from '../../../stores/appStore'
 import { db } from '../../../../lib/db'
-import { ensureIdentitasFields, kokurikulerOtomatis, linkTpColumns, loadRapor, resetRaporNilai, saveMapelRapor, saveRaporNilai, saveRaporSetting, saveRaporSiswa, saveTpList, IDENTITAS_FIELDS, type RaporData } from '../../../../lib/rapor-storage'
+import { ensureIdentitasFields, kokurikulerOtomatis, linkTpColumns, loadRapor, resetRaporNilai, saveMapelRapor, saveRaporNilai, saveRaporSetting, saveRaporSiswa, saveTpList, saveEkskulNilai, saveKokNilai, terapkanUbahan, type Ubahan, IDENTITAS_FIELDS, type RaporData } from '../../../../lib/rapor-storage'
 import { DPL, LABEL_KOK, aspekKey, deskripsiAspek, cocokkanImpor, persen, type CapaianKokurikuler, statistikMapel, validKktp, type RaporSetting } from '../../../../shared/rapor'
 import { ERAPOR_MAX, TP_SOURCES, mapelOptions, matchMapel, tpList } from '../../../../shared/tp-bank'
 import { loadTpBank } from '../../../../lib/tp-bank-loader'
@@ -25,6 +26,8 @@ const TABS = [['siap', 'Persiapan', 'Persiapan'], ['tp', 'TP per mapel', 'TP'], 
 type Tab = typeof TABS[number][0]
 const now = () => new Date().toISOString()
 const num = (v: string) => v.trim() === '' ? null : Number(v)
+
+type Simpan = (kerja: Promise<Ubahan | null>, text?: string) => Promise<void>
 
 export default function Rapor() {
   const kelasId = useAppStore(s => s.kelasAktifId) || 1
@@ -47,12 +50,22 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [tab, data])
   // Hanya hasil muat terakhir yang dipakai, supaya data lama tidak menimpa yang baru.
-  const muatKe = useRef(0)
-  const reload = useCallback(() => { const n = ++muatKe.current; return loadRapor(kelasId).then(d => { if (n === muatKe.current) { setData(d); setError('') } }).catch(e => setError(e instanceof Error ? e.message : 'Data rapor belum bisa dimuat.')) }, [kelasId])
+  const muatKe = useRef(0), memuat = useRef(0)
+  const reload = useCallback(() => { const n = ++muatKe.current; memuat.current++; return loadRapor(kelasId).finally(() => { memuat.current-- }).then(d => { if (n === muatKe.current) { setData(d); setError('') } }).catch(e => setError(e instanceof Error ? e.message : 'Data rapor belum bisa dimuat.')) }, [kelasId])
   useEffect(() => { void reload() }, [reload])
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 2500); return () => clearTimeout(t) }, [msg])
   const [stamp, setStamp] = useState(0)
-  const done = (text: string) => { setMsg(text); setStamp(n => n + 1); void reload() }
+  const pesan = (text: string) => { setMsg(text); setStamp(n => n + 1) }
+  const done = (text: string) => { pesan(text); void reload() }
+  // Simpan satu isian: cukup barisnya yang diperbarui di layar, tanpa memuat ulang seluruh rapor.
+  const simpan: Simpan = async (kerja, text = 'Tersimpan.') => {
+    try {
+      const u = await kerja
+      if (u) setData(d => d && terapkanUbahan(d, u))
+      if (memuat.current) void reload() // muatan yang sedang jalan mungkin dibaca sebelum simpan ini
+      pesan(text)
+    } catch { done('Gagal disimpan. Periksa isian terakhir, lalu ulangi.') }
+  }
 
   if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>
   if (!data) return <ListSkeleton label="Memuat rapor…"/>
@@ -70,10 +83,10 @@ function RaporKelas({ kelasId }: { kelasId: number }) {
     <div id="rapor-panel" role="tabpanel" aria-labelledby={`rapor-tab-${tab}`}>
     {tab === 'siap' && <Persiapan data={data} kelasId={kelasId} done={done} go={setTab}/>}
     {tab === 'tp' && <TpMapel data={data} kelasId={kelasId} done={done}/>}
-    {tab === 'nilai' && <NilaiRapor data={data} kelasId={kelasId} done={done}/>}
-    {tab === 'hadir' && <Kehadiran data={data} kelasId={kelasId} done={done}/>}
-    {tab === 'ekskul' && <Ekstrakurikuler data={data} kelasId={kelasId} done={done}/>}
-    {tab === 'kok' && <Kokurikuler data={data} kelasId={kelasId} done={done}/>}
+    {tab === 'nilai' && <NilaiRapor data={data} kelasId={kelasId} done={done} simpan={simpan}/>}
+    {tab === 'hadir' && <Kehadiran data={data} kelasId={kelasId} done={done} simpan={simpan}/>}
+    {tab === 'ekskul' && <Ekstrakurikuler data={data} kelasId={kelasId} done={done} simpan={simpan}/>}
+    {tab === 'kok' && <Kokurikuler data={data} kelasId={kelasId} done={done} simpan={simpan}/>}
     {tab === 'cetak' && <RaporCetak data={data}/>}
     </div>
   </div>
@@ -260,7 +273,7 @@ function TpMapel({ data, kelasId, done }: { data: RaporData; kelasId: number; do
   </div>
 }
 
-function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
+function NilaiRapor({ data, kelasId, done, simpan }: { data: RaporData; kelasId: number; done: (m: string) => void; simpan: Simpan }) {
   const [mapelId, setMapelId] = useState<number | null>(data.mapel[0]?.mapel.id ?? null)
   if (!data.mapel.length) return <p className={card}>Belum ada mata pelajaran.</p>
   const rows = data.rows.map(r => ({ r, b: r.baris.find(b => b.mapel.id === mapelId) })).filter(x => x.b)
@@ -274,8 +287,8 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
   }
   const impor = async (file: File) => {
     try {
-      const XLSX = await import('xlsx')
-      const wb = XLSX.read(await file.arrayBuffer()); const aoa = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' })
+      const { XLSX, sheet } = await bacaExcel(file)
+      const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' })
       const hi = aoa.findIndex(r => r.some(c => /^(nis|nama|nama siswa)$/i.test(String(c).trim())))
       if (hi < 0) { done('Kolom NIS atau Nama tidak ditemukan. Pakai template dari tombol Unduh template.'); return }
       const res = cocokkanImpor(aoa[hi].map(String), aoa.slice(hi + 1), data.rows.map(r => ({ id: r.siswa.id!, nama: r.siswa.nama, nis: r.siswa.nis })), data.mapel.map(m => ({ id: m.mapel.id!, nama: m.mapel.nama, nama_rapor: m.mapel.nama_rapor })))
@@ -287,7 +300,7 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
         await saveRaporNilai(kelasId, data.periode, h.siswa_id, h.mapel_id, { nilai: h.nilai }); ubah++
       }
       done(`${ubah} nilai baru/berubah diimpor (${res.mapelDikenali.length} mapel dikenali).${res.tidakCocok.length ? ` ${res.tidakCocok.length} baris tidak cocok dengan siswa: ${res.tidakCocok.slice(0, 3).join(', ')}.` : ''}`)
-    } catch { done('File tidak bisa dibaca. Pakai file Excel (.xlsx).') }
+    } catch (e) { done(pesanGagalBaca(e)) }
   }
   return <div className="space-y-3">
     <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -300,13 +313,17 @@ function NilaiRapor({ data, kelasId, done }: { data: RaporData; kelasId: number;
     </section>
     <div className="flex flex-wrap items-end gap-2"><label className={`${label} block min-w-0 flex-1 max-w-sm`}>Mata pelajaran<select value={mapelId ?? ''} onChange={e => setMapelId(Number(e.target.value))} className="field mt-1.5">{data.mapel.map(m => <option key={m.mapel.id} value={m.mapel.id}>{m.mapel.nama_rapor || m.mapel.nama}</option>)}</select></label><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(data.rows.map(r => { const b = r.baris.find(x => x.mapel.id === mapelId); return b?.nilai == null ? '' : String(b.nilai) }).join('\n')); done('Nilai mapel ini disalin, satu baris per siswa. Tempel di kolom nilai e-Rapor.') } catch { done('Gagal menyalin.') } }} className={secondary}>Salin nilai untuk e-Rapor</button></div>
     <p className="text-sm text-slate-500">Nilai dan deskripsi dihitung otomatis. Ubah bila perlu; yang diubah ditandai dan bisa dikembalikan ke hitungan.</p>
-    {!rows.length ? <div className={card}><EmptyState jenis="siswa" title="Belum ada siswa">Tambahkan di Data Siswa.</EmptyState></div> : <ul className="space-y-2">{rows.map(({ r, b }) => <NilaiRow key={`${r.siswa.id}-${mapelId}`} nama={r.siswa.nama} b={b!} onSave={async (patch) => { await saveRaporNilai(kelasId, data.periode, r.siswa.id!, mapelId!, patch); done('Tersimpan.') }} onReset={async () => { await resetRaporNilai(r.siswa.id!, mapelId!, data.periode); done('Dikembalikan ke hitungan.') }}/>)}</ul>}
+    {!rows.length ? <div className={card}><EmptyState jenis="siswa" title="Belum ada siswa">Tambahkan di Data Siswa.</EmptyState></div> : <ul className="space-y-2">{rows.map(({ r, b }) => <NilaiRow key={`${r.siswa.id}-${mapelId}`} nama={r.siswa.nama} b={b!} onSave={patch => simpan(saveRaporNilai(kelasId, data.periode, r.siswa.id!, mapelId!, patch))} onReset={() => simpan(resetRaporNilai(r.siswa.id!, mapelId!, data.periode), 'Dikembalikan ke hitungan.')}/>)}</ul>}
   </div>
 }
 
 function NilaiRow({ nama, b, onSave, onReset }: { nama: string; b: RaporData['rows'][number]['baris'][number]; onSave: (p: any) => Promise<void>; onReset: () => Promise<void> }) {
   const [v, setV] = useState({ nilai: b.override?.nilai?.toString() ?? '', hi: b.override?.deskripsi_tertinggi ?? '', lo: b.override?.deskripsi_terendah ?? '' })
   const o = b.override
+  // Impor Excel dan "kembalikan ke hitungan" mengubah data dari luar baris ini. Per kolom, supaya ketikan di kolom lain tidak hilang.
+  useEffect(() => setV(x => ({ ...x, nilai: o?.nilai?.toString() ?? '' })), [o?.nilai])
+  useEffect(() => setV(x => ({ ...x, hi: o?.deskripsi_tertinggi ?? '' })), [o?.deskripsi_tertinggi])
+  useEffect(() => setV(x => ({ ...x, lo: o?.deskripsi_terendah ?? '' })), [o?.deskripsi_terendah])
   return <li className={`${card} grid gap-3 md:grid-cols-[200px_110px_1fr]`}>
     <div><p className="font-bold text-slate-900">{nama}</p><p className="text-xs text-slate-500">{b.tpTotal ? `${b.tpTerisi}/${b.tpTotal} nilai harian terisi` : 'Belum ada kolom nilai harian'}</p>
       {o && <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">{o.dikunci ? <Lock size={12}/> : null}Diubah manual</p>}</div>
@@ -319,7 +336,7 @@ function NilaiRow({ nama, b, onSave, onReset }: { nama: string; b: RaporData['ro
   </li>
 }
 
-function Kehadiran({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
+function Kehadiran({ data, kelasId, done, simpan }: { data: RaporData; kelasId: number; done: (m: string) => void; simpan: Simpan }) {
   const sem2 = data.periode.endsWith(':2')
   const gaya: Gaya = data.setting.catatan_gaya || gayaDariTingkat(data.kelas.tingkat)
   const panjang = data.setting.catatan_panjang || 'lengkap'
@@ -371,7 +388,7 @@ function Kehadiran({ data, kelasId, done }: { data: RaporData; kelasId: number; 
       {nMirip > 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{nMirip} catatan hampir sama dengan siswa lain (tanda oranye). Buka <strong>Bantu susun</strong> lalu ketuk <strong>Kalimat lain</strong>, atau ubah pilihan sikapnya.</p>}
     </section>
     <p className="text-sm text-slate-500">Sakit, izin, dan alpa terisi dari Presensi semester ini. Ketik angka untuk mengganti; kosongkan untuk kembali ke rekap otomatis.</p>
-    <ul className="space-y-2">{data.rows.map((r, i) => <HadirRow key={r.siswa.id} r={r} idx={i} opt={opt} mirip={mirip[i]} sem2={sem2} onSave={async p => { await save(r.siswa.id!, p); done('Tersimpan.') }}/>)}</ul>
+    <ul className="space-y-2">{data.rows.map((r, i) => <HadirRow key={r.siswa.id} r={r} idx={i} opt={opt} mirip={mirip[i]} sem2={sem2} onSave={p => simpan(save(r.siswa.id!, p))}/>)}</ul>
   </div>
 }
 function HadirRow({ r, idx, opt, mirip, sem2, onSave }: { r: RaporData['rows'][number]; idx: number; opt: { kelas: string; gaya: Gaya; panjang: 'lengkap' | 'ringkas' }; mirip?: number[]; sem2: boolean; onSave: (p: any) => Promise<void> }) {
@@ -432,7 +449,7 @@ function CatatanBantu({ meta, gaya, onChange }: { meta: CatatanMeta; gaya: Gaya;
   </div>
 }
 
-function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
+function Ekstrakurikuler({ data, kelasId, done, simpan }: { data: RaporData; kelasId: number; done: (m: string) => void; simpan: Simpan }) {
   const [nama, setNama] = useState('')
   const [ekskulId, setEkskulId] = useState<number | null>(data.ekskul[0]?.id ?? null)
   const [hapus, setHapus] = useState<RaporData['ekskul'][number] | null>(null)
@@ -443,12 +460,8 @@ function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: nu
     await db.ekskul.delete(id); await db.ekskul_nilai.bulkDelete(nilai.map(n => n.id!)); done('')
     if (e) showUndo(`Ekstrakurikuler ${e.nama} dihapus`, async () => { await db.ekskul.put(e); await db.ekskul_nilai.bulkPut(nilai); done('Dikembalikan.') })
   }
-  const setNilai = async (siswaId: number, patch: any) => {
-    const ex = await db.ekskul_nilai.get({ siswa_id: siswaId, ekskul_id: ekskulId!, periode: data.periode } as any)
-    if (ex) await db.ekskul_nilai.update(ex.id!, { ...patch, updated_at: now() })
-    else await db.ekskul_nilai.add({ kelas_id: kelasId, siswa_id: siswaId, ekskul_id: ekskulId!, periode: data.periode, ...patch, updated_at: now() })
-    done('Tersimpan.')
-  }
+  const tulis = (siswaId: number, patch: { predikat?: string | null; deskripsi?: string | null }) => saveEkskulNilai(kelasId, data.periode, siswaId, ekskulId!, patch)
+  const setNilai = (siswaId: number, patch: { predikat?: string | null; deskripsi?: string | null }) => simpan(tulis(siswaId, patch))
   const eks = data.ekskul.find(e => e.id === ekskulId)
   const tingkat = Number(data.kelas.tingkat) || 3
   const auto = (siswaNama: string, idx: number, pred: string) => deskripsiEkskul(eks?.nama || '', pred, siswaNama, idx, tingkat)
@@ -463,7 +476,7 @@ function Ekstrakurikuler({ data, kelasId, done }: { data: RaporData; kelasId: nu
     let c = 0
     for (const [idx, r] of data.rows.entries()) {
       const n = data.ekskulNilai.find(x => x.siswa_id === r.siswa.id && x.ekskul_id === ekskulId)
-      if (n?.predikat && !n.deskripsi) { await setNilai(r.siswa.id!, { deskripsi: auto(r.siswa.nama, idx, n.predikat) }); c++ }
+      if (n?.predikat && !n.deskripsi) { await tulis(r.siswa.id!, { deskripsi: auto(r.siswa.nama, idx, n.predikat) }); c++ }
     }
     done(c ? `${c} keterangan disusun otomatis.` : 'Semua siswa yang ikut sudah punya keterangan.')
   }
@@ -490,7 +503,7 @@ function AspekInput({ label: lb, value, placeholder, onSave }: { label: string; 
   useEffect(() => setV(value), [value])
   return <label className="block text-xs font-bold text-slate-600">{lb}<textarea rows={2} value={v} placeholder={placeholder} onChange={e => setV(e.target.value)} onBlur={() => { if (v !== value) void onSave(v) }} className="field mt-1 text-sm font-normal"/></label>
 }
-function KokParagraf({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
+function KokParagraf({ data, kelasId, done, simpan }: { data: RaporData; kelasId: number; done: (m: string) => void; simpan: Simpan }) {
   const subjek = data.setting.kok_subjek || 'Siswa'
   const teks = (r: RaporData['rows'][number]) => r.data?.kokurikuler_teks?.trim() || kokurikulerOtomatis(data, r.siswa.id!)
   const salin = async () => { try { await navigator.clipboard.writeText(data.rows.map(teks).join('\n')); done('Deskripsi kokurikuler disalin, satu baris per siswa. Tempel di e-Rapor.') } catch { done('Gagal menyalin.') } }
@@ -500,7 +513,7 @@ function KokParagraf({ data, kelasId, done }: { data: RaporData; kelasId: number
       <div className="flex flex-wrap gap-2"><div className="relative flex gap-1 rounded-xl bg-slate-200/70 p-1" aria-label="Kata pembuka"><SegmentPill/>{(['Siswa', 'Ananda'] as const).map(k => <button key={k} type="button" aria-pressed={subjek === k} onClick={async () => { await saveRaporSetting(kelasId, { ...data.setting, kok_subjek: k }); done('') }} className={seg(subjek === k)}>{k}</button>)}</div>
         <button type="button" onClick={() => void salin()} className={secondary}>Salin semua</button></div></div>
     <p className="text-sm text-slate-600">Tersusun otomatis dari semua kegiatan kokurikuler semester ini. Ubah bila perlu; kosongkan untuk kembali ke otomatis.</p>
-    <ul className="space-y-2">{data.rows.map(r => <KokRow key={r.siswa.id} nama={r.siswa.nama} auto={kokurikulerOtomatis(data, r.siswa.id!)} manual={r.data?.kokurikuler_teks || ''} onSave={async v => { await saveRaporSiswa(kelasId, data.periode, r.siswa.id!, { kokurikuler_teks: v.trim() || null }); done('Tersimpan.') }}/>)}</ul>
+    <ul className="space-y-2">{data.rows.map(r => <KokRow key={r.siswa.id} nama={r.siswa.nama} auto={kokurikulerOtomatis(data, r.siswa.id!)} manual={r.data?.kokurikuler_teks || ''} onSave={v => simpan(saveRaporSiswa(kelasId, data.periode, r.siswa.id!, { kokurikuler_teks: v.trim() || null }))}/>)}</ul>
   </section>
 }
 function KokRow({ nama, auto, manual, onSave }: { nama: string; auto: string; manual: string; onSave: (v: string) => Promise<void> }) {
@@ -509,7 +522,7 @@ function KokRow({ nama, auto, manual, onSave }: { nama: string; auto: string; ma
   return <li><label className="block text-sm font-bold text-slate-800">{nama}{manual && <span className="ml-2 text-xs font-semibold text-amber-800">diubah manual</span>}<textarea rows={3} value={v || ''} placeholder={auto || 'Belum ada nilai kokurikuler.'} onChange={e => setV(e.target.value)} onBlur={() => { if (v !== manual) void onSave(v) }} className="field mt-1 text-sm font-normal"/></label></li>
 }
 
-function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number; done: (m: string) => void }) {
+function Kokurikuler({ data, kelasId, done, simpan }: { data: RaporData; kelasId: number; done: (m: string) => void; simpan: Simpan }) {
   const empty = { tema: '', nama: '', tujuan: '', dimensi: [] as { kode: string; subdimensi: string[] }[] }
   const [form, setForm] = useState(empty)
   const [kegId, setKegId] = useState<number | null>(data.kegiatan[0]?.id ?? null)
@@ -532,13 +545,8 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
     await db.kokurikuler_kegiatan.delete(id); await db.kokurikuler_nilai.bulkDelete(nilai.map(n => n.id!)); setKegId(null); done('')
     if (k) showUndo(`Kegiatan ${k.nama} dihapus`, async () => { await db.kokurikuler_kegiatan.put(k); await db.kokurikuler_nilai.bulkPut(nilai); setKegId(id); done('Dikembalikan.') })
   }
-  const setCapaian = async (siswaId: number, kode: string, sub: string, capaian: string, diam = false) => {
-    const ex = await db.kokurikuler_nilai.get({ siswa_id: siswaId, kegiatan_id: kegId!, dimensi: kode, subdimensi: sub } as any)
-    if (!capaian) { if (ex) await db.kokurikuler_nilai.delete(ex.id!) }
-    else if (ex) await db.kokurikuler_nilai.update(ex.id!, { capaian: capaian as any, updated_at: now() })
-    else await db.kokurikuler_nilai.add({ kelas_id: kelasId, siswa_id: siswaId, kegiatan_id: kegId!, periode: data.periode, dimensi: kode, subdimensi: sub, capaian: capaian as any, updated_at: now() })
-    if (!diam) done('Tersimpan.')
-  }
+  const tulis = (siswaId: number, kode: string, sub: string, capaian: string) => saveKokNilai(kelasId, data.periode, siswaId, kegId!, kode, sub, capaian)
+  const setCapaian = (siswaId: number, kode: string, sub: string, capaian: string) => simpan(tulis(siswaId, kode, sub, capaian))
   const pairs = keg ? keg.dimensi.flatMap(d => d.subdimensi.map(s => ({ kode: d.kode, sub: s }))) : []
   return <div className="space-y-3">
     {!formOpen && data.kegiatan.length > 0 ? <button type="button" onClick={() => setFormOpen(true)} className={secondary}><Plus size={16}/>Tambah kegiatan</button> : <section className={card}><h3 className="font-extrabold text-slate-900">Tambah kegiatan</h3>
@@ -556,13 +564,13 @@ function Kokurikuler({ data, kelasId, done }: { data: RaporData; kelasId: number
       <p className="text-sm text-slate-600">Tulis sekali untuk kegiatan ini. Kalimat rapor tiap siswa jadi: "{data.setting.kok_subjek || 'Siswa'} <em>baik</em> dalam [deskripsi aspek], …".</p>
       {pairs.map(p => <AspekInput key={p.kode + p.sub} label={p.sub} value={keg.aspek_deskripsi?.[aspekKey(p.kode, p.sub)] || ''} placeholder={deskripsiAspek(p.sub, keg.tujuan)} onSave={async v => { await db.kokurikuler_kegiatan.update(keg.id!, { aspek_deskripsi: { ...(keg.aspek_deskripsi || {}), [aspekKey(p.kode, p.sub)]: v.trim() }, updated_at: now() }); done('Tersimpan.') }}/>)}
     </section>}
-    {keg && <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white sm:block" tabIndex={0} role="region" aria-label="Penilaian kokurikuler"><table className="w-full min-w-[640px] text-sm"><thead className="bg-slate-50 text-left"><tr><th className="sticky left-0 bg-slate-50 px-3 py-2">Siswa</th>{pairs.map(p => <th key={p.kode + p.sub} className="px-2 py-2 align-top text-xs font-bold text-slate-600"><span className="block">{p.sub}</span><select aria-label={`Isi semua ${p.sub}`} value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await setCapaian(r.siswa.id!, p.kode, p.sub, v, true); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-10 py-1 text-xs"><option value="">Isi semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></th>)}</tr></thead>
+    {keg && <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white sm:block" tabIndex={0} role="region" aria-label="Penilaian kokurikuler"><table className="w-full min-w-[640px] text-sm"><thead className="bg-slate-50 text-left"><tr><th className="sticky left-0 bg-slate-50 px-3 py-2">Siswa</th>{pairs.map(p => <th key={p.kode + p.sub} className="px-2 py-2 align-top text-xs font-bold text-slate-600"><span className="block">{p.sub}</span><select aria-label={`Isi semua ${p.sub}`} value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await tulis(r.siswa.id!, p.kode, p.sub, v); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-10 py-1 text-xs"><option value="">Isi semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></th>)}</tr></thead>
       <tbody>{data.rows.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 bg-white px-3 py-1.5 font-semibold">{r.siswa.nama}</td>{pairs.map(p => { const n = data.kokNilai.find(x => x.siswa_id === r.siswa.id && x.kegiatan_id === kegId && x.dimensi === p.kode && x.subdimensi === p.sub); return <td key={p.kode + p.sub} className="px-2 py-1.5"><select aria-label={`${p.sub} ${r.siswa.nama}`} value={n?.capaian || ''} onChange={e => void setCapaian(r.siswa.id!, p.kode, p.sub, e.target.value)} className="field min-h-11 py-1 text-sm"><option value="">Pilih nilai</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></td> })}</tr>)}</tbody></table></div>}
     {keg && <div className="space-y-2 sm:hidden">
-      <section className={`${card} space-y-2`}><h3 className="text-sm font-extrabold text-slate-900">Isi semua siswa sekaligus</h3>{pairs.map(p => <label key={p.kode + p.sub} className="block text-xs font-bold text-slate-600">{p.sub}<select value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await setCapaian(r.siswa.id!, p.kode, p.sub, v, true); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-11 text-sm"><option value="">Pilih nilai untuk semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></label>)}</section>
+      <section className={`${card} space-y-2`}><h3 className="text-sm font-extrabold text-slate-900">Isi semua siswa sekaligus</h3>{pairs.map(p => <label key={p.kode + p.sub} className="block text-xs font-bold text-slate-600">{p.sub}<select value="" onChange={async e => { const v = e.target.value; if (!v) return; for (const r of data.rows) await tulis(r.siswa.id!, p.kode, p.sub, v); done(`Semua siswa diisi ${LABEL_KOK[v as CapaianKokurikuler].toLowerCase()} untuk ${p.sub}.`) }} className="field mt-1 min-h-11 text-sm"><option value="">Pilih nilai untuk semua…</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></label>)}</section>
       {data.rows.map(r => <section key={r.siswa.id} className={`${card} space-y-2`}><h4 className="font-bold text-slate-900">{r.siswa.nama}</h4>{pairs.map(p => { const n = data.kokNilai.find(x => x.siswa_id === r.siswa.id && x.kegiatan_id === kegId && x.dimensi === p.kode && x.subdimensi === p.sub); return <label key={p.kode + p.sub} className="block text-xs font-bold text-slate-600">{p.sub}<select value={n?.capaian || ''} onChange={e => void setCapaian(r.siswa.id!, p.kode, p.sub, e.target.value)} className="field mt-1 min-h-11 text-sm"><option value="">Pilih nilai</option>{CAPAIAN_URUT.map(c => <option key={c} value={c}>{LABEL_KOK[c]}</option>)}</select></label> })}</section>)}
     </div>}
-    {!!data.kegiatan.length && <KokParagraf data={data} kelasId={kelasId} done={done}/>}
+    {!!data.kegiatan.length && <KokParagraf data={data} kelasId={kelasId} done={done} simpan={simpan}/>}
   </div>
 }
 

@@ -84,19 +84,25 @@ export async function importRows(rows: string[][], fields: SiswaFieldDefinition[
   return importStudentRows(db, rows, fields, kelasId)
 }
 
-// Batas ukuran menekan risiko file Excel berbahaya (xlsx 0.18 punya celah ReDoS/prototype pollution).
+// Batas ukuran: file besar atau rusak tidak membekukan HP.
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024
 function assertImportSize(size: number) {
   if (size > MAX_IMPORT_BYTES) throw new Error('File terlalu besar. Maksimal 2 MB untuk impor.')
 }
 
-export async function readStudentFile(file: File): Promise<string[][]> {
+// Satu pintu untuk semua impor Excel: cek ukuran, lalu baca lembar pertama.
+export async function bacaExcel(file: File) {
   assertImportSize(file.size)
-  const extension = file.name.split('.').pop()?.toLowerCase()
-  if (extension === 'csv') return parseCSV(await file.text())
-  if (!['xlsx','xls'].includes(extension || '')) throw new Error('Gunakan file Excel atau CSV.')
   const XLSX = await getXLSX()
-  const workbook = XLSX.read(await file.arrayBuffer(), {type:'array'})
-  const sheet = workbook.Sheets[workbook.SheetNames[0]]
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+  return { XLSX, sheet: workbook.Sheets[workbook.SheetNames[0]] }
+}
+export const pesanGagalBaca = (e: unknown) => e instanceof Error && e.message.startsWith('File terlalu besar') ? e.message : 'File tidak bisa dibaca. Pakai file Excel (.xlsx).'
+
+export async function readStudentFile(file: File): Promise<string[][]> {
+  const extension = file.name.split('.').pop()?.toLowerCase()
+  if (extension === 'csv') { assertImportSize(file.size); return parseCSV(await file.text()) }
+  if (!['xlsx','xls'].includes(extension || '')) throw new Error('Gunakan file Excel atau CSV.')
+  const { XLSX, sheet } = await bacaExcel(file)
   return XLSX.utils.sheet_to_json<unknown[]>(sheet,{header:1,defval:'',raw:false}).map(rowToStrings)
 }

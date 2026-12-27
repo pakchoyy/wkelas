@@ -1,3 +1,4 @@
+import type { Table } from 'dexie'
 import { db, type MataPelajaran, type PenilaianKolom, type RaporNilai, type RaporSiswa, type RaporTp, type Siswa } from './db'
 import { ensureGradePeriods } from './grade-periods'
 import { calculateGrade, gradePeriod, readGradeWeights, gradeWeightKey } from '../shared/grades'
@@ -42,7 +43,7 @@ export type MapelRapor = { mapel: MataPelajaran; tp: RaporTp[]; kolom: Penilaian
 export type BarisRapor = { mapel: MataPelajaran; nilai: number | null; hitung: number | null; tertinggi: string; terendah: string; predikat: string | null; override?: RaporNilai; tpTerisi: number; tpTotal: number }
 export type SiswaRapor = { siswa: Siswa; identitas: Record<string, string>; baris: BarisRapor[]; data?: RaporSiswa; hadir: { sakit: number; izin: number; alpa: number }; presensiTercatat: boolean }
 
-export async function loadRapor(kelasId: number) {
+async function ambilRapor(kelasId: number) {
   await ensureGradePeriods(db)
   const kelas = await db.kelas.get(kelasId)
   if (!kelas) throw new Error('Kelas tidak ditemukan.')
@@ -62,14 +63,21 @@ export async function loadRapor(kelasId: number) {
     db.kokurikuler_nilai.where('[kelas_id+periode]').equals([kelasId, periode]).toArray(),
     db.pengaturan.get(gradeWeightKey(kelasId, periode)),
   ])
+  const kolomAll = await db.penilaian_kolom.where('mata_pelajaran_id').anyOf(mapelAll.map(m => m.id!)).filter(k => k.periode === periode).toArray()
+  const nilaiRows = kolomAll.length ? await db.nilai.where('kolom_id').anyOf(kolomAll.map(k => k.id!)).toArray() : []
+  const fieldVals = fields.length ? await db.siswa_field_values.where('siswa_id').anyOf(siswa.map(s => s.id!)).toArray() : []
+  return { kelas, periode, setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow, kolomAll, nilaiRows, fieldVals }
+}
+export type RaporMentah = Awaited<ReturnType<typeof ambilRapor>>
+
+// Hitungan murni tanpa database, jadi bisa diulang seketika setelah satu baris berubah.
+export function susunRapor(mentah: RaporMentah) {
+  const { kelas, periode, setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow, kolomAll, nilaiRows, fieldVals } = mentah
   const weights = (() => { try { return readGradeWeights(weightRow?.value) } catch { return readGradeWeights() } })()
   const mapel = [...mapelAll].sort((a, b) => (a.urutan_rapor ?? a.urutan ?? 0) - (b.urutan_rapor ?? b.urutan ?? 0) || (a.id! - b.id!))
-  const kolomAll = await db.penilaian_kolom.where('mata_pelajaran_id').anyOf(mapel.map(m => m.id!)).filter(k => k.periode === periode).toArray()
-  const nilaiRows = kolomAll.length ? await db.nilai.where('kolom_id').anyOf(kolomAll.map(k => k.id!)).toArray() : []
   const values: Record<string, number | null> = {}
   for (const n of nilaiRows) values[`${n.siswa_id}-${n.kolom_id}`] = n.nilai ?? null
   const perMapel: MapelRapor[] = mapel.map(m => ({ mapel: m, tp: tpAll.filter(t => t.mata_pelajaran_id === m.id).sort((a, b) => a.urutan - b.urutan), kolom: kolomAll.filter(k => k.mata_pelajaran_id === m.id) }))
-  const fieldVals = fields.length ? await db.siswa_field_values.where('siswa_id').anyOf(siswa.map(s => s.id!)).toArray() : []
   const slugById = new Map(fields.map(f => [f.id!, f.slug]))
   const { mulai, selesai } = rentangSemester(periode)
   const sorted = [...siswa].sort((a, b) => (a.no_absen ?? 999) - (b.no_absen ?? 999) || a.nama.localeCompare(b.nama))
@@ -99,30 +107,48 @@ export async function loadRapor(kelasId: number) {
   })
   // KKTP untuk saran catatan: ikut pengaturan Katrol bila ada, bawaan 75.
   const kktpKatrol = setting.kktp_tuntas
-  return { kktpKatrol, kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: ekskul.sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
+  return { mentah, kktpKatrol, kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: [...ekskul].sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
 }
-export type RaporData = Awaited<ReturnType<typeof loadRapor>>
+export type RaporData = ReturnType<typeof susunRapor>
+export const loadRapor = async (kelasId: number) => susunRapor(await ambilRapor(kelasId))
 
-export async function saveRaporNilai(kelasId: number, periode: string, siswaId: number, mapelId: number, patch: Partial<Pick<RaporNilai, 'nilai' | 'deskripsi_tertinggi' | 'deskripsi_terendah' | 'dikunci'>>) {
-  // Transaksi: dua simpan beruntun tidak membuat baris ganda.
-  await db.transaction('rw', db.rapor_nilai, async () => {
-    const existing = await db.rapor_nilai.get({ siswa_id: siswaId, mata_pelajaran_id: mapelId, periode } as any) as RaporNilai | undefined
-    if (existing) await db.rapor_nilai.update(existing.id!, { ...patch, updated_at: now() })
-    else await db.rapor_nilai.add({ kelas_id: kelasId, siswa_id: siswaId, mata_pelajaran_id: mapelId, periode, dikunci: 0, ...patch, updated_at: now() })
+// Satu baris yang baru disimpan (atau dihapus), untuk diterapkan ke layar tanpa memuat ulang.
+type TabelIsian = 'siswaData' | 'overrides' | 'ekskulNilai' | 'kokNilai'
+export type Ubahan = { tabel: TabelIsian; id: number; row: object | null }
+export function terapkanUbahan(data: RaporData, u: Ubahan): RaporData {
+  const lama = data.mentah[u.tabel] as { id?: number }[]
+  const baru = u.row === null ? lama.filter(r => r.id !== u.id)
+    : lama.some(r => r.id === u.id) ? lama.map(r => r.id === u.id ? u.row! : r) : [...lama, u.row]
+  return susunRapor({ ...data.mentah, [u.tabel]: baru })
+}
+// Transaksi: dua simpan beruntun tidak membuat baris ganda.
+async function upsert(tabel: TabelIsian, table: Table<any, number>, kunci: object, awal: object, patch: object): Promise<Ubahan> {
+  return db.transaction('rw', table, async () => {
+    const row = { ...(await table.get(kunci) ?? { ...awal, ...kunci }), ...patch, updated_at: now() }
+    const id = await table.put(row)
+    return { tabel, id, row: { ...row, id } }
   })
 }
-export async function resetRaporNilai(siswaId: number, mapelId: number, periode: string) {
-  const existing = await db.rapor_nilai.get({ siswa_id: siswaId, mata_pelajaran_id: mapelId, periode } as any) as RaporNilai | undefined
-  if (existing) await db.rapor_nilai.delete(existing.id!)
+async function hapusBaris(tabel: TabelIsian, table: Table<any, number>, kunci: object): Promise<Ubahan | null> {
+  return db.transaction('rw', table, async () => {
+    const ada = await table.get(kunci)
+    if (!ada) return null
+    await table.delete(ada.id)
+    return { tabel, id: ada.id as number, row: null }
+  })
 }
 
-export async function saveRaporSiswa(kelasId: number, periode: string, siswaId: number, patch: Partial<RaporSiswa>) {
-  // Transaksi: dua simpan beruntun tidak membuat baris ganda.
-  await db.transaction('rw', db.rapor_siswa, async () => {
-    const existing = await db.rapor_siswa.get({ siswa_id: siswaId, periode } as any) as RaporSiswa | undefined
-    if (existing) await db.rapor_siswa.update(existing.id!, { ...patch, updated_at: now() })
-    else await db.rapor_siswa.add({ kelas_id: kelasId, siswa_id: siswaId, periode, ...patch, updated_at: now() })
-  })
+export const saveRaporNilai = (kelasId: number, periode: string, siswa_id: number, mata_pelajaran_id: number, patch: Partial<Pick<RaporNilai, 'nilai' | 'deskripsi_tertinggi' | 'deskripsi_terendah' | 'dikunci'>>) =>
+  upsert('overrides', db.rapor_nilai, { siswa_id, mata_pelajaran_id, periode }, { kelas_id: kelasId, dikunci: 0 }, patch)
+export const resetRaporNilai = (siswa_id: number, mata_pelajaran_id: number, periode: string) =>
+  hapusBaris('overrides', db.rapor_nilai, { siswa_id, mata_pelajaran_id, periode })
+export const saveRaporSiswa = (kelasId: number, periode: string, siswa_id: number, patch: Partial<RaporSiswa>) =>
+  upsert('siswaData', db.rapor_siswa, { siswa_id, periode }, { kelas_id: kelasId }, patch)
+export const saveEkskulNilai = (kelasId: number, periode: string, siswa_id: number, ekskul_id: number, patch: { predikat?: string | null; deskripsi?: string | null }) =>
+  upsert('ekskulNilai', db.ekskul_nilai, { siswa_id, ekskul_id, periode }, { kelas_id: kelasId }, patch)
+export function saveKokNilai(kelasId: number, periode: string, siswa_id: number, kegiatan_id: number, dimensi: string, subdimensi: string, capaian: string) {
+  const kunci = { siswa_id, kegiatan_id, dimensi, subdimensi }
+  return capaian ? upsert('kokNilai', db.kokurikuler_nilai, kunci, { kelas_id: kelasId, periode }, { capaian }) : hapusBaris('kokNilai', db.kokurikuler_nilai, kunci)
 }
 
 // TP: simpan daftar untuk satu mapel (ganti semua), lalu tautkan ke kolom nilai harian.

@@ -110,7 +110,10 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
   const [loadError, setLoadError] = useState('')
   const [saveError, setSaveError] = useState('')
   const savingRef = useRef(false)
-  const savedNotes = useRef<Record<number, string>>({})
+  // Yang benar-benar sudah tersimpan, untuk dikembalikan ke layar kalau simpan gagal.
+  const saved = useRef<Record<number, { status: Status; note: string }>>({})
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const revisions = useRef<Record<number, number>>({})
   const viewRef = useRef('')
   viewRef.current = `${kelasId}:${tanggal}`
   const [loadedDate, setLoadedDate] = useState('')
@@ -121,12 +124,14 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
   useEffect(() => {
     let cancelled = false
     setLoadedDate(''); setLoadError(''); setSaveError('')
-    Promise.all([window.electronAPI.kalender.list(kelasId), window.electronAPI.presensi.get(kelasId, tanggal)])
+    // Tunggu simpanan yang masih antre supaya data yang dibaca sudah yang terbaru.
+    queue.current.then(() => Promise.all([window.electronAPI.kalender.list(kelasId), window.electronAPI.presensi.get(kelasId, tanggal)]))
       .then(([calendar, records]) => {
         if (cancelled) return
         const sm: Record<number, Status> = {}; const km: Record<number, string> = {}
         for (const r of records) { sm[r.siswa_id] = r.status as Status; km[r.siswa_id] = r.keterangan || '' }
-        setHolidays(calendar); setStatusMap(sm); setKeteranganMap(km); savedNotes.current = km
+        setHolidays(calendar); setStatusMap(sm); setKeteranganMap(km)
+        saved.current = Object.fromEntries(records.map((r: any) => [r.siswa_id, { status: r.status as Status, note: r.keterangan || '' }]))
         setActiveId(null); setLoadedDate(tanggal)
       }).catch(() => { if (!cancelled) setLoadError('Presensi gagal dimuat. Muat ulang halaman untuk mencoba lagi.') })
     return () => { cancelled = true }
@@ -147,26 +152,32 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
   useEffect(() => { if (tab === 'rekap') window.electronAPI.presensi.listByKelas(kelasId).then(setRekapRecords) }, [tab, kelasId])
 
   const getStatus = (id: number): Status | null => statusMap[id] || null
-  const persistStudent = async (id: number, status: Status, note = '', closeAfterSave = false) => {
+  // Layar berubah seketika; simpan ke database berjalan berurutan di belakang, jadi ketukan cepat tidak ada yang hilang.
+  const persistStudent = (id: number, status: Status, note = '') => {
     if (savingRef.current || loadedDate !== tanggal || !settingsLoaded) return
-    const view = viewRef.current
-    savingRef.current = true; setSaving(true); setSaveError('')
-    try {
-      await window.electronAPI.presensi.save([{ siswa_id: id, kelas_id: kelasId, tanggal, status, keterangan: note || undefined }])
-      if (viewRef.current === view) {
-        setStatusMap(m => ({ ...m, [id]: status })); setKeteranganMap(m => ({ ...m, [id]: note }))
-        savedNotes.current = { ...savedNotes.current, [id]: note }
-        if (closeAfterSave) setActiveId(current => current === id ? null : current)
+    const view = viewRef.current, revision = (revisions.current[id] || 0) + 1
+    revisions.current[id] = revision
+    setSaveError('')
+    setStatusMap(m => ({ ...m, [id]: status })); setKeteranganMap(m => ({ ...m, [id]: note }))
+    queue.current = queue.current.then(async () => {
+      try {
+        await window.electronAPI.presensi.save([{ siswa_id: id, kelas_id: kelasId, tanggal, status, keterangan: note || undefined }])
+        if (viewRef.current === view) saved.current[id] = { status, note }
+      } catch {
+        if (viewRef.current !== view) return
+        // Kembalikan hanya kalau siswa ini belum diubah lagi setelahnya.
+        if (revisions.current[id] === revision) {
+          const last = saved.current[id]
+          setStatusMap(m => { const next = { ...m }; if (last) next[id] = last.status; else delete next[id]; return next })
+          setKeteranganMap(m => ({ ...m, [id]: last?.note || '' }))
+        }
+        setSaveError(`Presensi ${siswa.find(s => s.id === id)?.nama || 'siswa'} gagal disimpan dan dikembalikan ke status sebelumnya. Silakan ulangi.`)
       }
-    } catch {
-      if (viewRef.current === view) {
-        setKeteranganMap(m => ({ ...m, [id]: savedNotes.current[id] || '' }))
-        setSaveError('Perubahan gagal disimpan. Status dan keterangan sebelumnya tetap digunakan. Silakan ulangi perubahan.')
-      }
-    } finally { savingRef.current = false; setSaving(false) }
+    })
   }
   const setStatus = (id: number, status: Status) => {
-    persistStudent(id, status, status === 'H' ? '' : (keteranganMap[id] || ''), true)
+    persistStudent(id, status, status === 'H' ? '' : (keteranganMap[id] || ''))
+    setActiveId(current => current === id ? null : current)
   }
   const counts = Object.fromEntries(STATUS.map((st) => [st, siswa.filter((s) => getStatus(s.id) === st).length])) as Record<Status, number>
   const holiday = holidays.find((item) => ['libur_nasional','libur_sekolah'].includes(item.jenis) && tanggal >= item.tanggal_mulai && tanggal <= (item.tanggal_selesai || item.tanggal_mulai))
@@ -180,8 +191,10 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
     const view = viewRef.current
     savingRef.current = true; setSaving(true); setSaveError('')
     try {
+      await queue.current
       await window.electronAPI.presensi.save(records)
       if (viewRef.current === view) {
+        for (const r of records) saved.current[r.siswa_id] = { status, note: '' }
         setStatusMap(current => ({ ...current, ...Object.fromEntries(records.map(r => [r.siswa_id, status])) }))
         setToast({ type: 'success', text: `${records.length} siswa ditandai ${config[status].label}.` })
       }
@@ -202,9 +215,11 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
     const view = viewRef.current
     savingRef.current = true; setSaving(true); setSaveError('')
     try {
+      await queue.current
       await db.presensi.where({kelas_id:kelasId,tanggal}).delete()
       if (viewRef.current === view) {
-        setStatusMap({})
+        saved.current = {}
+        setStatusMap({}); setKeteranganMap({})
         setToast({ type: 'success', text: 'Presensi tanggal ini dikembalikan ke belum diisi.' })
       }
     } catch { if (viewRef.current === view) setSaveError('Penghapusan gagal disimpan. Data sebelumnya tetap digunakan. Silakan coba lagi.') }
@@ -261,7 +276,7 @@ function PresensiKelas({kelasId}:{kelasId:number}) {
           <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${st ? config[st].soft + ' ' + config[st].text : 'bg-slate-100 text-slate-600'}`}>{st ? config[st].label : 'Belum diisi'}</span>
           <ChevronDown size={15} className={`shrink-0 text-slate-500 ${open ? 'rotate-180' : ''}`}/>
         </button>
-        {open && <div id={`presensi-${s.id}`} className="px-2 pb-3 pt-2 border-t border-slate-100 bg-slate-50/60"><div className="grid grid-cols-5 gap-1.5">{STATUS.map(option => <button key={option} aria-label={config[option].label} aria-pressed={st === option} onClick={() => setStatus(s.id, option)} className={`min-h-11 min-w-0 rounded-lg px-1 py-2 text-xs sm:text-sm font-semibold border ${st === option ? config[option].soft + ' ' + config[option].text + ' border-current' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}`}>{option === 'T' ? 'Telat' : config[option].label}</button>)}</div>{st && st !== 'H' && <input aria-label={`Keterangan untuk ${s.nama}`} value={keteranganMap[s.id] || ''} onChange={e => setKeteranganMap(m => ({ ...m, [s.id]: e.target.value }))} onBlur={() => persistStudent(s.id, st, keteranganMap[s.id] || '')} placeholder="Keterangan (opsional)" className="field mt-2"/>}</div>}
+        {open && <div id={`presensi-${s.id}`} className="px-2 pb-3 pt-2 border-t border-slate-100 bg-slate-50/60"><div className="grid grid-cols-5 gap-1.5">{STATUS.map(option => <button key={option} aria-label={config[option].label} aria-pressed={st === option} onClick={() => setStatus(s.id, option)} className={`min-h-11 min-w-0 rounded-lg px-1 py-2 text-xs sm:text-sm font-semibold border ${st === option ? config[option].soft + ' ' + config[option].text + ' border-current' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}`}>{option === 'T' ? 'Telat' : config[option].label}</button>)}</div>{st && st !== 'H' && <input aria-label={`Keterangan untuk ${s.nama}`} value={keteranganMap[s.id] || ''} onChange={e => setKeteranganMap(m => ({ ...m, [s.id]: e.target.value }))} onBlur={() => { if ((keteranganMap[s.id] || '') !== (saved.current[s.id]?.note || '')) persistStudent(s.id, st, keteranganMap[s.id] || '') }} placeholder="Keterangan (opsional)" className="field mt-2"/>}</div>}
       </div>
     })}</div>)}
 
