@@ -55,3 +55,12 @@ test('KKTP dan rentang khusus per mapel', () => {
   assert.deepEqual([m.kktp, m.hmin, m.hmax, u.kktp, u.hmin, u.hmax], [70, 70, 90, 75, 75, 95])
   assert.equal(_cfgMapel({ ...cfg, perMapel: { '7': { hmin: 90, hmax: 80 } } }, 7).hmax, 95)
 })
+
+import { kktpPerMapel, teksKktp } from '../src/shared/katrol-rapor.ts'
+test('KKTP per mapel dari Katrol terbaca, data kosong atau rusak ikut umum', () => {
+  const simpan = JSON.stringify({ cfg: { kktp: 60, perMapel: { 7: { kktp: 90 }, 8: { hmin: 80 }, 9: { kktp: 900 } } } })
+  assert.deepEqual(kktpPerMapel(simpan, 75, [7, 8, 9]), { 7: 90, 8: 75, 9: 75 })
+  for (const v of [undefined, 'rusak', 'null', '{}']) assert.deepEqual(kktpPerMapel(v, 70, [7]), { 7: 70 })
+  assert.equal(teksKktp(75, [{ nama: 'Matematika', kktp: 90 }, { nama: 'IPAS', kktp: 75 }]), '75 (Matematika 90)')
+  assert.equal(teksKktp(75, [{ nama: 'IPAS', kktp: 75 }]), '75')
+})

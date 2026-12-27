@@ -166,3 +166,17 @@ export function cfgMapel(cfg: KatrolCfg, mapelId: number | string): KatrolCfg {
   const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100
   return { ...cfg, kktp: ok(o.kktp) ? o.kktp : cfg.kktp, hmin: ok(o.hmin) ? o.hmin : cfg.hmin, hmax: ok(o.hmax) && (!ok(o.hmin) || o.hmax >= o.hmin) ? o.hmax : cfg.hmax }
 }
+
+export const katrolKey = (kelasId: number, periode: string) => `katrol_${kelasId}_${periode}`
+/** Batas tuntas tiap mapel dari pengaturan Katrol yang tersimpan; mapel tanpa pengaturan khusus ikut KKTP umum. */
+export function kktpPerMapel(tersimpan: string | undefined, umum: number, mapelIds: number[]): Record<number, number> {
+  let perMapel: KatrolCfg['perMapel']
+  try { perMapel = JSON.parse(tersimpan || '{}')?.cfg?.perMapel } catch { /* pakai KKTP umum */ }
+  const cfg = { ...DEFAULT_CFG, kktp: umum, perMapel }
+  return Object.fromEntries(mapelIds.map(id => [id, cfgMapel(cfg, id).kktp]))
+}
+/** "75 (Matematika 90)", atau "75" bila semua mapel sama. */
+export function teksKktp(umum: number, mapel: { nama: string; kktp: number }[]): string {
+  const khusus = mapel.filter(m => m.kktp !== umum)
+  return khusus.length ? `${umum} (${khusus.map(m => `${m.nama} ${m.kktp}`).join(', ')})` : String(umum)
+}

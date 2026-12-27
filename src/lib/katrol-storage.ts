@@ -2,12 +2,11 @@ import { db, type MataPelajaran, type PenilaianKolom, type Siswa } from './db'
 import { ensureGradePeriods } from './grade-periods'
 import { gradePeriod, nextDailyLabel } from '../shared/grades'
 import { rentangSemester } from '../shared/rapor'
-import { DEFAULT_CFG, type KatrolCfg } from '../shared/katrol-rapor'
+import { DEFAULT_CFG, katrolKey, type KatrolCfg } from '../shared/katrol-rapor'
 import { saveRaporNilai, loadRaporSetting, saveRaporSetting } from './rapor-storage'
 
 // Pengaturan wizard + sikap & keaktifan disimpan di tabel pengaturan (ikut cadangan dan sinkron Pro).
 export type KatrolState = { step: number; cfg: KatrolCfg; sikap: Record<string, string>; aktif: Record<string, string>; mapelAktif?: number; savedAt?: string }
-export const katrolKey = (kelasId: number, periode: string) => `katrol_${kelasId}_${periode}`
 
 export const isUjian = (label: string) => /^(uts|uas|asts|asas)$/i.test(label.trim())
 export const isFormatif = (label: string) => /^(f|formatif)\s*[-_.]?\s*\d*$/i.test(label.trim())

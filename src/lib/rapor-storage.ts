@@ -3,6 +3,7 @@ import { db, type MataPelajaran, type PenilaianKolom, type RaporNilai, type Rapo
 import { ensureGradePeriods } from './grade-periods'
 import { calculateGrade, gradePeriod, readGradeWeights, gradeWeightKey, jenisUjian } from '../shared/grades'
 import { aspekKey, deskripsiAspek, paragrafKokurikuler, type CapaianKokurikuler, deskripsiCapaian, mapelUntukSiswa, nilaiRapor, predikat, readRaporSetting, rekapKehadiran, rentangSemester, raporSettingKey, type RaporSetting, type TpScore } from '../shared/rapor'
+import { katrolKey, kktpPerMapel } from '../shared/katrol-rapor'
 import { encodeDropdown } from '../shared/dropdown'
 
 const now = () => new Date().toISOString()
@@ -48,7 +49,7 @@ async function ambilRapor(kelasId: number) {
   const kelas = await db.kelas.get(kelasId)
   if (!kelas) throw new Error('Kelas tidak ditemukan.')
   const periode = gradePeriod(kelas)
-  const [setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow] = await Promise.all([
+  const [setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow, katrolRow] = await Promise.all([
     loadRaporSetting(kelasId), db.guru.toCollection().first(),
     db.siswa.where({ kelas_id: kelasId }).filter(s => !s.deleted_at).toArray(),
     db.mata_pelajaran.where({ kelas_id: kelasId }).filter(m => m.is_aktif !== 0).toArray(),
@@ -62,17 +63,18 @@ async function ambilRapor(kelasId: number) {
     db.kokurikuler_kegiatan.where('[kelas_id+periode]').equals([kelasId, periode]).toArray(),
     db.kokurikuler_nilai.where('[kelas_id+periode]').equals([kelasId, periode]).toArray(),
     db.pengaturan.get(gradeWeightKey(kelasId, periode)),
+    db.pengaturan.get(katrolKey(kelasId, periode)),
   ])
   const kolomAll = await db.penilaian_kolom.where('mata_pelajaran_id').anyOf(mapelAll.map(m => m.id!)).filter(k => k.periode === periode).toArray()
   const nilaiRows = kolomAll.length ? await db.nilai.where('kolom_id').anyOf(kolomAll.map(k => k.id!)).toArray() : []
   const fieldVals = fields.length ? await db.siswa_field_values.where('siswa_id').anyOf(siswa.map(s => s.id!)).toArray() : []
-  return { kelas, periode, setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow, kolomAll, nilaiRows, fieldVals }
+  return { kelas, periode, setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow, katrolRow, kolomAll, nilaiRows, fieldVals }
 }
 export type RaporMentah = Awaited<ReturnType<typeof ambilRapor>>
 
 // Hitungan murni tanpa database, jadi bisa diulang seketika setelah satu baris berubah.
 export function susunRapor(mentah: RaporMentah) {
-  const { kelas, periode, setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow, kolomAll, nilaiRows, fieldVals } = mentah
+  const { kelas, periode, setting, guru, siswa, mapelAll, tpAll, overrides, siswaData, presensi, fields, ekskul, ekskulNilai, kegiatan, kokNilai, weightRow, katrolRow, kolomAll, nilaiRows, fieldVals } = mentah
   const weights = (() => { try { return readGradeWeights(weightRow?.value) } catch { return readGradeWeights() } })()
   const mapel = [...mapelAll].sort((a, b) => (a.urutan_rapor ?? a.urutan ?? 0) - (b.urutan_rapor ?? b.urutan ?? 0) || (a.id! - b.id!))
   const values: Record<string, number | null> = {}
@@ -105,9 +107,10 @@ export function susunRapor(mentah: RaporMentah) {
     const presensiTercatat = presensi.some(p => p.siswa_id === s.id && p.tanggal >= mulai && p.tanggal <= selesai) || [data?.sakit, data?.izin, data?.alpa].some(v => v != null)
     return { siswa: s, identitas, baris, data, hadir, presensiTercatat }
   })
-  // KKTP untuk saran catatan: ikut pengaturan Katrol bila ada, bawaan 75.
+  // Batas tuntas umum untuk saran catatan (rata-rata semua mapel), dan per mapel dari Katrol untuk kolom Tuntas.
   const kktpKatrol = setting.kktp_tuntas
-  return { mentah, kktpKatrol, kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: [...ekskul].sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
+  const kktpMapel = kktpPerMapel(katrolRow?.value, setting.kktp_tuntas, mapel.map(m => m.id!))
+  return { mentah, kktpKatrol, kktpMapel, kelas, periode, setting, guru, mapel: perMapel, rows, ekskul: [...ekskul].sort((a, b) => a.urutan - b.urutan), ekskulNilai, kegiatan, kokNilai, fields }
 }
 export type RaporData = ReturnType<typeof susunRapor>
 export const loadRapor = async (kelasId: number) => susunRapor(await ambilRapor(kelasId))
