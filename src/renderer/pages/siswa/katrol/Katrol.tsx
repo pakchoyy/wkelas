@@ -342,6 +342,9 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
   for (const h of hasil.values()) for (const r of h.rows) if (r.predikat) sebaran[r.predikat]++
   const totalPred = Object.values(sebaran).reduce((a, b) => a + b, 0)
   const pendamping = data.siswa.map((s, i) => ({ s, mapel: data.mapel.filter(m => hasil.get(m.mapel.id!)?.rows[i]?.tuntas === false).map(m => m.mapel.nama) })).filter(x => x.mapel.length)
+  // Mapel yang batas tuntasnya beda dari umum, untuk keterangan di bawah leger.
+  const khusus = data.mapel.map(m => ({ nama: m.mapel.nama, kktp: cfgMapel(cfg, m.mapel.id!).kktp })).filter(x => x.kktp !== cfg.kktp)
+  const teksKktp = khusus.length ? `${cfg.kktp} (${khusus.map(x => `${x.nama} ${x.kktp}`).join(', ')})` : String(cfg.kktp)
   const [busy, setBusy] = useState(false)
   const pakai = async () => {
     setBusy(true)
@@ -371,8 +374,8 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
 
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><h3 className="border-b border-slate-100 p-3 font-extrabold text-slate-900">Leger</h3>
       <ScrollHint region label="Leger nilai"><table className="tabular w-max min-w-full text-sm"><thead className="bg-slate-50 text-xs text-slate-600"><tr><th className="sticky left-0 bg-slate-50 px-2 py-2 text-left">Nama</th>{data.mapel.map(m => <th key={m.mapel.id} className="px-2 py-2">{m.mapel.nama}</th>)}<th className="px-2">Jumlah</th><th className="px-2">Rata</th><th className="px-2">Peringkat</th></tr></thead>
-        <tbody>{lg.map(r => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 max-w-44 bg-white px-1 py-0.5"><button type="button" onClick={() => setKartu(lg.indexOf(r))} className="min-h-10 w-full truncate rounded-lg px-1 text-left font-semibold text-teal-800 underline-offset-2 hover:underline">{r.siswa.nama}</button></td>{r.nilai.map((v, j) => <td key={j} className={`px-2 text-center ${v !== null && v < cfg.kktp ? 'bg-rose-100 font-bold text-rose-800' : ''}`}>{fmt(v)}</td>)}<td className="px-2 text-center">{r.jumlah ? fmt(r.jumlah) : '-'}</td><td className="px-2 text-center font-bold">{fmt(r.rata)}</td><td className="px-2 text-center">{r.rank ?? '-'}</td></tr>)}</tbody></table></ScrollHint>
-      <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Kotak merah muda: di bawah KKTP {cfg.kktp}.</p></section>
+        <tbody>{lg.map((r, i) => <tr key={r.siswa.id} className="border-t border-slate-100"><td className="sticky left-0 max-w-44 bg-white px-1 py-0.5"><button type="button" onClick={() => setKartu(i)} className="min-h-10 w-full truncate rounded-lg px-1 text-left font-semibold text-teal-800 underline-offset-2 hover:underline">{r.siswa.nama}</button></td>{r.nilai.map((v, j) => <td key={j} className={`px-2 text-center ${hasil.get(data.mapel[j].mapel.id!)?.rows[i]?.tuntas === false ? 'bg-rose-100 font-bold text-rose-800' : ''}`}>{fmt(v)}</td>)}<td className="px-2 text-center">{r.jumlah ? fmt(r.jumlah) : '-'}</td><td className="px-2 text-center font-bold">{fmt(r.rata)}</td><td className="px-2 text-center">{r.rank ?? '-'}</td></tr>)}</tbody></table></ScrollHint>
+      <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Kotak merah muda: di bawah KKTP {teksKktp}.</p></section>
 
     <div className="grid gap-3 lg:grid-cols-2">
       <section className={card}><h3 className="mb-2 font-extrabold text-slate-900">Peringkat kelas</h3><ol className="space-y-1">{[...lg].filter(r => r.rank).sort((a, b) => a.rank! - b.rank!).slice(0, 10).map(r => <li key={r.siswa.id} className="flex items-center gap-2 text-sm"><span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${r.rank === 1 ? 'bg-amber-400 text-amber-950' : r.rank === 2 ? 'bg-slate-300 text-slate-900' : r.rank === 3 ? 'bg-amber-200 text-amber-950' : 'bg-slate-100 text-slate-600'}`}>{r.rank}</span><span className="flex-1 truncate">{r.siswa.nama}</span><span className="tabular font-bold">{fmt(r.rata)}</span></li>)}</ol></section>
@@ -391,13 +394,13 @@ function Langkah5({ data, hasil, cfg, kelasId, info }: { data: KatrolData; hasil
       </div></section>
 
     {kartu !== null && lg[kartu] && <Modal title={lg[kartu].siswa.nama} onClose={() => setKartu(null)} maxWidth="max-w-md" footer={<button type="button" onClick={() => setKartu(null)} className="min-h-11 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white">Tutup</button>}>
-      <div className="grid grid-cols-3 gap-2 text-center">{[['Rata-rata', fmt(lg[kartu].rata)], ['Peringkat', String(lg[kartu].rank ?? '-')], ['Di bawah KKTP', String(lg[kartu].nilai.filter(v => v !== null && v < cfg.kktp).length)]].map(([k, v]) => <div key={k} className="rounded-xl bg-slate-50 p-2"><p className="tabular text-lg font-extrabold text-slate-900">{v}</p><p className="text-xs text-slate-500">{k}</p></div>)}</div>
+      <div className="grid grid-cols-3 gap-2 text-center">{[['Rata-rata', fmt(lg[kartu].rata)], ['Peringkat', String(lg[kartu].rank ?? '-')], ['Di bawah KKTP', String(data.mapel.filter(m => hasil.get(m.mapel.id!)?.rows[kartu]?.tuntas === false).length)]].map(([k, v]) => <div key={k} className="rounded-xl bg-slate-50 p-2"><p className="tabular text-lg font-extrabold text-slate-900">{v}</p><p className="text-xs text-slate-500">{k}</p></div>)}</div>
       {data.hadir[lg[kartu].siswa.id!] && <p className="mt-2 text-sm text-slate-600">Absen: sakit {data.hadir[lg[kartu].siswa.id!]!.s}, izin {data.hadir[lg[kartu].siswa.id!]!.i}, alpa {data.hadir[lg[kartu].siswa.id!]!.a}</p>}
       <table className="tabular mt-3 w-full text-sm"><thead className="text-xs text-slate-500"><tr><th className="py-1 text-left">Mapel</th><th>Nilai</th><th>Predikat</th><th>Ket</th></tr></thead>
         <tbody>{data.mapel.map((m, j) => { const row = hasil.get(m.mapel.id!)?.rows[kartu]; return <tr key={m.mapel.id} className="border-t border-slate-100 text-center"><td className="py-1.5 text-left">{m.mapel.nama}</td><td className="font-bold">{fmt(lg[kartu].nilai[j])}</td><td>{row?.predikat || '-'}</td><td className={`text-xs font-bold ${row?.tuntas === false ? 'text-red-700' : 'text-emerald-700'}`}>{row?.tuntas == null ? '-' : row.tuntas ? 'Tuntas' : 'Perlu bimbingan'}</td></tr> })}</tbody></table>
     </Modal>}
     <section className={card}><h3 className="mb-2 font-extrabold text-slate-900">Siswa perlu pendampingan</h3>
-      {pendamping.length ? <ul className="divide-y divide-slate-100">{pendamping.map(x => <li key={x.s.id} className="py-2 text-sm"><strong>{x.s.nama}</strong><span className="block text-slate-600">{x.mapel.join(', ')}</span></li>)}</ul> : <p className="text-sm text-slate-600">Semua siswa sudah mencapai KKTP {cfg.kktp}.</p>}</section>
+      {pendamping.length ? <ul className="divide-y divide-slate-100">{pendamping.map(x => <li key={x.s.id} className="py-2 text-sm"><strong>{x.s.nama}</strong><span className="block text-slate-600">{x.mapel.join(', ')}</span></li>)}</ul> : <p className="text-sm text-slate-600">Semua siswa sudah mencapai KKTP {teksKktp}.</p>}</section>
   </div>
 }
 
@@ -416,7 +419,14 @@ async function exportExcel(data: KatrolData, hasil: Map<number, ReturnType<typeo
   }
   const modeLabel = { A: 'Tidak dikatrol', B: 'Katrol nilai ujian saja', C: 'Katrol nilai rapor' }[cfg.mode]
   const metodeLabel = { minmax: `Atur terendah & tertinggi (${cfg.hmin}–${cfg.hmax})`, tambah: `Tambah ${cfg.poin} poin`, kktp: 'Naikkan ke KKTP', akar: 'Rumus akar' }[cfg.metode]
-  lembar.push({ nama: 'Pengaturan', isi: [['Pengaturan', 'Nilai'], ['KKTP', cfg.kktp], ['Predikat A/B/C', `${cfg.predikat.A}/${cfg.predikat.B}/${cfg.predikat.C}`], ...KOMPONEN.filter(([k]) => cfg.pakai[k]).map(([k, n]) => [`Bobot ${n}`, `${cfg.bobotPersen[k]}%`]), ['Nilai kosong dibagi ke nilai lain', cfg.normal ? 'Ya' : 'Tidak'], ['Katrol', modeLabel], ...(cfg.mode !== 'A' ? [['Cara menaikkan', metodeLabel], ['Nilai tidak boleh turun', cfg.jagaTurun ? 'Ya' : 'Tidak']] : []), ['Kehadiran', cfg.hadirMode === 'pertemuan' ? `Dari ${cfg.pertemuan} pertemuan` : `Potong poin S${cfg.pS}/I${cfg.pI}/A${cfg.pA}`], ['Pembulatan', cfg.desimal ? '1 desimal' : 'Bulat'], ['Peringkat', cfg.rankMode === 'sama' ? 'Nilai sama = peringkat sama' : 'Diurutkan ASAS lalu harian']] })
+  const khusus = data.mapel.flatMap(({ mapel }) => {
+    const c = cfgMapel(cfg, mapel.id!)
+    return [
+      ...(c.kktp !== cfg.kktp ? [[`KKTP ${mapel.nama}`, c.kktp]] : []),
+      ...(cfg.mode !== 'A' && cfg.metode === 'minmax' && (c.hmin !== cfg.hmin || c.hmax !== cfg.hmax) ? [[`Rentang ${mapel.nama}`, `${c.hmin}–${c.hmax}`]] : []),
+    ]
+  })
+  lembar.push({ nama: 'Pengaturan', isi: [['Pengaturan', 'Nilai'], ['KKTP', cfg.kktp], ...khusus, ['Predikat A/B/C', `${cfg.predikat.A}/${cfg.predikat.B}/${cfg.predikat.C}`], ...KOMPONEN.filter(([k]) => cfg.pakai[k]).map(([k, n]) => [`Bobot ${n}`, `${cfg.bobotPersen[k]}%`]), ['Nilai kosong dibagi ke nilai lain', cfg.normal ? 'Ya' : 'Tidak'], ['Katrol', modeLabel], ...(cfg.mode !== 'A' ? [['Cara menaikkan', metodeLabel], ['Nilai tidak boleh turun', cfg.jagaTurun ? 'Ya' : 'Tidak']] : []), ['Kehadiran', cfg.hadirMode === 'pertemuan' ? `Dari ${cfg.pertemuan} pertemuan` : `Potong poin S${cfg.pS}/I${cfg.pI}/A${cfg.pA}`], ['Pembulatan', cfg.desimal ? '1 desimal' : 'Bulat'], ['Peringkat', cfg.rankMode === 'sama' ? 'Nilai sama = peringkat sama' : 'Diurutkan ASAS lalu harian']] })
   await unduhExcel(`Katrol-${amanBerkas(data.kelas.nama_kelas)}.xlsx`, lembar)
 }
 
