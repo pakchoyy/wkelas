@@ -26,9 +26,24 @@ export function schedulePreset(total: number, start: string, duration: number, b
   }
   return {waktuJam,istirahat:[breakAfter+1]}
 }
+// Saran jam untuk baris yang belum punya jam: jam bawaan, atau tepat setelah baris di atasnya bila jam bawaan bentrok.
+function saranJam(jam: number, configured: Record<number,{mulai:string;selesai:string}>, records: {jam_ke:number;jam_selesai:string}[], menitJP: number, istirahat: number[]) {
+  const bawaan = defaultTime(jam, menitJP, istirahat)
+  const menit = (t: string) => Number(t.slice(0,2)) * 60 + Number(t.slice(3))
+  const teks = (m: number) => `${String(Math.floor(m / 60)).padStart(2,'0')}:${String(m % 60).padStart(2,'0')}`
+  const durasi = (row: number) => istirahat.includes(row) ? 30 : menitJP
+  for (let row = jam - 1, jarak = 0; row >= 1; row--) {
+    const selesai = configured[row]?.selesai || records.find(r => r.jam_ke === row)?.jam_selesai
+    if (!selesai) { jarak += durasi(row); continue }
+    const mulai = menit(selesai) + jarak
+    if (mulai <= menit(bawaan.mulai) || mulai + durasi(jam) >= 1440) return bawaan
+    return { mulai: teks(mulai), selesai: teks(mulai + durasi(jam)) }
+  }
+  return bawaan
+}
 export function resolveScheduleTime(jam: number, configured: Record<number,{mulai:string;selesai:string}>, records: {jam_ke:number;jam_mulai:string;jam_selesai:string}[], menitJP = 40, istirahat: number[] = []) {
   const saved = records.find(record => record.jam_ke === jam)
-  const fallback = defaultTime(jam, menitJP, istirahat)
+  const fallback = saranJam(jam, configured, records, menitJP, istirahat)
   return {mulai:configured[jam]?.mulai || saved?.jam_mulai || fallback.mulai,selesai:configured[jam]?.selesai || saved?.jam_selesai || fallback.selesai}
 }
 export function excelTime(value: unknown, fallback: string): string {

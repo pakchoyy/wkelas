@@ -110,3 +110,13 @@ test('spreadsheet reader preserves formatted leading zeros',async () => {
   const file = new File([XLSX.write(workbook,{type:'array',bookType:'xlsx'})],'siswa.xlsx')
   assert.equal((await readStudentFile(file))[1][1],'00123')
 })
+
+test('saran jam baris kosong tidak bentrok dengan baris di atasnya', () => {
+  const isi = [{jam_ke:5,jam_mulai:'10:40',jam_selesai:'11:20'}]
+  assert.deepEqual(resolveScheduleTime(6,{},isi),{mulai:'11:20',selesai:'12:00'})
+  assert.deepEqual(resolveScheduleTime(7,{},isi),{mulai:'12:00',selesai:'12:40'})
+  assert.deepEqual(resolveScheduleTime(7,{},isi,40,[6]),{mulai:'11:50',selesai:'12:30'})
+  assert.deepEqual(resolveScheduleTime(2,{1:{mulai:'07:00',selesai:'08:00'}},[]),{mulai:'08:00',selesai:'08:40'})
+  assert.deepEqual(resolveScheduleTime(2,{1:{mulai:'07:00',selesai:'07:35'}},[]),defaultTime(2))
+  assert.deepEqual(resolveScheduleTime(5,{},isi),{mulai:'10:40',selesai:'11:20'})
+})

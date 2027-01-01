@@ -40,6 +40,8 @@ export default function Jadwal() {
   const [istirahat, setIstirahat] = useState<number[]>([])
   const [kegiatanKhusus, setKegiatanKhusus] = useState<string[]>(DEFAULT_KEGIATAN)
   const [kegiatanDraft, setKegiatanDraft] = useState('')
+  const [ketik, setKetik] = useState(false) // nama kegiatan diketik sendiri, tidak dari daftar
+  const [semuaHari, setSemuaHari] = useState(false)
   const [editId, setEditId] = useState<number | null>(null)
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null)
   const [form, setForm] = useState({ hari: 1, jam_ke: 1, jam_mulai: '07:00', jam_selesai: '08:00', mata_pelajaran_id: '', nama_mapel_custom: '', nama_guru: '', ruang: '' })
@@ -58,20 +60,29 @@ export default function Jadwal() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      if (!form.mata_pelajaran_id && !form.nama_mapel_custom.trim()) throw new Error('Mata pelajaran wajib diisi')
-      await window.electronAPI.jadwal.save({ ...form, kelas_id: kelasId, ...(editId ? { id: editId } : {}), mata_pelajaran_id: form.mata_pelajaran_id ? parseInt(form.mata_pelajaran_id) : null })
+      const kegiatan = form.nama_mapel_custom.trim()
+      if (!form.mata_pelajaran_id && !kegiatan) throw new Error('Pilih mata pelajaran atau kegiatan dulu.')
+      const isi = { ...form, kelas_id: kelasId, nama_mapel_custom: kegiatan, mata_pelajaran_id: kegiatan ? null : parseInt(form.mata_pelajaran_id) }
+      await window.electronAPI.jadwal.save({ ...isi, ...(editId ? { id: editId } : {}) })
+      let hariIkut = 0, hariDilewati = 0
+      if (semuaHari) for (let hari = 1; hari <= hariSekolah; hari++) {
+        if (hari === form.hari) continue
+        if (data.some(x => x.id !== editId && x.hari === hari && x.jam_ke === form.jam_ke)) { hariDilewati++; continue }
+        try { await window.electronAPI.jadwal.save({ ...isi, hari }); hariIkut++ } catch { hariDilewati++ } // misalnya bentrok jam di hari itu
+      }
       setShowForm(false); setEditId(null)
       setForm({ hari: 1, jam_ke: 1, jam_mulai: '07:00', jam_selesai: '08:00', mata_pelajaran_id: '', nama_mapel_custom: '', nama_guru: '', ruang: '' })
-      await load(); setToast({ text: 'Jadwal berhasil disimpan' })
+      await load(); setToast({ text: semuaHari ? `Tersimpan di ${hariIkut + 1} hari.${hariDilewati ? ` ${hariDilewati} hari dilewati karena jamnya sudah terpakai.` : ''}` : 'Jadwal berhasil disimpan' })
     } catch (error) { setToast({ text: error instanceof Error ? error.message : 'Jadwal gagal disimpan', error: true }) }
   }
 
   const handleEdit = (item: JadwalType) => {
+    setSemuaHari(false); setKetik(!!item.nama_mapel_custom && !kegiatanKhusus.includes(item.nama_mapel_custom))
     setEditId(item.id)
     setForm({ hari: item.hari, jam_ke: item.jam_ke, jam_mulai: item.jam_mulai, jam_selesai: item.jam_selesai, mata_pelajaran_id: item.mata_pelajaran_id?.toString() || '', nama_mapel_custom: item.nama_mapel_custom || '', nama_guru: item.nama_guru || '', ruang: item.ruang || '' })
     setShowForm(true)
   }
-  const handleCell = (hari: number, jam: number, item?: JadwalType) => { if (item) return handleEdit(item); setEditId(null); setForm({ hari, jam_ke: jam, jam_mulai: resolveScheduleTime(jam,waktuJam,data,menitJP,istirahat).mulai, jam_selesai: resolveScheduleTime(jam,waktuJam,data,menitJP,istirahat).selesai, mata_pelajaran_id: '', nama_mapel_custom: '', nama_guru: '', ruang: '' }); setShowForm(true) }
+  const handleCell = (hari: number, jam: number, item?: JadwalType) => { if (item) return handleEdit(item); setEditId(null); setSemuaHari(false); setKetik(false); setForm({ hari, jam_ke: jam, jam_mulai: resolveScheduleTime(jam,waktuJam,data,menitJP,istirahat).mulai, jam_selesai: resolveScheduleTime(jam,waktuJam,data,menitJP,istirahat).selesai, mata_pelajaran_id: '', nama_mapel_custom: '', nama_guru: '', ruang: '' }); setShowForm(true) }
   const storeScheduleSettings = async (nextTimes=waktuJam,nextBreaks=istirahat,nextActivities=kegiatanKhusus) => db.pengaturan.put({ key:`jadwal_${kelasId}`,value:JSON.stringify({jumlahJam,menitJP,waktuJam:nextTimes,istirahat:nextBreaks,kegiatanKhusus:nextActivities}),updated_at:new Date().toISOString() })
   const openSettings = () => {
     setSettingsDraft({hariSekolah,jumlahJam,menitJP}); setUsePreset(false); setSettingsError('')
@@ -308,13 +319,19 @@ export default function Jadwal() {
                 <div><label className="text-xs font-medium text-gray-700 block mb-1">Selesai</label>
                   <input type="time" value={form.jam_selesai} onChange={(e) => setForm({ ...form, jam_selesai: e.target.value })} className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2 text-base sm:text-sm border" style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }} /></div>
               </div>
-              <div><label className="text-xs font-medium text-gray-700 block mb-1">Mata pelajaran</label>
-                <select value={form.mata_pelajaran_id} onChange={(e) => setForm({ ...form, mata_pelajaran_id: e.target.value })} className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2 text-base sm:text-sm border" style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}>
+              <label className="block text-xs font-medium text-gray-700">Mata pelajaran atau kegiatan
+                <select value={ketik ? '__ketik__' : form.nama_mapel_custom ? `__activity__:${form.nama_mapel_custom}` : form.mata_pelajaran_id} onChange={(e) => {
+                  const v = e.target.value
+                  setKetik(v === '__ketik__')
+                  setForm({ ...form, mata_pelajaran_id: v.startsWith('__') ? '' : v, nama_mapel_custom: v.startsWith('__activity__:') ? v.slice('__activity__:'.length) : '' })
+                }} className="mt-1 min-w-0 min-h-11 w-full rounded-lg px-3 py-2 text-base sm:text-sm border" style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }}>
                   <option value="">Pilih...</option>
-                  {mapelList.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
-                </select></div>
-              <div><label className="text-xs font-medium text-gray-700 block mb-1">Atau nama custom</label>
-                <input value={form.nama_mapel_custom} onChange={(e) => setForm({ ...form, nama_mapel_custom: e.target.value })} className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2 text-base sm:text-sm border" style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }} /></div>
+                  <optgroup label="Mata pelajaran">{mapelList.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}</optgroup>
+                  <optgroup label="Kegiatan khusus">{kegiatanKhusus.map(nama => <option key={nama} value={`__activity__:${nama}`}>{nama}</option>)}<option value="__ketik__">Ketik nama kegiatan lain…</option></optgroup>
+                </select></label>
+              {ketik && <label className="block text-xs font-medium text-gray-700">Nama kegiatan
+                <input value={form.nama_mapel_custom} onChange={(e) => setForm({ ...form, nama_mapel_custom: e.target.value })} placeholder="Contoh: Pramuka" className="mt-1 min-w-0 min-h-11 w-full rounded-lg px-3 py-2 text-base sm:text-sm border" style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }} /></label>}
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={semuaHari} onChange={e => setSemuaHari(e.target.checked)} className="size-5 shrink-0 accent-teal-700"/><span>Pakai di semua hari<span className="block text-xs font-normal text-slate-500">Jam yang sudah terisi tidak ditimpa.</span></span></label>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className="text-xs font-medium text-gray-700 block mb-1">Guru</label>
                   <input value={form.nama_guru} onChange={(e) => setForm({ ...form, nama_guru: e.target.value })} className="min-w-0 min-h-11 w-full rounded-lg px-3 py-2 text-base sm:text-sm border" style={{ background: 'var(--input-bg)', borderColor: 'var(--border)' }} /></div>
