@@ -9,6 +9,8 @@ import { todayISO } from '../../../shared/utils'
 import { schoolDayStatus } from '../../../shared/school-day'
 import QuickStartGuide from '../../components/QuickStartGuide'
 import BackupReminderBanner from '../../components/BackupReminderBanner'
+import SemesterReminder from '../../components/SemesterReminder'
+import { saatnyaSemester2 } from '../../../shared/semester'
 import ProgressRing from '../../components/ProgressRing'
 
 export default function Dashboard() {
@@ -32,7 +34,7 @@ export default function Dashboard() {
       setSchoolDays(days)
       const [siswa, jadwal, todo, presensi, kelas, jurnal, mapel, kalender] = await Promise.all([window.electronAPI.siswa.list(kelasId), window.electronAPI.jadwal.list(kelasId), window.electronAPI.todo.list(), window.electronAPI.presensi.get(kelasId, today), db.kelas.get(kelasId), window.electronAPI.jurnal.list(kelasId), window.electronAPI.mapel.list(kelasId), window.electronAPI.kalender.list(kelasId)])
       const guru = kelas?.guru_id ? await db.guru.get(kelas.guru_id) : undefined
-      setData({ siswa, jadwal: jadwal.filter((j: any) => j.hari === day).sort((a: any, b: any) => a.jam_ke - b.jam_ke), semuaJadwal: jadwal, todo, presensi: presensi.filter((p: any) => siswa.some((s: any) => s.id === p.siswa_id)), kelas, guru, jurnal, mapel, kalender })
+      setData({ siswa, jadwal: jadwal.filter((j: any) => j.hari === day).sort((a: any, b: any) => a.jam_ke - b.jam_ke), semuaJadwal: jadwal, todo, presensi: presensi.filter((p: any) => siswa.some((s: any) => s.id === p.siswa_id)), kelas, guru, jurnal, mapel, kalender, pengaturanPresensi: stored?.value })
     } catch { setError('Dashboard belum berhasil dimuat. Pilih Coba lagi untuk memuat ulang ringkasan.') } finally { setLoading(false) }
   })() }, [kelasId, today, retry])
   const counts = useMemo(() => { const count = (s: string) => data.presensi.filter((p: any) => p.status === s).length; const todayJournals=data.jurnal.filter((item:any)=>item.tanggal===today); return { hadir: count('H') + count('T'), terlambat: count('T'), sakit: count('S'), izin: count('I'), alpa: count('A'), todo: data.todo.filter((t: any) => t.status !== 'selesai').length, journalMissing: data.jadwal.filter((slot:any)=>!todayJournals.some((item:any)=>String(item.jam_ke)===String(slot.jam_ke)&&item.materi)).length } }, [data, today])
@@ -49,6 +51,7 @@ export default function Dashboard() {
   return <div className="dashboard max-w-[1440px] mx-auto space-y-5">
     <DemoNotice/>
     {!loading && !error && <QuickStartGuide studentCount={data.siswa.length} scheduleCount={data.semuaJadwal.length} attendanceCount={data.presensi.length}/>}
+    {!unavailable && saatnyaSemester2(data.kelas, data.pengaturanPresensi, today) && <SemesterReminder key={kelasId} kelas={data.kelas} onChange={() => setRetry(value => value + 1)}/>}
     <BackupReminderBanner/>
     <p role="status" className="sr-only">{loading ? 'Memuat ringkasan kelas…' : error ? '' : 'Ringkasan kelas sudah dimuat.'}</p>
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><p>{error}</p><button onClick={() => setRetry(value => value + 1)} className="min-h-11 rounded-lg border border-red-300 bg-white px-4 font-semibold">Coba lagi</button></div>}
