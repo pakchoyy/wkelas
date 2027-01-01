@@ -1,5 +1,5 @@
 import { db } from './db'
-import { resolveScheduleTime } from '../shared/schedule'
+import { jamDiHari } from '../shared/schedule'
 import { schoolDayStatus } from '../shared/school-day'
 import { todayISO } from '../shared/utils'
 import { bellMessage, dueBlock, lessonBlocks, nextBlock, type BellBlock, type BellSlot } from '../shared/lesson-bell'
@@ -37,20 +37,20 @@ export async function todayBlocks(kelasId: number, now = new Date()): Promise<Be
   try { cfg = cfgRow?.value ? JSON.parse(cfgRow.value) : {} } catch { /* bawaan */ }
   try { pres = presensiRow?.value ? JSON.parse(presensiRow.value) : {} } catch { /* bawaan */ }
   if (!schoolDayStatus(today, pres.hariSekolah === 6 ? 6 : 5, events as any).active) return []
-  const waktuJam = cfg.waktuJam || {}, menitJP = Number(cfg.menitJP) || 40
-  const istirahat: number[] = Array.isArray(cfg.istirahat) ? cfg.istirahat : []
+  const aturan = { waktuJam: cfg.waktuJam, waktuHari: cfg.waktuHari, menitJP: Number(cfg.menitJP) || 40, istirahat: Array.isArray(cfg.istirahat) ? cfg.istirahat : [] }
+  const istirahat: number[] = aturan.istirahat
   const todays = rows.filter(r => r.hari === hari)
   if (!todays.length) return []
   const names = new Map(mapel.map(m => [m.id, m.nama]))
   const slots: BellSlot[] = todays.map(r => {
-    const t = resolveScheduleTime(r.jam_ke, waktuJam, todays, menitJP, istirahat)
+    const t = jamDiHari(hari, r.jam_ke, aturan, todays)
     // Nomor JP seperti di halaman Jadwal: baris istirahat tidak dihitung.
     return { jam_ke: r.jam_ke, jp: r.jam_ke - istirahat.filter(row => row < r.jam_ke).length, mulai: t.mulai, selesai: t.selesai, nama: (r.mata_pelajaran_id && names.get(r.mata_pelajaran_id)) || r.nama_mapel_custom || '' }
   })
   // Istirahat hanya di antara jam pelajaran hari itu.
   const first = Math.min(...todays.map(r => r.jam_ke)), last = Math.max(...todays.map(r => r.jam_ke))
   for (const jam of istirahat) if (jam > first && jam < last) {
-    const t = resolveScheduleTime(jam, waktuJam, [], menitJP, istirahat)
+    const t = jamDiHari(hari, jam, aturan, [])
     slots.push({ jam_ke: jam, mulai: t.mulai, selesai: t.selesai, nama: 'Istirahat', istirahat: true })
   }
   return lessonBlocks(slots)

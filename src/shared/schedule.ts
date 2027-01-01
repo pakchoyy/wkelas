@@ -46,6 +46,32 @@ export function resolveScheduleTime(jam: number, configured: Record<number,{mula
   const fallback = saranJam(jam, configured, records, menitJP, istirahat)
   return {mulai:configured[jam]?.mulai || saved?.jam_mulai || fallback.mulai,selesai:configured[jam]?.selesai || saved?.jam_selesai || fallback.selesai}
 }
+export type Jam = {mulai:string;selesai:string}
+/** Jam yang berbeda untuk hari tertentu: waktuHari[hari][baris]. Baris tanpa isi ikut jam umum. */
+export type JamHari = Record<number, Record<number, Jam>>
+export type AturanJam = {waktuJam?:Record<number,Jam>;waktuHari?:JamHari;menitJP?:number;istirahat?:number[]}
+type JadwalTercatat = {hari:number;jam_ke:number;jam_mulai:string;jam_selesai:string}
+/** Jam umum satu baris, tanpa terpengaruh hari yang jamnya khusus. */
+export const jamUmum = (jam:number, a:AturanJam, records:JadwalTercatat[]): Jam =>
+  resolveScheduleTime(jam, a.waktuJam || {}, records.filter(r => !a.waktuHari?.[r.hari]?.[r.jam_ke]), a.menitJP || 40, a.istirahat || [])
+/** Jam satu baris di hari tertentu: jam khusus hari itu bila ada, selain itu jam umum. */
+export const jamDiHari = (hari:number, jam:number, a:AturanJam, records:JadwalTercatat[]): Jam => a.waktuHari?.[hari]?.[jam] || jamUmum(jam, a, records)
+
+const keMenit = (t:string) => Number(t.slice(0,2)) * 60 + Number(t.slice(3))
+const keJam = (m:number) => `${String(Math.floor(m / 60)).padStart(2,'0')}:${String(m % 60).padStart(2,'0')}`
+/** Geser jam sejumlah menit; null bila keluar dari satu hari. */
+export function geserJam(t:Jam, menit:number): Jam | null {
+  const mulai = keMenit(t.mulai) + menit, selesai = keMenit(t.selesai) + menit
+  return mulai < 0 || selesai >= 1440 ? null : {mulai:keJam(mulai),selesai:keJam(selesai)}
+}
+export const selisihMenit = (dari:string, ke:string) => keMenit(ke) - keMenit(dari)
+/** Sambung baris berurutan: tiap baris mulai saat baris di atasnya selesai, lamanya tetap. */
+export function sambungJam(baris:Jam[]): Jam[] {
+  const out: Jam[] = []
+  for (const t of baris) { const atas = out.at(-1); out.push(atas ? geserJam(t, selisihMenit(t.mulai, atas.selesai)) || t : t) }
+  return out
+}
+
 export function excelTime(value: unknown, fallback: string): string {
   if (value === '' || value == null) return fallback
   if (typeof value === 'number' && value >= 0 && value < 1) {
